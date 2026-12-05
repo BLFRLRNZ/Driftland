@@ -164,15 +164,18 @@ const TRAF = []; let trafN = 0;
 const daTraffico = R => (R.tipo === 'viale' || R.tipo === 'litoranea' || R.tipo === 'passo' || (R.tipo === 'strada' && R.fondo === 'asfalto')) && R.Ln.L > 60 && !R.chiusa;
 const corsia = R => R.tipo === 'viale' ? 2.0 : R.hw * 0.5;
 function vicinoSu(R, x, y) { const p = R.Ln.p; let b = 1e18, bi = 0; for (let i = 0; i < p.length; i++) { const d = (p[i][0] - x) ** 2 + (p[i][1] - y) ** 2; if (d < b) { b = d; bi = i; } } return { s: R.Ln.s[bi], d: Math.sqrt(b) }; }
-function nodi(R) {   // gli incroci di una strada con le altre strade buone per il traffico: dove sono lungo la strada, e con chi
+function nodi(R) {   // gli incroci di una strada: dove sono lungo la strada, con chi (se l'altra è buona per il traffico) e se hanno il semaforo
   if (R._nodi) return R._nodi; const out = [];
-  for (const X of M.incroci) { if (X.a !== R && X.b !== R) continue; const altra = X.a === R ? X.b : X.a; if (!daTraffico(altra)) continue; const q = vicinoSu(R, X.x, X.y); if (q.d < 12) out.push({ s: q.s, altra, s2: vicinoSu(altra, X.x, X.y).s }); }
+  for (const X of M.incroci) { if (X.a !== R && X.b !== R) continue; const altra = X.a === R ? X.b : X.a, q = vicinoSu(R, X.x, X.y); if (q.d > 12) continue;
+    out.push({ s: q.s, altra: daTraffico(altra) ? altra : null, s2: vicinoSu(altra, X.x, X.y).s, luci: !!(X.urb && X.r >= 6), r: X.r }); }
   return R._nodi = out;
 }
+// il semaforo per chi viaggia nella direzione h: 2 verde, 1 giallo, 0 rosso. Il verde va a turno alle strade nord-sud e a quelle est-ovest (ogni 8 secondi).
+const semaforoPer = h => { const tq = (G.tempo + (Math.abs(Math.cos(h)) > Math.abs(Math.sin(h)) ? 8 : 0)) % 16; return tq < 6.5 ? 2 : tq < 8 ? 1 : 0; };
 function posaTraffico(T) { const P = MAPPA.puntoA(T.R.Ln, T.s), d = T.dir * corsia(T.R); return [P.x - Math.sin(P.h) * d, P.y + Math.cos(P.h) * d, T.dir > 0 ? P.h : P.h + Math.PI]; }
 function nasceAuto() {
   const buone = M.strade.filter(daTraffico); if (!buone.length) return;
-  for (let prova = 0; prova < 10; prova++) { const R = buone[Math.floor(Math.random() * buone.length)], T = { R, s: 15 + Math.random() * (R.Ln.L - 30), dir: Math.random() < 0.5 ? 1 : -1, v: 0, vmax: 8.5 + Math.random() * 4.5 }, [x, y, a] = posaTraffico(T), dist = Math.hypot(x - car.x, y - car.y);
+  for (let prova = 0; prova < 10; prova++) { const R = buone[Math.floor(Math.random() * buone.length)], T = { R, s: 15 + Math.random() * (R.Ln.L - 30), dir: Math.random() < 0.5 ? 1 : -1, v: 0, vmax: 8.5 + Math.random() * 4.5, curva: null }, [x, y, a] = posaTraffico(T), dist = Math.hypot(x - car.x, y - car.y);
     if (dist < 110 || dist > 280 || TRAF.some(o => Math.hypot(o.x - x, o.y - y) < 30) || MAPPA.coseVicine(M, x, y, 3.2, []).length) continue;
     const C = MAPPA.COSE.auto, o = { t: 'auto', x, y, a, vx: 0, vy: 0, w: 0, x0: x, y0: y, a0: a, C, r: C.r, come: C.come, m: C.m, k: Math.floor(Math.random() * 48), id: 900000 + (trafN++), T }; T.v = T.vmax;
     M.cose.push(o); TRAF.push(o); MAPPA.rifaiGrigliaCose(M); return; }
@@ -185,18 +188,32 @@ function traffico(dt) {
     if (o.inMoto || o.come !== 'spinge') { o.T = null; TRAF.splice(i, 1); continue; }   // l'hanno presa: da qui è un rottame come gli altri
     if (Math.hypot(o.x - car.x, o.y - car.y) > 330) { const k = M.cose.indexOf(o); if (k >= 0) M.cose.splice(k, 1); TRAF.splice(i, 1); tolte = true; continue; }
     // rallenta se davanti ha l'auto di chi gioca o un'altra del traffico
-    let frena = false; const ca = Math.cos(o.a), sa = Math.sin(o.a);
-    for (let j = -1; j < TRAF.length; j++) { const q = j < 0 ? car : TRAF[j]; if (q === o) continue; const dx = q.x - o.x, dy = q.y - o.y, f = dx * ca + dy * sa, l = -dx * sa + dy * ca; if (f > 0 && f < 11 && Math.abs(l) < 1.7) { frena = true; break; } }
-    T.v += clamp((frena ? 0 : T.vmax) - T.v, -14 * dt, 4 * dt);
-    const s0 = T.s; T.s += T.dir * T.v * dt;
-    // agli incroci ogni tanto svolta; in fondo alla strada prende quella che incrocia, o torna indietro
-    const L = T.R.Ln.L, fine = T.s < 3 || T.s > L - 3; let preso = null;
-    for (const n of nodi(T.R)) if (fine ? Math.abs(n.s - T.s) < 16 : ((s0 - n.s) * (T.s - n.s) <= 0 && Math.random() < 0.3)) { preso = n; break; }
-    if (preso) { const L2 = preso.altra.Ln.L; let dir = Math.random() < 0.5 ? 1 : -1; if (preso.s2 + dir * 25 < 0 || preso.s2 + dir * 25 > L2) dir = -dir;
-      if (preso.s2 + dir * 25 >= 0 && preso.s2 + dir * 25 <= L2) { T.R = preso.altra; T.dir = dir; T.s = preso.s2 + dir * 4; } else if (fine) { T.dir = -T.dir; T.s = clamp(T.s, 4, L - 4); } }
-    else if (fine) { T.dir = -T.dir; T.s = clamp(T.s, 4, L - 4); }
-    const [tx, ty, ta] = posaTraffico(T), k = 1 - Math.exp(-dt * 5);
-    o.x += (tx - o.x) * k; o.y += (ty - o.y) * k; o.a += MAPPA.angd(ta - o.a) * k; MAPPA.spostaCosa(M, o);
+    let vt = T.vmax; const ca = Math.cos(o.a), sa = Math.sin(o.a);
+    for (let j = -1; j < TRAF.length; j++) { const q = j < 0 ? car : TRAF[j]; if (q === o) continue; const dx = q.x - o.x, dy = q.y - o.y, f = dx * ca + dy * sa, l = -dx * sa + dy * ca; if (f > 0 && f < 11 && Math.abs(l) < 1.7) { vt = 0; break; } }
+    // col rosso (o col giallo) si ferma prima dell'incrocio
+    if (!T.curva && semaforoPer(o.a) < 2) for (const n of nodi(T.R)) { if (!n.luci) continue; const gap = (n.s - T.s) * T.dir; if (gap > n.r + 3.5 && gap < n.r + 21) vt = Math.min(vt, clamp((gap - n.r - 6.0) * 1.3, 0, T.vmax)); }   // ferma con il muso alla linea d'arresto
+    T.v += clamp(vt - T.v, -14 * dt, 4 * dt);
+    let tx, ty, ta;
+    if (T.curva) {   // sta svoltando: segue una curva dalla sua corsia a quella della strada nuova
+      const c = T.curva; c.u += T.v * dt / c.L; const u = Math.min(1, c.u), q0 = (1 - u) * (1 - u), q1 = 2 * u * (1 - u), q2 = u * u;
+      tx = q0 * c.p0[0] + q1 * c.p1[0] + q2 * c.p2[0]; ty = q0 * c.p0[1] + q1 * c.p1[1] + q2 * c.p2[1];
+      ta = Math.atan2((1 - u) * (c.p1[1] - c.p0[1]) + u * (c.p2[1] - c.p1[1]), (1 - u) * (c.p1[0] - c.p0[0]) + u * (c.p2[0] - c.p1[0])); if (c.u >= 1) T.curva = null;
+    } else {
+      const s0 = T.s; T.s += T.dir * T.v * dt;
+      // agli incroci ogni tanto svolta (decide otto metri prima); in fondo alla strada prende quella che incrocia, o torna indietro
+      const L = T.R.Ln.L, fine = T.s < 3 || T.s > L - 3; let preso = null;
+      for (const n of nodi(T.R)) { if (!n.altra) continue; const sIn = n.s - T.dir * 8; if (fine ? Math.abs(n.s - T.s) < 16 : ((s0 - sIn) * (T.s - sIn) <= 0 && (n.s - T.s) * T.dir > 0 && Math.random() < 0.3)) { preso = n; break; } }
+      let girata = false;
+      if (preso) { const L2 = preso.altra.Ln.L; let dir = Math.random() < 0.5 ? 1 : -1; if (preso.s2 + dir * 30 < 0 || preso.s2 + dir * 30 > L2) dir = -dir;
+        if (preso.s2 + dir * 30 >= 0 && preso.s2 + dir * 30 <= L2) { const p0 = posaTraffico(T); T.R = preso.altra; T.dir = dir; T.s = preso.s2 + dir * 9; const p2 = posaTraffico(T);
+          // il punto di mezzo della curva: dove si incontrano le due corsie (se sono quasi parallele, a metà strada)
+          const c0 = Math.cos(p0[2]), s0b = Math.sin(p0[2]), c2 = Math.cos(p2[2]), s2b = Math.sin(p2[2]), det = c0 * s2b - s0b * c2, tt = Math.abs(det) > 0.25 ? ((p2[0] - p0[0]) * s2b - (p2[1] - p0[1]) * c2) / det : -1;
+          const p1 = tt > 0.5 && tt < 30 ? [p0[0] + c0 * tt, p0[1] + s0b * tt] : [(p0[0] + p2[0]) / 2, (p0[1] + p2[1]) / 2];
+          T.curva = { p0, p1, p2, u: 0, L: Math.max(4, Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) + Math.hypot(p2[0] - p1[0], p2[1] - p1[1])) }; girata = true; } }
+      if (!girata && fine) { T.dir = -T.dir; T.s = clamp(T.s, 4, L - 4); }
+      [tx, ty, ta] = T.curva ? [T.curva.p0[0], T.curva.p0[1], T.curva.p0[2]] : posaTraffico(T);
+    }
+    const k = 1 - Math.exp(-dt * 6); o.x += (tx - o.x) * k; o.y += (ty - o.y) * k; o.a += MAPPA.angd(ta - o.a) * k; MAPPA.spostaCosa(M, o);
   }
   if (tolte) MAPPA.rifaiGrigliaCose(M);
 }
@@ -327,7 +344,7 @@ function disegna() {
   if (MONDO) {   // il mondo in 3D, visto da dietro l'auto; sopra, su questa tela, solo le scritte e i tasti
     const ora = performance.now(), dt = Math.min(0.1, (ora - (tempoDis || ora)) / 1000); tempoDis = ora;
     const sc = Math.min(1, Math.sqrt(1.7e6 / (W * H))) * scala3, gw = Math.max(16, Math.round(W * sc)), gh = Math.max(16, Math.round(H * sc)); if (GLC.width !== gw || GLC.height !== gh) { GLC.width = gw; GLC.height = gh; }
-    MONDO.disegna({ car, camA: cam.a, fumo, dt: pausa ? 0 : dt, auto: opt.auto, vernice: opt.vernice[opt.auto], visuale: opt.visuale, tutto: !!window.__tutto, spia: !!window.__spia });
+    MONDO.disegna({ car, camA: cam.a, fumo, dt: pausa ? 0 : dt, auto: opt.auto, vernice: opt.vernice[opt.auto], visuale: opt.visuale, t: G.tempo, tutto: !!window.__tutto, spia: !!window.__spia });
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); hud({ phi: -cam.a - Math.PI / 2 }); return;
   }
   const ay = H * (H > W ? 0.63 : 0.6), sk = scosse > 0 ? Math.min(1, scosse / 0.3) * cam.z * 3 : 0;

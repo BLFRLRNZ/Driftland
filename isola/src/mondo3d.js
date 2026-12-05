@@ -356,7 +356,7 @@ function creaMondo(M, canvas) {
     stat.celle = 0; for (const c of celle) { const d = Math.hypot(c.cx - ex, c.cy - ey) - c.rad; if (d > 950 || !vede(c.cx, c.cy, c.rad, c.alta)) continue; stat.celle++; gl.bindVertexArray(c.vao); gl.drawElements(gl.TRIANGLES, d > 430 ? c.nEd : c.nTot, gl.UNSIGNED_INT, 0); }
     // i pali, in piedi o stesi a terra
     stat.pali = 0; for (const o of MAPPA.altiVicini(M, ex + fx * 120, ey + fy * 120, 150)) { if (!o.C || !o.C.palo || !vede(o.x, o.y, 5, 3.5)) continue; let g = PALI[o.t] || PALI.cartello; stat.pali++;
-      if (o.t === 'semaforo' && !o.giu) { const tq = (tempo + ((Math.round(((o.a || 0) - PI * 1.25) / (PI / 2)) & 1) ? 8 : 0)) % 16; g = PALI.sem[tq < 6.5 ? 2 : tq < 8 ? 1 : 0]; }   // verde, giallo, rosso: a turno le due direzioni dell'incrocio
+      if (o.t === 'semaforo' && !o.giu) { const tq = ((S.t !== undefined ? S.t : tempo) + ((Math.round(((o.a || 0) - PI * 1.25) / (PI / 2)) & 1) ? 8 : 0)) % 16; g = PALI.sem[tq < 6.5 ? 2 : tq < 8 ? 1 : 0]; }   // verde, giallo, rosso: a turno le due direzioni dell'incrocio
       gl.uniformMatrix4fv(pM.U.uM, false, o.giu ? M4.di(M4.tras(o.x, -o.y, 0.09), M4.rotZ(-o.giuA), M4.rotY(PI / 2)) : M4.mul(M4.tras(o.x, -o.y, 0), M4.rotZ(-(o.a || 0)))); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); }
     // le cose piccole
     const O = MAPPA.modelli(); stat.cose = 0;
