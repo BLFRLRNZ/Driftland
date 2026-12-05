@@ -810,6 +810,14 @@ function creaIsola() {
           for (const lato of [-1, 1]) for (let s = a + 14 + r() * 6; s < b - 14; s += 5.6) { if (r() > 0.3) { if (r() < 0.3) s += 12; continue; }
             const q = puntoA(Rs.Ln, s), d = lato * (Rs.hw - 1.05), x = q.x - Math.sin(q.h) * d, y = q.y + Math.cos(q.h) * d; if (!B.libero([x, y, 1.2], 2 | 8)) continue;
             B.cosa('auto', x, y, { a: q.h + (lato < 0 ? PI : 0) + (r() - 0.5) * 0.06, k: Math.floor(r() * 48) }); } } }
+      // le pensiline delle fermate dell'autobus, e qualche edicola
+      for (const Rs of M.strade) { if (!Rs.marc || Rs.marc < 2.8 || Rs.fondo === 'pave' || (Rs.tipo !== 'viale' && Rs.tipo !== 'strada')) continue;
+        for (const [a, b] of B.liberi(Rs)) { if (b - a < 50) continue;
+          for (const lato of [-1, 1]) for (let s = a + 22 + r() * 30; s < b - 22; s += 110 + r() * 70) {
+            const q = puntoA(Rs.Ln, s), d = lato * (Rs.hw + Rs.marc - 0.95), x = q.x - Math.sin(q.h) * d, y = q.y + Math.cos(q.h) * d, ed = Rs.tipo !== 'viale' && r() < 0.45, f = rett(x, y, ed ? 2.2 : 3.8, ed ? 1.7 : 1.3, q.h);
+            if (!B.libero(f, 2 | 8 | 16)) continue;
+            if (ed) B.edificio(f, 2.6, { muro: '#2f6b4a', fin: 'nessuna', coltegole: '#24543a', pendenza: 0.5, nudo: true }, { tetto: 'falde' });
+            else B.edificio(f, 2.5, { muro: '#aebdc9', fin: 'nessuna', coltetto: '#3c4048', nudo: true, senzaBordo: true }); } } }
       // i cartelli di stop agli incroci senza semaforo
       for (const X of M.incroci) { if ((X.urb && X.r >= 6) || (X.a.tipo === 'vicolo' && X.b.tipo === 'vicolo')) continue; for (const k of [0, 2]) { const ang = PI / 4 + k * PI / 2, x = X.x + Math.cos(ang) * (X.r + 1.4), y = X.y + Math.sin(ang) * (X.r + 1.4); if (B.occ(x, y) & 2) continue; B.cosa('stop', x, y, { a: ang + PI }); } }
       for (const X of M.incroci) { if (!X.urb || X.r < 6) continue; for (let k = 0; k < 4; k++) { const ang = PI / 4 + k * PI / 2, x = X.x + Math.cos(ang) * (X.r + 1.2), y = X.y + Math.sin(ang) * (X.r + 1.2); if (B.occ(x, y) & 2) continue; B.cosa('semaforo', x, y, { a: ang + PI }); } }

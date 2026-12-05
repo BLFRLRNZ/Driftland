@@ -327,7 +327,7 @@ function disegna() {
   if (MONDO) {   // il mondo in 3D, visto da dietro l'auto; sopra, su questa tela, solo le scritte e i tasti
     const ora = performance.now(), dt = Math.min(0.1, (ora - (tempoDis || ora)) / 1000); tempoDis = ora;
     const sc = Math.min(1, Math.sqrt(1.7e6 / (W * H))) * scala3, gw = Math.max(16, Math.round(W * sc)), gh = Math.max(16, Math.round(H * sc)); if (GLC.width !== gw || GLC.height !== gh) { GLC.width = gw; GLC.height = gh; }
-    MONDO.disegna({ car, camA: cam.a, fumo, dt: pausa ? 0 : dt, auto: opt.auto, vernice: opt.vernice[opt.auto], visuale: opt.visuale, tutto: !!window.__tutto });
+    MONDO.disegna({ car, camA: cam.a, fumo, dt: pausa ? 0 : dt, auto: opt.auto, vernice: opt.vernice[opt.auto], visuale: opt.visuale, tutto: !!window.__tutto, spia: !!window.__spia });
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); hud({ phi: -cam.a - Math.PI / 2 }); return;
   }
   const ay = H * (H > W ? 0.63 : 0.6), sk = scosse > 0 ? Math.min(1, scosse / 0.3) * cam.z * 3 : 0;

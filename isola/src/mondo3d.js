@@ -230,14 +230,20 @@ function creaMondo(M, canvas) {
   const GR = col3('#4f545c'), PALI = {};
   { let K = cantiere(); K.tronco(0, 0, 0.07, 0, 7, GR, 4); K.scatola(0, 0, 1.7, 0, 0.07, 6.92, 7.0, GR, GR); K.scatola(1.15, 0, 2.05, 0, 0.44, 6.86, 7.02, col3('#3c4048'), col3('#3c4048'));
     K.quad([1.28, -0.14, 6.855], [1.92, -0.14, 6.855], [1.92, 0.14, 6.855], [1.28, 0.14, 6.855], [0, 0, -1], col3('#fff3c4'), 128); PALI.lampione = maglia(K.v, K.i);
-    K = cantiere(); K.tronco(0, 0, 0.07, 0, 4.0, GR, 4); K.scatola(-0.16, 0, 0.16, 0, 0.32, 4.0, 5.05, col3('#2a2c30'), col3('#2a2c30'));
-    for (const sx of [1, -1]) [['#e8483c', 4.75], ['#f2c230', 4.5], ['#5ad06a', 4.25]].forEach(([c, z]) => K.quad([sx * 0.165, -0.09, z - 0.09], [sx * 0.165, 0.09, z - 0.09], [sx * 0.165, 0.09, z + 0.09], [sx * 0.165, -0.09, z + 0.09], [sx, 0, 0], col3(c), 128));
-    PALI.semaforo = maglia(K.v, K.i);
+    PALI.sem = [0, 1, 2].map(acceso => { const K = cantiere(); K.tronco(0, 0, 0.07, 0, 4.0, GR, 4); K.scatola(-0.16, 0, 0.16, 0, 0.32, 4.0, 5.05, col3('#2a2c30'), col3('#2a2c30'));
+      for (const sx of [1, -1]) [['#ff4a3c', 4.75, '#4a1c18'], ['#ffd030', 4.5, '#4a3c12'], ['#4fe06a', 4.25, '#163a1e']].forEach(([c, z, spento], q) => K.quad([sx * 0.165, -0.1, z - 0.1], [sx * 0.165, 0.1, z - 0.1], [sx * 0.165, 0.1, z + 0.1], [sx * 0.165, -0.1, z + 0.1], [sx, 0, 0], col3(q === acceso ? c : spento), q === acceso ? 128 : 255));
+      return maglia(K.v, K.i); });   // 0 rosso, 1 giallo, 2 verde
+    PALI.semaforo = PALI.sem[0];
     K = cantiere(); K.tronco(0, 0, 0.05, 0, 2.6, col3('#7c8088'), 4); K.scatola(-0.03, 0, 0.03, 0, 0.9, 1.9, 2.8, col3('#2f6fd8'), col3('#2f6fd8')); PALI.cartello = maglia(K.v, K.i);
     K = cantiere(); K.tronco(0, 0, 0.045, 0, 2.0, col3('#8a8e96'), 4); K.scatola(-0.03, 0, 0.03, 0, 0.72, 1.95, 2.67, col3('#d2342c'), col3('#d2342c')); K.scatola(-0.04, 0, 0.04, 0, 0.5, 2.24, 2.38, col3('#f4f0e6'), col3('#f4f0e6')); PALI.stop = maglia(K.v, K.i);
     K = cantiere(); K.tronco(0, 0, 0.06, 0, 9, col3('#cfd3d8'), 4); [['#3a9a4a', 0.1], ['#f4f0e6', 0.7], ['#d83a34', 1.3]].forEach(([c, x]) => K.scatola(x, 0, x + 0.6, 0, 0.04, 7.6, 8.6, col3(c), col3(c))); PALI.bandiera = maglia(K.v, K.i);
     K = cantiere(); K.tronco(0, 0, 0.05, 0, 6, col3('#cfd3d8'), 4); for (let q = 0; q < 5; q++) K.scatola(0.2 + q * 0.5, 0, 0.7 + q * 0.5, 0, 0.5 - q * 0.07, 5.45 + q * 0.035, 5.95 - q * 0.035, col3(q % 2 ? '#f4f0e6' : '#f07a28'), col3(q % 2 ? '#e4e0d6' : '#e06a18')); PALI.manica = maglia(K.v, K.i); }
 
+  // ----- i gabbiani -----
+  const UCC = (() => { const B = col3('#f2f2ee'), G2 = col3('#b9bec6'), N2 = col3('#3a3d44'); let K = cantiere();
+    K.scatola(-0.3, 0, 0.3, 0, 0.15, -0.05, 0.08, B, G2); K.scatola(0.3, 0, 0.42, 0, 0.06, -0.01, 0.04, col3('#e8b030'), col3('#e8b030')); K.scatola(-0.42, 0, -0.3, 0, 0.1, -0.02, 0.03, B, G2); const corpo = maglia(K.v, K.i);
+    K = cantiere(); for (const sg of [1, -1]) { K.quad([0.13, 0.05, 0.03], [-0.15, 0.05, 0.03], [-0.2, 0.62, 0.03], [0.06, 0.62, 0.03], [0, 0, sg], B); K.quad([0.06, 0.62, 0.03], [-0.2, 0.62, 0.03], [-0.24, 0.98, 0.03], [-0.08, 0.98, 0.03], [0, 0, sg], sg > 0 ? N2 : G2); }
+    return { corpo, ala: maglia(K.v, K.i), lista: Array.from({ length: 12 }, (_, i) => ({ cx: 0, cy: 0, ok: false, R: 6 + (i * 7 % 11), w: (0.42 + (i % 5) * 0.06) * (i % 2 ? 1 : -1), f: i * 1.7, z: 5.5 + (i * 5 % 7) * 0.5 })) }; })();   // volano bassi (sotto la telecamera alta), in tondo
   // ----- le cose piccole (auto in sosta, panchine, coni…): dai cubetti della mappa si ricava una figura liscia -----
   const MV = new Map();
   function magliaCubetti(m) {
@@ -340,18 +346,29 @@ function creaMondo(M, canvas) {
       gl.bindTexture(gl.TEXTURE_2D, tex); gl.bindVertexArray(qVao); gl.bindBuffer(gl.ARRAY_BUFFER, qVb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, qBuf.subarray(0, n * 44)); gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_SHORT, 0); };
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     const mx = (D.xF + D.xR) / 2; metti4(0, car.x + ca * mx + os[0] * 0.5, -(car.y + sa * mx + os[1] * 0.5), 0.02, (D.xF - D.xR) / 2 + 0.7, D.largMax + 0.55, [0, 0, 0], 0.7); fumi([ca, -sa, 0], [sa, ca, 0], texOmbra, 1);
+    { let n = 0; for (const u of UCC.lista) if (u.ok && u.x !== undefined) metti4(n++, u.x + os[0] * u.zz, -(u.y + os[1] * u.zz), 0.02, 0.7, 0.7, [0, 0, 0], 0.3); if (n) fumi([1, 0, 0], [0, 1, 0], texFumo, n); }
     // il mondo fermo
     gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW);
     gl.useProgram(pM.p); gl.uniformMatrix4fv(pM.U.uVP, false, VPm); gl.uniformMatrix4fv(pM.U.uM, false, ID); gl.uniform3fv(pM.U.uCam, eye); gl.uniform3fv(pM.U.uSoleD, SOLE); gl.uniform4fv(pM.U.uNeb, NEB); gl.uniform1i(pM.U.uNub, 1); gl.uniform3fv(pM.U.uNubi, nubi); gl.uniform4f(pM.U.uAuto, car.x, -car.y, 0.7, Math.max(3.0, CAM.dist * 0.2));
     stat.celle = 0; for (const c of celle) { const d = Math.hypot(c.cx - ex, c.cy - ey) - c.rad; if (d > 950 || !vede(c.cx, c.cy, c.rad, c.alta)) continue; stat.celle++; gl.bindVertexArray(c.vao); gl.drawElements(gl.TRIANGLES, d > 430 ? c.nEd : c.nTot, gl.UNSIGNED_INT, 0); }
     // i pali, in piedi o stesi a terra
-    stat.pali = 0; for (const o of MAPPA.altiVicini(M, ex + fx * 120, ey + fy * 120, 150)) { if (!o.C || !o.C.palo || !vede(o.x, o.y, 5, 3.5)) continue; const g = PALI[o.t] || PALI.cartello; stat.pali++;
+    stat.pali = 0; for (const o of MAPPA.altiVicini(M, ex + fx * 120, ey + fy * 120, 150)) { if (!o.C || !o.C.palo || !vede(o.x, o.y, 5, 3.5)) continue; let g = PALI[o.t] || PALI.cartello; stat.pali++;
+      if (o.t === 'semaforo' && !o.giu) { const tq = (tempo + ((Math.round(((o.a || 0) - PI * 1.25) / (PI / 2)) & 1) ? 8 : 0)) % 16; g = PALI.sem[tq < 6.5 ? 2 : tq < 8 ? 1 : 0]; }   // verde, giallo, rosso: a turno le due direzioni dell'incrocio
       gl.uniformMatrix4fv(pM.U.uM, false, o.giu ? M4.di(M4.tras(o.x, -o.y, 0.09), M4.rotZ(-o.giuA), M4.rotY(PI / 2)) : M4.mul(M4.tras(o.x, -o.y, 0), M4.rotZ(-(o.a || 0)))); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); }
     // le cose piccole
     const O = MAPPA.modelli(); stat.cose = 0;
     for (const o of MAPPA.coseVicine(M, ex + fx * 70, ey + fy * 70, 86, LISTA)) { if (!vede(o.x, o.y, 3)) continue;
       const m = o.t === 'auto' ? O.autoM(o.k || 0) : o.t === 'masso' ? O.masso[o.k || 0] : o.t === 'ombrellone' ? O.ombrellone[o.k || 0] : o.t === 'cesp' ? O.cesp[o.k || 0] : O[o.t], g = magliaCubetti(m); if (!g) continue; stat.cose++;
       gl.uniformMatrix4fv(pM.U.uM, false, M4.mul(M4.tras(o.x, -o.y, o.volo > 0 ? Math.sin(o.volo * 6.28) * 0.5 : 0), M4.rotZ(-(o.a || 0)))); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); }
+    // i gabbiani
+    gl.disable(gl.CULL_FACE); stat.uccelli = 0;
+    for (const u of UCC.lista) { if (!u.ok || Math.hypot(u.cx - car.x, u.cy - car.y) > 62) { const a = S.camA + ((u.f * 0.3636 % 1) * 2 - 1) * 0.7, d = (u.ok ? 24 : 2) + (u.f * 0.2247 % 1) * 16; u.cx = car.x + Math.cos(a) * d; u.cy = car.y + Math.sin(a) * d; u.ok = true; }
+      const th = u.f + tempo * u.w, x = u.cx + Math.cos(th) * u.R, y = u.cy + Math.sin(th) * u.R, z = u.z + Math.sin(tempo * 0.7 + u.f) * 0.6, h = th + (u.w > 0 ? PI / 2 : -PI / 2), al = Math.sin(tempo * 8.5 + u.f * 3) * 0.55 + 0.12; u.x = x; u.y = y; u.zz = z;
+      if (S.spia) (stat.ucc = stat.ucc || []).push([Math.round(x - car.x), Math.round(y - car.y), +z.toFixed(1), vede(x, y, 2, z)]);
+      if (!vede(x, y, 2, z)) continue; stat.uccelli = (stat.uccelli || 0) + 1; const Mu = M4.di(M4.tras(x, -y, z), M4.rotZ(-h), M4.scala(1.0, 1.0, 1.0));
+      gl.uniformMatrix4fv(pM.U.uM, false, Mu); gl.bindVertexArray(UCC.corpo.vao); gl.drawElements(gl.TRIANGLES, UCC.corpo.n, gl.UNSIGNED_INT, 0); gl.bindVertexArray(UCC.ala.vao);
+      for (const sg of [1, -1]) { gl.uniformMatrix4fv(pM.U.uM, false, M4.di(Mu, M4.scala(1, sg, 1), M4.rotX(al))); gl.drawElements(gl.TRIANGLES, UCC.ala.n, gl.UNSIGNED_INT, 0); } }
+    gl.enable(gl.CULL_FACE);
     // l'auto: carrozzeria (che si corica un po' in curva), pezzi e ruote che girano
     const v = VERNICI[S.vernice % VERNICI.length]; vern.col = v[1]; vern.par[1] = v[2];
     R.vp = VPm; R.cam = eye; R.sole = [SOLE[0], SOLE[1], SOLE[2], 1]; R.esp = 1.0;
