@@ -159,7 +159,49 @@ function nuvola(x, y, vx, vy, col, a, vita, cresce, r0) { if (fumo.length > 170)
 function dici(t, col, grande) { msg = { t, col: col || '#ffffff', l: 0, grande }; }
 
 // ---------- un passo ----------
+// ---------- il traffico: qualche auto che gira per le strade intorno (e che si può travolgere) ----------
+const TRAF = []; let trafN = 0;
+const daTraffico = R => (R.tipo === 'viale' || R.tipo === 'litoranea' || R.tipo === 'passo' || (R.tipo === 'strada' && R.fondo === 'asfalto')) && R.Ln.L > 60 && !R.chiusa;
+const corsia = R => R.tipo === 'viale' ? 2.0 : R.hw * 0.5;
+function vicinoSu(R, x, y) { const p = R.Ln.p; let b = 1e18, bi = 0; for (let i = 0; i < p.length; i++) { const d = (p[i][0] - x) ** 2 + (p[i][1] - y) ** 2; if (d < b) { b = d; bi = i; } } return { s: R.Ln.s[bi], d: Math.sqrt(b) }; }
+function nodi(R) {   // gli incroci di una strada con le altre strade buone per il traffico: dove sono lungo la strada, e con chi
+  if (R._nodi) return R._nodi; const out = [];
+  for (const X of M.incroci) { if (X.a !== R && X.b !== R) continue; const altra = X.a === R ? X.b : X.a; if (!daTraffico(altra)) continue; const q = vicinoSu(R, X.x, X.y); if (q.d < 12) out.push({ s: q.s, altra, s2: vicinoSu(altra, X.x, X.y).s }); }
+  return R._nodi = out;
+}
+function posaTraffico(T) { const P = MAPPA.puntoA(T.R.Ln, T.s), d = T.dir * corsia(T.R); return [P.x - Math.sin(P.h) * d, P.y + Math.cos(P.h) * d, T.dir > 0 ? P.h : P.h + Math.PI]; }
+function nasceAuto() {
+  const buone = M.strade.filter(daTraffico); if (!buone.length) return;
+  for (let prova = 0; prova < 10; prova++) { const R = buone[Math.floor(Math.random() * buone.length)], T = { R, s: 15 + Math.random() * (R.Ln.L - 30), dir: Math.random() < 0.5 ? 1 : -1, v: 0, vmax: 8.5 + Math.random() * 4.5 }, [x, y, a] = posaTraffico(T), dist = Math.hypot(x - car.x, y - car.y);
+    if (dist < 110 || dist > 280 || TRAF.some(o => Math.hypot(o.x - x, o.y - y) < 30) || MAPPA.coseVicine(M, x, y, 3.2, []).length) continue;
+    const C = MAPPA.COSE.auto, o = { t: 'auto', x, y, a, vx: 0, vy: 0, w: 0, x0: x, y0: y, a0: a, C, r: C.r, come: C.come, m: C.m, k: Math.floor(Math.random() * 48), id: 900000 + (trafN++), T }; T.v = T.vmax;
+    M.cose.push(o); TRAF.push(o); MAPPA.rifaiGrigliaCose(M); return; }
+}
+function traffico(dt) {
+  if (!M || !car) return;
+  if (TRAF.length < 16 && Math.random() < dt * 2.5) nasceAuto();
+  let tolte = false;
+  for (let i = TRAF.length - 1; i >= 0; i--) { const o = TRAF[i], T = o.T;
+    if (o.inMoto || o.come !== 'spinge') { o.T = null; TRAF.splice(i, 1); continue; }   // l'hanno presa: da qui è un rottame come gli altri
+    if (Math.hypot(o.x - car.x, o.y - car.y) > 330) { const k = M.cose.indexOf(o); if (k >= 0) M.cose.splice(k, 1); TRAF.splice(i, 1); tolte = true; continue; }
+    // rallenta se davanti ha l'auto di chi gioca o un'altra del traffico
+    let frena = false; const ca = Math.cos(o.a), sa = Math.sin(o.a);
+    for (let j = -1; j < TRAF.length; j++) { const q = j < 0 ? car : TRAF[j]; if (q === o) continue; const dx = q.x - o.x, dy = q.y - o.y, f = dx * ca + dy * sa, l = -dx * sa + dy * ca; if (f > 0 && f < 11 && Math.abs(l) < 1.7) { frena = true; break; } }
+    T.v += clamp((frena ? 0 : T.vmax) - T.v, -14 * dt, 4 * dt);
+    const s0 = T.s; T.s += T.dir * T.v * dt;
+    // agli incroci ogni tanto svolta; in fondo alla strada prende quella che incrocia, o torna indietro
+    const L = T.R.Ln.L, fine = T.s < 3 || T.s > L - 3; let preso = null;
+    for (const n of nodi(T.R)) if (fine ? Math.abs(n.s - T.s) < 16 : ((s0 - n.s) * (T.s - n.s) <= 0 && Math.random() < 0.3)) { preso = n; break; }
+    if (preso) { const L2 = preso.altra.Ln.L; let dir = Math.random() < 0.5 ? 1 : -1; if (preso.s2 + dir * 25 < 0 || preso.s2 + dir * 25 > L2) dir = -dir;
+      if (preso.s2 + dir * 25 >= 0 && preso.s2 + dir * 25 <= L2) { T.R = preso.altra; T.dir = dir; T.s = preso.s2 + dir * 4; } else if (fine) { T.dir = -T.dir; T.s = clamp(T.s, 4, L - 4); } }
+    else if (fine) { T.dir = -T.dir; T.s = clamp(T.s, 4, L - 4); }
+    const [tx, ty, ta] = posaTraffico(T), k = 1 - Math.exp(-dt * 5);
+    o.x += (tx - o.x) * k; o.y += (ty - o.y) * k; o.a += MAPPA.angd(ta - o.a) * k; MAPPA.spostaCosa(M, o);
+  }
+  if (tolte) MAPPA.rifaiGrigliaCose(M);
+}
 function passo(dt) {
+  traffico(dt);
   time += dt; G.tempo += dt;
   if (msg && (msg.l += dt) > 1.6) msg = null;
   if (banner && (banner.l += dt) > 3) banner = null;
@@ -429,6 +471,6 @@ function avvia() {
     requestAnimationFrame(t => { ultimo = t; requestAnimationFrame(ciclo); });
   }, 30);
 }
-window.__demo = { get M() { return M; }, get car() { return car; }, get G() { return G; }, cam, metti, saltaA, passo: n => { for (let i = 0; i < n; i++) passo(1 / 60); }, disegna, apriCarta, apriMenu, chiudiTutto, opt, get mondo() { return MONDO; }, get fumo() { return fumo; } };
+window.__demo = { get M() { return M; }, get car() { return car; }, get G() { return G; }, cam, metti, saltaA, passo: n => { for (let i = 0; i < n; i++) passo(1 / 60); }, disegna, apriCarta, apriMenu, chiudiTutto, opt, get mondo() { return MONDO; }, get fumo() { return fumo; }, get traffico() { return TRAF; } };
 avvia();
 })();

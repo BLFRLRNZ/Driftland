@@ -33,6 +33,8 @@ void main() {
   vec3 col = vC.rgb * (0.66 + 0.385 * max(dot(n, uSoleD), 0.0) * (om * 0.5 + 0.5)) * (0.88 + 0.12 * smoothstep(0.0, 2.2, vP.z)) * (om * 0.5 + 0.5);   // al sole e in ombra; verso terra un po' più scuro
   if (vC.a < 0.25) { vec3 v = normalize(uCam - vP); float fr = pow(1.0 - max(dot(n, v), 0.0), 3.0); col = mix(col, vec3(0.70, 0.80, 0.92), 0.22 + 0.55 * fr); }   // i vetri specchiano il cielo
   else if (vC.a < 0.75) col = min(vC.rgb * 1.2, vec3(1.0));   // le luci non prendono ombra
+  else if (vC.a < 0.86) col *= 0.88 + 0.24 * texture(uNub, vP.xy * 0.117).r;   // tetti piani: ghiaia e guaina, a chiazze
+  else if (vC.a < 0.95) col *= mix(1.0, 0.9 + 0.13 * step(0.45, fract(vP.z * 4.0)), clamp(1.5 - fwidth(vP.z * 4.0) * 2.5, 0.0, 1.0));   // tetti a falde: le file dei coppi
   oC = vec4(mix(col, uNeb.rgb, nebbia(length(uCam - vP))), 1.0);
 }`;
 const VS_C = `#version 300 es
@@ -139,9 +141,10 @@ function creaMondo(M, canvas) {
     if (t === 'falde' || t === 'capanna') {
       const w = Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1]), L = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]) || 1, zr = z1 + w * (st.pendenza || 0.36), ux = (p[1][0] - p[0][0]) / L, uy = (p[1][1] - p[0][1]) / L, mx = (p[0][0] + p[3][0]) / 2, my = (p[0][1] + p[3][1]) / 2;
       const cap = t === 'capanna', rin = cap ? 0 : Math.min(w / 2, L / 2 - 0.3), r0 = [mx + ux * rin, my + uy * rin, zr], r1 = [mx + ux * (L - rin), my + uy * (L - rin), zr], ct = col3(st.coltegole || '#b55d3e'), Q = p.map(q => [q[0], q[1], z1]);
-      K.quad(Q[0], Q[1], r1, r0, K.su(Q[0], Q[1], r1), ct); K.quad(Q[2], Q[3], r0, r1, K.su(Q[2], Q[3], r0), ct);
+      K.quad(Q[0], Q[1], r1, r0, K.su(Q[0], Q[1], r1), ct, 230); K.quad(Q[2], Q[3], r0, r1, K.su(Q[2], Q[3], r0), ct, 230);
       if (cap) { K.tri(Q[1], Q[2], r1, [P.lati[1].nx, P.lati[1].ny, 0], muro); K.tri(Q[3], Q[0], r0, [P.lati[3].nx, P.lati[3].ny, 0], muro); }
-      else { K.tri(Q[1], Q[2], r1, K.su(Q[1], Q[2], r1), ct); K.tri(Q[3], Q[0], r0, K.su(Q[3], Q[0], r0), ct); }
+      else { K.tri(Q[1], Q[2], r1, K.su(Q[1], Q[2], r1), ct, 230); K.tri(Q[3], Q[0], r0, K.su(Q[3], Q[0], r0), ct, 230); }
+      if (L > 6) { const rr = seme3(cx, cy), tq = 0.25 + rr() * 0.5, qx = r0[0] + (r1[0] - r0[0]) * tq, qy = r0[1] + (r1[1] - r0[1]) * tq; K.scatola(qx - ux * 0.3, qy - uy * 0.3, qx + ux * 0.3, qy + uy * 0.3, 0.6, zr - 0.5, zr + 0.6, col3('#8f6a52'), col3('#b08a6c')); }   // il comignolo
     } else if (t === 'cupola') {
       const b = P.bb, ox = (b[0] + b[2]) / 2, oy = (b[1] + b[3]) / 2, r = (b[2] - b[0]) / 2, alta = r * (st.alta || 0.9), cc = col3(st.colcupola || '#8fa8b8'), NS = 18, NR = 6, Pp = [], T = [];
       for (let j = 0; j <= NR; j++) for (let q = 0; q < NS; q++) { const th = j / NR * PI / 2, a = q / NS * 2 * PI, c1 = Math.cos(th), s1 = Math.sin(th); Pp.push([ox + r * c1 * Math.cos(a), oy + r * c1 * Math.sin(a), z1 + alta * s1, c1 * Math.cos(a), c1 * Math.sin(a), s1 + 0.01, sc3(cc, 0.9 + 0.15 * s1)]); }
@@ -153,7 +156,12 @@ function creaMondo(M, canvas) {
       for (const [ia, ib] of [[1, 2], [3, 0]]) { const N = [P.lati[ia].nx, P.lati[ia].ny, 0], base = [(p[ia][0] + p[ib][0]) / 2, (p[ia][1] + p[ib][1]) / 2, z1]; for (let q = 0; q < NV; q++) K.tri(base, at(ia, ib, q / NV), at(ia, ib, (q + 1) / NV), N, muro); }
     } else {
       const cr = st.trama ? (st.coltetto ? mix3(media(st.trama), col3(st.coltetto), st.velo || 0.35) : media(st.trama)) : col3(st.coltetto || MAPPA.tono(st.muro || '#cccccc', 0.92)), T = triangola(p);
-      for (let k = 0; k < T.length; k += 3) K.tri([p[T[k]][0], p[T[k]][1], z1], [p[T[k + 1]][0], p[T[k + 1]][1], z1], [p[T[k + 2]][0], p[T[k + 2]][1], z1], [0, 0, 1], cr);
+      for (let k = 0; k < T.length; k += 3) K.tri([p[T[k]][0], p[T[k]][1], z1], [p[T[k + 1]][0], p[T[k + 1]][1], z1], [p[T[k + 2]][0], p[T[k + 2]][1], z1], [0, 0, 1], cr, 210);
+      // sui tetti piani grandi: le macchine dell'aria e i lucernari
+      let b0 = 1e9, b1 = 1e9, b2 = -1e9, b3 = -1e9; for (const q of p) { b0 = Math.min(b0, q[0]); b1 = Math.min(b1, q[1]); b2 = Math.max(b2, q[0]); b3 = Math.max(b3, q[1]); }
+      if (z1 - z0 > 5 && b2 - b0 > 9 && b3 - b1 > 9 && !P.dettagli) { const rr = seme3(cx, cy), nq = Math.min(5, Math.floor((b2 - b0) * (b3 - b1) / 170) + 1);
+        for (let q = 0; q < nq; q++) { const x = b0 + 2.5 + rr() * (b2 - b0 - 5), y = b1 + 2.5 + rr() * (b3 - b1 - 5); if (!MAPPA.dentro(x - 1.6, y - 1.1, p) || !MAPPA.dentro(x + 1.6, y + 1.1, p) || !MAPPA.dentro(x - 1.6, y + 1.1, p) || !MAPPA.dentro(x + 1.6, y - 1.1, p)) continue;
+          if (rr() < 0.62) K.scatola(x - 0.9, y, x + 0.9, y, 1.1, z1, z1 + 0.7 + rr() * 0.5, col3('#c9ccd1'), col3('#989ea6')); else K.scatola(x - 1.4, y, x + 1.4, y, 1.9, z1, z1 + 0.28, col3('#a9cbe0'), col3('#d6d6d0')); } }
     }
   }
   function muretto(s) {
