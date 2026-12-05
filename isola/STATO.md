@@ -1,0 +1,22 @@
+# Isola 3D — a che punto siamo
+
+Artifact «Drift · isola» (slug 189565bd-cfe2-493f-8793-5b0465700cf1). Si costruisce con `python3 build.py index.html` da questa cartella.
+Strumenti di prova in /home/claude/isola/strumenti: vedi.py (foto in punti dati; angolo 9 = strada più vicina; `vis=N` sceglie la visuale),
+guida.py (guida a fasi), giro.py (guida a caso con disegno), prove3.py (menu, tocco, verticale), traffico.py, carta.py (pianta dall'alto), foglio.py.
+
+## Fatto (5-6 dicembre)
+- Mondo 3D (mondo3d.js): terreno a più misure, palazzi con finestre e tetti, muretti, alberi a più ciuffi, pali, oggetti lisci dai cubetti, auto del garage.
+- Visuali: DALL'ALTO (di serie, 41° dalla verticale, alla Smash Bandits), MEDIA, DA DIETRO. Finestra rotonda su ciò che copre l'auto.
+- Semafori e lampioni spostati sul marciapiede (MAPPA.sistemaPali). Linee d'arresto agli incroci. Cartelli di stop.
+- Borgo vecchio: vicoli lastricati con scolo, quattro stradine in più, fontana, cortili con ulivi.
+- Oggetti nuovi: tavolino, sedia, bici, posta, fioriera, vaso; auto in sosta lungo i viali.
+- Traffico (demo.js: traffico): 16 auto che girano, frenano, svoltano; urtate diventano rottami.
+- Ombre delle nuvole; tetti con coppi, comignoli, macchine dell'aria.
+
+## Chiesto dall'utente, ancora da fare o da migliorare
+- «Vedi dove mancano cose che normalmente ci sono, metticele»: altri dettagli di città (fermate dell'autobus, edicole, insegne, tombini, parcheggi segnati, passaggi a livello…).
+- Più vita: semafori che cambiano colore, gabbiani, barche, pedoni?, fumo dai comignoli.
+- Chiome ancora migliorabili; palazzi del centro poveri (facciate piatte, niente portoni e negozi visibili dall'alto).
+- Il terreno è piatto (il monte non sale). Le auto in sosta e del traffico sono figure semplici.
+- Mai provato su un telefono vero: velocità sconosciuta.
+- Domande aperte all'utente: repository GitHub nuovo per il gioco? nome del gioco?
