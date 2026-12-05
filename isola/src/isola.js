@@ -445,7 +445,12 @@ function creaIsola() {
       const area = liscia([[1420, 1470], [1590, 1440], [1625, 1520], [1600, 1640], [1540, 1720], [1450, 1752], [1370, 1700], [1400, 1560]], true, 3);
       B.poli(area, 'pave', 3);
       B.strada({ tipo: 'vicolo', via: [[1430, 1452], [1470, 1500], [1500, 1560], [1510, 1620], [1490, 1690], [1450, 1740]], nome: 'IL BORGO VECCHIO' });
-      B.strada({ tipo: 'vicolo', via: [[1397, 1530], [1440, 1545], [1500, 1560], [1560, 1555], [1600, 1520]] });
+      B.strada({ tipo: 'vicolo', via: [[1397, 1530], [1440, 1545], [1468, 1552], [1500, 1560], [1560, 1555], [1600, 1520]] });
+      // le stradine minori, che chiudono gli isolati
+      B.strada({ tipo: 'vicolo', larg: 4.6, via: [[1440, 1545], [1432, 1598], [1420, 1640]] });
+      B.strada({ tipo: 'vicolo', larg: 4.6, via: [[1420, 1640], [1418, 1695], [1450, 1740]] });
+      B.strada({ tipo: 'vicolo', larg: 4.6, via: [[1470, 1650], [1463, 1600], [1468, 1552]] });
+      B.strada({ tipo: 'vicolo', larg: 4.6, via: [[1530, 1490], [1548, 1522], [1560, 1555]] });
       B.strada({ tipo: 'vicolo', via: [[1356, 1660], [1420, 1640], [1470, 1650], [1510, 1620]] });
       B.strada({ tipo: 'vicolo', larg: 5, via: [[1560, 1555], [1596, 1578], [1598, 1630], [1560, 1668], [1490, 1690]] });
       B.strada({ tipo: 'vicolo', larg: 5, via: [[1470, 1500], [1530, 1490], [1590, 1470]] });
@@ -455,6 +460,8 @@ function creaIsola() {
       B.parte(duomo, tondo(1561, 1590, 7.5, 20), 17, 22, { muro: '#efe6d2', fin: 'finestre', vetro: '#4a3a5a', passoF: 2.5, largF: 0.8, altoF: 2, primo: 18 }, 'piano');
       B.parte(duomo, tondo(1561, 1590, 7.5, 20), 22, 22.01, { colcupola: '#9a8a6a', lanterna: true, costoloni: true, alta: 0.9, muro: '#efe6d2', fin: 'nessuna' }, 'cupola');
       B.edificio(rett(1536, 1572, 6, 6, -0.15), 34, { muro: '#e2d4b8', fin: 'finestre', vetro: '#2e3440', passoF: 2.5, largF: 1, altoF: 2.4, primo: 26, piano: 9, coltegole: '#a9492f', pendenza: 1.1 }, { tetto: 'falde' });
+      B.edificio(tondo(1514, 1606, 2.6, 18), 0.7, { muro: '#d9d2c2', fin: 'nessuna', coltetto: '#5aa6c9', nudo: true, senzaBordo: true });   // la fontana: la vasca con l'acqua e la colonna
+      B.edificio(tondo(1514, 1606, 0.5, 8), 2.3, { muro: '#e6dfd0', fin: 'nessuna', nudo: true, senzaBordo: true });
       B.luogo('PIAZZA DEL DUOMO', tondo(pz[0], pz[1], 26, 16), { liv: 2 });
       const COLB = ['#e3c08a', '#d99f6c', '#eedcb5', '#c98a62', '#f0e2c4', '#e8b88a', '#d4a373', '#f2d6a2', '#c97a5a'];
       for (let i = 0; i < 0; i++) {
@@ -706,14 +713,16 @@ function creaIsola() {
           s += w + 0.05;
         } }
       // e negli spazi rimasti, case più piccole e cortili
-      for (let i = 0; i < 900; i++) {
+      for (let i = 0; i < 240; i++) {
         const x = tra(r, 1380, 1625), y = tra(r, 1445, 1755); if (!dentro(x, y, area)) continue;
         const a = -0.15 + (r() < 0.5 ? 0 : PI / 2) + tra(r, -0.1, 0.1), f = rett(x, y, tra(r, 7, 12), tra(r, 6, 9), a);
         if (!f.every(q => dentro(q[0], q[1], area)) || !B.libero(f, 1 | 2 | 8 | 16)) continue;
         const st = { muro: pick(r, COLB), fin: 'persiane', vetro: '#2e3440', persiane: pick(r, ['#4c7a4a', '#6a4a3a', '#3f6a7a', '#7a6a3a']), passoF: tra(r, 2.6, 3.2), largF: 0.9, altoF: 1.4, piano: 3, primo: 1, coltegole: pick(r, ['#b55d3e', '#a9492f', '#c06848', '#9e4a32']), pendenza: 0.32 };
         B.edificio(f, Math.round(tra(r, 2, 3)) * 3, st, { tetto: r() < 0.6 ? 'falde' : 'capanna' });
       }
-      for (let i = 0; i < 40; i++) { const x = tra(r, 1380, 1625), y = tra(r, 1445, 1755); if (dentro(x, y, area) && B.libero([x, y, 2], 1 | 2 | 8)) B.cosa(pick(r, ['cassaFrutta', 'panchina', 'fiori', 'cestino']), x, y, { a: r() * 3 }); }
+      // nei cortili rimasti liberi: ulivi e alberelli, e qualche oggetto
+      for (let i = 0; i < 160; i++) { const x = tra(r, 1380, 1625), y = tra(r, 1445, 1755); if (dentro(x, y, area) && B.libero([x, y, 3], 1 | 2 | 8 | 16)) B.cosa('albero', x, y, { k: r() < 0.6 ? 4 : 2, s: tra(r, 0.8, 1.05), raggio: 1.6 }); }
+      for (let i = 0; i < 70; i++) { const x = tra(r, 1380, 1625), y = tra(r, 1445, 1755); if (dentro(x, y, area) && B.libero([x, y, 2], 1 | 2 | 8)) B.cosa(pick(r, ['cassaFrutta', 'panchina', 'fiori', 'cestino', 'fiori']), x, y, { a: r() * 3 }); }
     }
     // il monte: pini sparsi sui fianchi e massi
     {

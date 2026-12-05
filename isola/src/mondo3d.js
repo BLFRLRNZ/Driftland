@@ -168,17 +168,25 @@ function creaMondo(M, canvas) {
     } else K.scatola(s.ax - ux * e, s.ay - uy * e, s.bx + ux * e, s.by + uy * e, w, 0, h, top, fi);
   }
   const ALB = [['#2f6a2e', '#3d8034', '#58a046'], ['#2c6230', '#397a38', '#4f9442'], ['#3a742f', '#4c8f3a', '#6aac4e'], ['#6a8a2e', '#86a63a', '#a6c050'], ['#5e7a5a', '#768f6e', '#93a888']].map(c => c.map(col3));
-  function albero(o) {
-    const K = cella(o.x, o.y), r = seme3(o.x, o.y), k = o.k || 0, cols = ALB[k] || ALB[0], Rr = [1.1, 1.4, 0.85, 1.0, 0.75][k] * (o.s || 1) * 1.6, h = 2.5 + Rr * 1.7 + r() * 0.8, Rz = Rr * (0.85 + r() * 0.2), zc = h - Rz;
-    K.tronco(o.x, o.y, 0.1 + Rr * 0.06, 0, zc - Rz * 0.3, col3('#5e4630'));
-    const NS = 7, AN = [-1.0, -0.35, 0.3, 0.9], P = [], T = [], a0 = r() * 7;
-    P.push([o.x, o.y, zc - Rz * 0.95, 0, 0, -1, sc3(cols[0], 0.8)]);
-    for (let j = 0; j < AN.length; j++) for (let q = 0; q < NS; q++) { const a = a0 + (q + (j % 2) * 0.5) / NS * 2 * PI, th = AN[j], kk = 0.86 + r() * 0.28, cx = Math.cos(th) * Math.cos(a), cy = Math.cos(th) * Math.sin(a), cz = Math.sin(th);
-      P.push([o.x + cx * Rr * kk, o.y + cy * Rr * kk, zc + cz * Rz * kk, cx, cy, cz, sc3(mix3(cols[0], cols[2], (cz + 1) / 2), 0.92 + r() * 0.16)]); }
-    P.push([o.x, o.y, zc + Rz, 0, 0, 1, cols[2]]);
+  // un ciuffo di foglie: una palla irregolare, più chiara in alto e più scura sotto
+  function ciuffo(K, r, x, y, zc, Rr, Rz, cols, NS, AN) {
+    const P = [], T = [], a0 = r() * 7, nA = AN.length;
+    P.push([x, y, zc - Rz * 0.92, 0, 0, -1, sc3(cols[0], 0.72)]);
+    for (let j = 0; j < nA; j++) for (let q = 0; q < NS; q++) { const a = a0 + (q + (j % 2) * 0.5) / NS * 2 * PI, th = AN[j], kk = 0.84 + r() * 0.3, cx = Math.cos(th) * Math.cos(a), cy = Math.cos(th) * Math.sin(a), cz = Math.sin(th);
+      P.push([x + cx * Rr * kk, y + cy * Rr * kk, zc + cz * Rz * kk, cx, cy, cz, sc3(mix3(cols[0], cols[2], sstep(-0.9, 0.9, cz)), 0.9 + r() * 0.2)]); }
+    P.push([x, y, zc + Rz * 0.98, 0, 0, 1, sc3(cols[2], 1.06)]);
     const top = P.length - 1, id = (j, q) => 1 + j * NS + (q % NS);
-    for (let q = 0; q < NS; q++) { T.push(0, id(0, q), id(0, q + 1), top, id(AN.length - 1, q), id(AN.length - 1, q + 1)); for (let j = 0; j + 1 < AN.length; j++) T.push(id(j, q), id(j, q + 1), id(j + 1, q + 1), id(j, q), id(j + 1, q + 1), id(j + 1, q)); }
+    for (let q = 0; q < NS; q++) { T.push(0, id(0, q), id(0, q + 1), top, id(nA - 1, q), id(nA - 1, q + 1)); for (let j = 0; j + 1 < nA; j++) T.push(id(j, q), id(j, q + 1), id(j + 1, q + 1), id(j, q), id(j + 1, q + 1), id(j + 1, q)); }
     K.forma(P, T);
+  }
+  function albero(o) {
+    const K = cella(o.x, o.y), r = seme3(o.x, o.y), k = o.k || 0, cols = ALB[k] || ALB[0], Rr = [1.1, 1.4, 0.85, 1.0, 0.75][k] * (o.s || 1) * 1.5, ulivo = k === 4;
+    const h = (ulivo ? 2.2 : 2.6) + Rr * (ulivo ? 1.3 : 1.75) + r() * 0.8, Rz = Rr * (ulivo ? 0.7 : 0.82 + r() * 0.2), zc = h - Rz;
+    K.tronco(o.x, o.y, 0.09 + Rr * 0.055, 0, zc - Rz * 0.2, col3(ulivo ? '#6b5d4a' : '#5e4630'));
+    ciuffo(K, r, o.x, o.y, zc, Rr, Rz, cols, 8, [-0.95, -0.3, 0.3, 0.9]);
+    // due o tre ciuffi più piccoli attorno, a mezza altezza e un po' in fuori: la chioma non è più una palla sola
+    const n = 2 + (r() < 0.5 ? 1 : 0), a0 = r() * 7;
+    for (let q = 0; q < n; q++) { const a = a0 + q / n * 2 * PI + (r() - 0.5) * 0.8, d = Rr * (0.55 + r() * 0.2), rr = Rr * (0.5 + r() * 0.18); ciuffo(K, r, o.x + Math.cos(a) * d, o.y + Math.sin(a) * d, zc + Rz * (-0.15 + r() * 0.45), rr, rr * 0.85, cols, 6, [-0.8, 0, 0.8]); }
   }
   const PIN = ['#1f4d30', '#27603a', '#33743f'].map(col3);
   function pino(o) {

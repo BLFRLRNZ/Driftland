@@ -240,6 +240,8 @@ function trame() {
     grano: fai(31, '#d6b45a', 0.08, 0.07, righe('rgba(150,110,40,0.20)', 0.8, 0.12, 0)),
     vigna: fai(32, '#8f7250', 0.08, 0.06, (g, r, L) => { for (let y = 0.6; y < L; y += 1.6) { g.fillStyle = 'rgba(20,40,10,0.30)'; g.fillRect(0, y + 0.3, L, 0.5); for (let x = 0; x < L; x += 0.35) { g.fillStyle = ['#3f7a2e', '#4c8c36', '#346a28'][Math.floor(r() * 3)]; g.beginPath(); g.arc(x + r() * 0.1, y + 0.2 + r() * 0.1, 0.24 + r() * 0.08, 0, 7); g.fill(); } } }),
     arato: fai(33, '#7a5c3e', 0.08, 0.07, righe('rgba(160,120,80,0.28)', 0.4, 0.2, 0)),
+    lastre: fai(34, '#a39a8a', 0.05, 0.03, (g, r, L) => { for (let y = 0, k = 0; y < L; y += 0.64, k++) for (let x = (k % 2) * 0.64 - 1.28; x < L; x += 1.28) { g.fillStyle = tono('#b3aa99', 0.9 + r() * 0.2); g.fillRect(x + 0.02, y + 0.02, 1.24, 0.6); } }),
+    basolato: fai(35, '#aca493', 0.04, 0.03, (g, r, L) => { for (let y = 0, k = 0; y < L; y += 0.8, k++) for (let x = (k % 2) * 0.4 - 0.8; x < L; x += 0.8) { g.fillStyle = tono('#c8c0ae', 0.92 + r() * 0.16); g.fillRect(x + 0.02, y + 0.02, 0.76, 0.76); } }),
     // tetti
     tegole: fai(40, '#b55d3e', 0.08, 0.05, (g, r, L) => { righe('rgba(90,36,22,0.42)', 0.32, 0.05, 0)(g, r, L); g.fillStyle = 'rgba(255,200,170,0.10)'; for (let y = 0, k = 0; y < L; y += 0.32, k++) for (let x = (k % 2) * 0.2; x < L; x += 0.4) g.fillRect(x, y, 0.03, 0.27); }),
     lamiera: fai(41, '#9aa3ab', 0.04, 0.02, (g, r, L) => { for (let x = 0; x < L; x += 0.32) { g.fillStyle = 'rgba(255,255,255,0.20)'; g.fillRect(x, 0, 0.09, L); g.fillStyle = 'rgba(30,40,50,0.20)'; g.fillRect(x + 0.2, 0, 0.09, L); } }),
@@ -267,7 +269,7 @@ const STILI = {
   grano: ['grano', 0, '#d2b45e'], vigna: ['vigna', 4, '#7c7a48'], arato: ['arato', 4, '#86684a'],
   sabbia: ['sabbia', 3, '#e3cf98'], sterrato: ['sterrato', 4, '#a08360'], ghiaia: ['ghiaia', 4, '#a29d92'], roccia: ['roccia', 4, '#8e887b'],
   asfalto: ['asfalto', 1, '#5b5e66'], asfaltoV: ['asfaltoV', 1, '#62656c'], cemento: ['cemento', 1, '#8a8d93'], piazzale: ['piazzale', 1, '#7a7d84'],
-  pave: ['pave', 7, '#9a8e7c'], marciapiede: ['marciapiede', 7, '#aaa69d'], mattonelle: ['mattonelle', 7, '#c4b294'], legno: ['legno', 7, '#9c7550'],
+  pave: ['pave', 7, '#9a8e7c'], lastre: ['lastre', 7, '#b0a797'], basolato: ['basolato', 7, '#c2baa9'], marciapiede: ['marciapiede', 7, '#aaa69d'], mattonelle: ['mattonelle', 7, '#c4b294'], legno: ['legno', 7, '#9c7550'],
   cordolo: ['#d8443c', 2, '#d8443c'], bordo: ['#c8c4ba', 7, '#b8b4aa'], muro: ['#55524c', 7, '#55524c']
 };
 const SPEC = { erba: 2.4, sabbia: 5, sterrato: 0.6, acqua: 12 };   // quanto frenano i fondi molli (oltre alla tenuta)
@@ -573,7 +575,7 @@ const TIPI_STRADA = {
   viale: { larg: 15, marc: 3.5, righe: 'corsie', fondo: 'asfalto' },
   litoranea: { larg: 10, marc: 0, righe: 'tratteggio', bordi: true, spalla: 1.6, fondo: 'asfalto' },
   passo: { larg: 8, marc: 0, righe: 'continua', bordi: true, spalla: 1.2, fondo: 'asfaltoV' },
-  vicolo: { larg: 6.5, marc: 0, righe: 'nessuna', fondo: 'pave' },
+  vicolo: { larg: 6.5, marc: 0, righe: 'scolo', fondo: 'lastre', orlo: 0.9 },
   sterrato: { larg: 6, marc: 0, righe: 'nessuna', fondo: 'sterrato', molle: true },
   servizio: { larg: 8, marc: 0, righe: 'nessuna', fondo: 'asfaltoV', spalla: 1 },
   rotonda: { larg: 11, marc: 3, righe: 'nessuna', fondo: 'asfalto' }
@@ -582,7 +584,7 @@ function strada(B, M, o) {
   const T0 = TIPI_STRADA[o.tipo || 'strada']; o = Object.assign({}, T0, o);
   let p = o.p ? o.p.map(q => [q[0], q[1]]) : o.via ? liscia(o.via, !!o.chiusa, 1.5) : o.tart ? tartaruga(o.tart[0], o.tart[1], o.tart[2], o.tart[3], 1.5) : null;
   if (!o.p && !o.via) p = ricampiona(p, 1.5, !!o.chiusa);
-  const R = Object.assign(o, { Ln: linea(p, !!o.chiusa), tagli: [], strisce: [], id: M.strade.length });
+  const R = Object.assign(o, { Ln: linea(p, !!o.chiusa), tagli: [], strisce: [], stop: [], id: M.strade.length });
   R.hw = R.larg / 2;
   B.occLinea(p, R.hw + (R.marc || 0) + 0.5, 1);
   M.strade.push(R); return R;
@@ -615,7 +617,7 @@ function chiudiStrade(B, M) {
       if (sullaFine && Math.abs(Math.sin(hq - hr)) < 0.5) { R['segue' + fine] = Q.id; continue; }   // una strada che continua nell'altra: niente incrocio
       const tR = Q.hw + (Q.marc || 0) * 0.3 + 2.2, tQ = R.hw + 2.6;
       R.tagli.push(fine ? [R.Ln.L - tR - 2, R.Ln.L + 1] : [-1, tR + 2]);
-      if (R.marc && Q.marc) R.strisce.push(fine ? R.Ln.L - tR + 0.5 : tR - 0.5);
+      if (R.marc && Q.marc) { R.strisce.push(fine ? R.Ln.L - tR + 0.5 : tR - 0.5); R.stop.push(fine ? [R.Ln.L - tR + 0.5, 1] : [tR - 0.5, -1]); }
       Q.tagli.push([bestV.s - tQ, bestV.s + tQ]);
       M.incroci.push({ x: q[0], y: q[1], r: Math.max(R.hw, Q.hw) * 0.8 + 1.4, a: R, b: Q, urb: !!(R.marc && Q.marc) });
     }
@@ -630,7 +632,7 @@ function chiudiStrade(B, M) {
     if ((!A.chiusa && (sa < 3 || sa > A.Ln.L - 3)) || (!Bq.chiusa && (sb < 3 || sb > Bq.Ln.L - 3))) continue;   // già preso come fine su strada
     const ang = Math.abs(Math.sin(puntoA(A.Ln, sa).h - puntoA(Bq.Ln, sb).h)) || 0.3, ta = (Bq.hw + (Bq.marc || 0) * 0.3) / ang + 2.2, tb = (A.hw + (A.marc || 0) * 0.3) / ang + 2.2;
     A.tagli.push([sa - ta - 1.5, sa + ta + 1.5]); Bq.tagli.push([sb - tb - 1.5, sb + tb + 1.5]);
-    if (A.marc && Bq.marc) { A.strisce.push(sa - ta + 0.6, sa + ta - 0.6); Bq.strisce.push(sb - tb + 0.6, sb + tb - 0.6); }
+    if (A.marc && Bq.marc) { A.strisce.push(sa - ta + 0.6, sa + ta - 0.6); Bq.strisce.push(sb - tb + 0.6, sb + tb - 0.6); A.stop.push([sa - ta + 0.6, 1], [sa + ta - 0.6, -1]); Bq.stop.push([sb - tb + 0.6, 1], [sb + tb - 0.6, -1]); }
     M.incroci.push({ x: X.x, y: X.y, r: Math.max(A.hw, Bq.hw) * 0.8 + 1.4, a: A, b: Bq, urb: !!(A.marc && Bq.marc) });
   }
   // 3) il disegno, a strati
@@ -647,9 +649,10 @@ function intervalliLiberi(R, s0 = 0, s1 = R.Ln.L) {   // i pezzi di strada senza
   if (c < s1) out.push([c, s1]); return out;
 }
 function disegnaStrada(B, M, R) {
-  const Ln = R.Ln, p = Ln.p, ch = !!R.chiusa, w = R.larg, b = scatola(p, w / 2 + (R.marc || 0) + (R.spalla || 0) + 1), pp = via(p, ch), cap = ch ? 'butt' : R.cap || 'butt', fr = ch ? 'evenodd' : 'nonzero';
+  const Ln = R.Ln, p = Ln.p, ch = !!R.chiusa, w = R.larg, b = scatola(p, w / 2 + (R.marc || R.orlo || 0) + (R.spalla || 0) + 1), pp = via(p, ch), cap = ch ? 'butt' : R.cap || 'butt', fr = ch ? 'evenodd' : 'nonzero';
   // banchina o marciapiede, cordolo, asfalto (le fasce a trama sono poligoni pieni, vedi contorno)
   if (R.spalla) { const cs = contorno(p, w + 2 * R.spalla, ch, cap); B.opera(4, b, (g, m) => { g.fillStyle = stile(g, m, R.fondo === 'sterrato' ? 'erbaSecca' : 'ghiaia'); g.fill(cs, fr); }); }
+  if (R.orlo) { const co = contorno(p, w + 2 * R.orlo, ch, cap); B.opera(4, b, (g, m) => { g.fillStyle = stile(g, m, 'basolato'); g.fill(co, fr); }); }
   if (R.marc) { const cm = contorno(p, w + 2 * R.marc, ch, cap); B.opera(4, b, (g, m) => { g.fillStyle = stile(g, m, R.marciapiede || 'marciapiede'); g.fill(cm, fr); }); }
   if (R.marc) { const cc = contorno(p, w + 0.5, ch, cap); B.opera(5, b, (g, m) => { g.fillStyle = stile(g, m, 'bordo'); g.fill(cc, fr); }); }
   if (R.molle) { const cl = contorno(p, w + 1.4, ch, 'round'); B.opera(5.5, b, (g, m) => { if (m) return; g.fillStyle = 'rgba(120,96,60,0.45)'; g.fill(cl, fr); }); }
@@ -663,11 +666,14 @@ function disegnaStrada(B, M, R) {
   else if (R.righe === 'doppia') { tratto(-0.18, null, 0.13, BIANCO); tratto(0.18, null, 0.13, BIANCO); }
   else if (R.righe === 'corsie') { tratto(-0.2, null, 0.14, BIANCO); tratto(0.2, null, 0.14, BIANCO); const c = w / 4; tratto(-c, [3, 6], 0.14, BIANCO); tratto(c, [3, 6], 0.14, BIANCO); }
   else if (R.righe === 'gialla') tratto(0, null, 0.2, GIALLO);
+  else if (R.righe === 'scolo') { tratto(0, null, 0.34, 'rgba(74,66,56,0.42)'); tratto(-(w / 2 - 0.12), null, 0.2, 'rgba(74,66,56,0.3)'); tratto(w / 2 - 0.12, null, 0.2, 'rgba(74,66,56,0.3)'); }
   if (R.bordi) { tratto(-(w / 2 - 0.35), null, 0.14, BIANCO); tratto(w / 2 - 0.35, null, 0.14, BIANCO); }
   // strisce pedonali
   const zebre = R.strisce.filter(s => s > 2 && s < Ln.L - 2).map(s => { const P = puntoA(Ln, s), n = Math.floor(w / 1); const q = []; for (let i = 0; i < n; i++) { const d = -w / 2 + 0.5 + i * w / n + 0.2; q.push([P.x - Math.sin(P.h) * d, P.y + Math.cos(P.h) * d]); } return { P, q }; });
+  const arresti = R.righe === 'nessuna' || R.righe === 'scolo' ? [] : R.stop.filter(q => q[0] > 4.5 && q[0] < Ln.L - 4.5).map(([s, dir]) => { const P = puntoA(Ln, s - dir * 2.2), d0 = dir * 0.2, d1 = dir * (w / 2 - 0.3); return [P.x - Math.sin(P.h) * d0, P.y + Math.cos(P.h) * d0, P.x - Math.sin(P.h) * d1, P.y + Math.cos(P.h) * d1]; });
   if (tr.length || zebre.length) B.segno(7, b, g => {
     g.lineJoin = 'round'; g.lineCap = 'butt';
+    g.strokeStyle = '#e6e6de'; g.lineWidth = 0.42; g.beginPath(); for (const q of arresti) { g.moveTo(q[0], q[1]); g.lineTo(q[2], q[3]); } g.stroke();
     for (const t of tr) { g.strokeStyle = t.col; g.lineWidth = t.larg; if (t.dash) g.setLineDash(t.dash); g.stroke(t.p); if (t.dash) g.setLineDash([]); }
     g.fillStyle = '#e6e6de';
     for (const z of zebre) { const c = Math.cos(z.P.h), s = Math.sin(z.P.h); for (const [x, y] of z.q) { g.save(); g.translate(x, y); g.rotate(z.P.h); g.fillRect(-1.5, -0.3, 3, 0.55); g.restore(); } }
@@ -716,6 +722,19 @@ function muroVicino(M, x, y) {   // il muro più vicino a un punto (entro 4 metr
   for (let q = 0; q < lista.length; q++) { const s = M.muri[lista[q]]; let t = ((x - s.ax) * s.dx + (y - s.ay) * s.dy) / s.l2; t = t < 0 ? 0 : t > 1 ? 1 : t; const px = s.ax + s.dx * t, py = s.ay + s.dy * t, d = (x - px) * (x - px) + (y - py) * (y - py); if (d < best) { best = d; bx = px; by = py; bs = s; } }
   if (best > 1e8) return null;
   const d = Math.sqrt(best) || 1e-6; MV.d = d - 0.4; MV.nx = (x - bx) / d; MV.ny = (y - by) / d; MV.px = bx; MV.py = by; MV.s = bs; return MV;
+}
+// I pali finiti sulla strada (i semafori agli incroci larghi, qualche lampione) si spostano sul marciapiede o sul prato più vicino:
+// i semafori lungo la diagonale dell'incrocio, gli altri verso il punto libero più vicino.
+function sistemaPali(M) {
+  const duro = (x, y) => { const f = fondoIn(M, x, y); return f === 1 || f === 2 || f === 5; }; let mossi = 0;
+  for (const o of M.alti) { if (!o.C || !o.C.palo || !duro(o.x, o.y)) continue;
+    const a0 = (o.a || 0) - Math.PI, dirs = o.t === 'semaforo' ? [[Math.cos(a0), Math.sin(a0)]] : Array.from({ length: 12 }, (_, k) => [Math.cos(k * Math.PI / 6), Math.sin(k * Math.PI / 6)]); let best = null;
+    for (const [dx, dy] of dirs) for (let t = 0.3; t <= 10; t += 0.3) { if (best && t >= best[2]) break; const x = o.x + dx * t, y = o.y + dy * t; if (duro(x, y)) continue;
+      const lon = !duro(x + dx * 0.7, y + dy * 0.7) && fondoIn(M, x + dx * 0.7, y + dy * 0.7) !== 6 ? 0.7 : 0.15; best = [x + dx * lon, y + dy * lon, t]; break; }
+    if (!best && o.t === 'semaforo') for (let k = 0; k < 16; k++) { const dx = Math.cos(k * Math.PI / 8), dy = Math.sin(k * Math.PI / 8); for (let t = 0.3; t <= 14; t += 0.3) { if (best && t >= best[2]) break; const x = o.x + dx * t, y = o.y + dy * t; if (duro(x, y)) continue; best = [x + dx * 0.5, y + dy * 0.5, t]; break; } }
+    if (best) { o.x = o.x0 = best[0]; o.y = o.y0 = best[1]; mossi++; } }
+  const CA = M.CA, an = M.an; M.grigliaAlti = Array.from({ length: an * an }, () => []); M.alti.forEach(o => { M.grigliaAlti[clamp(Math.floor(o.y / CA), 0, an - 1) * an + clamp(Math.floor(o.x / CA), 0, an - 1)].push(o); });
+  return mossi;
 }
 function luogoIn(M, x, y) { for (const l of M.luoghi) if (x >= l.bb[0] && x <= l.bb[2] && y >= l.bb[1] && y <= l.bb[3] && dentro(x, y, l.p)) return l; return null; }
 
@@ -1053,7 +1072,7 @@ function carta(M, ppm = 0.5) {   // ppm: punti per metro
 }
 
 return { PXM, TS, TM, GM, MU, FRENA, FONDI, COSE, MURI, STILI, stile, contorno, via, clamp, lerp, sstep, angd, rng, hash, rumore, fbm, liscia, ricampiona, tartaruga, linea, puntoA, scosta, rett, tondo, arrotondato, dentro, scatola,
-  nuovoMondo, fondoIn, muroVicino, coseVicine, spostaCosa, rifaiGrigliaCose, altiVicini, luogoIn, segna, vista, preparaRiquadri, riquadro, dipingi, maschera, RQ, BD, disegnaTerra, disegnaCose, disegnaAlti, pilaSu, pila, modelli, proietta, pianoA, carta, trame, tono, mescola, tela };
+  nuovoMondo, fondoIn, muroVicino, coseVicine, spostaCosa, rifaiGrigliaCose, altiVicini, luogoIn, segna, vista, preparaRiquadri, sistemaPali, riquadro, dipingi, maschera, RQ, BD, disegnaTerra, disegnaCose, disegnaAlti, pilaSu, pila, modelli, proietta, pianoA, carta, trame, tono, mescola, tela };
 })();
 if (typeof module !== 'undefined') module.exports = MAPPA;
 </script>
@@ -1504,7 +1523,12 @@ function creaIsola() {
       const area = liscia([[1420, 1470], [1590, 1440], [1625, 1520], [1600, 1640], [1540, 1720], [1450, 1752], [1370, 1700], [1400, 1560]], true, 3);
       B.poli(area, 'pave', 3);
       B.strada({ tipo: 'vicolo', via: [[1430, 1452], [1470, 1500], [1500, 1560], [1510, 1620], [1490, 1690], [1450, 1740]], nome: 'IL BORGO VECCHIO' });
-      B.strada({ tipo: 'vicolo', via: [[1397, 1530], [1440, 1545], [1500, 1560], [1560, 1555], [1600, 1520]] });
+      B.strada({ tipo: 'vicolo', via: [[1397, 1530], [1440, 1545], [1468, 1552], [1500, 1560], [1560, 1555], [1600, 1520]] });
+      // le stradine minori, che chiudono gli isolati
+      B.strada({ tipo: 'vicolo', larg: 4.6, via: [[1440, 1545], [1432, 1598], [1420, 1640]] });
+      B.strada({ tipo: 'vicolo', larg: 4.6, via: [[1420, 1640], [1418, 1695], [1450, 1740]] });
+      B.strada({ tipo: 'vicolo', larg: 4.6, via: [[1470, 1650], [1463, 1600], [1468, 1552]] });
+      B.strada({ tipo: 'vicolo', larg: 4.6, via: [[1530, 1490], [1548, 1522], [1560, 1555]] });
       B.strada({ tipo: 'vicolo', via: [[1356, 1660], [1420, 1640], [1470, 1650], [1510, 1620]] });
       B.strada({ tipo: 'vicolo', larg: 5, via: [[1560, 1555], [1596, 1578], [1598, 1630], [1560, 1668], [1490, 1690]] });
       B.strada({ tipo: 'vicolo', larg: 5, via: [[1470, 1500], [1530, 1490], [1590, 1470]] });
@@ -1514,6 +1538,8 @@ function creaIsola() {
       B.parte(duomo, tondo(1561, 1590, 7.5, 20), 17, 22, { muro: '#efe6d2', fin: 'finestre', vetro: '#4a3a5a', passoF: 2.5, largF: 0.8, altoF: 2, primo: 18 }, 'piano');
       B.parte(duomo, tondo(1561, 1590, 7.5, 20), 22, 22.01, { colcupola: '#9a8a6a', lanterna: true, costoloni: true, alta: 0.9, muro: '#efe6d2', fin: 'nessuna' }, 'cupola');
       B.edificio(rett(1536, 1572, 6, 6, -0.15), 34, { muro: '#e2d4b8', fin: 'finestre', vetro: '#2e3440', passoF: 2.5, largF: 1, altoF: 2.4, primo: 26, piano: 9, coltegole: '#a9492f', pendenza: 1.1 }, { tetto: 'falde' });
+      B.edificio(tondo(1514, 1606, 2.6, 18), 0.7, { muro: '#d9d2c2', fin: 'nessuna', coltetto: '#5aa6c9', nudo: true, senzaBordo: true });   // la fontana: la vasca con l'acqua e la colonna
+      B.edificio(tondo(1514, 1606, 0.5, 8), 2.3, { muro: '#e6dfd0', fin: 'nessuna', nudo: true, senzaBordo: true });
       B.luogo('PIAZZA DEL DUOMO', tondo(pz[0], pz[1], 26, 16), { liv: 2 });
       const COLB = ['#e3c08a', '#d99f6c', '#eedcb5', '#c98a62', '#f0e2c4', '#e8b88a', '#d4a373', '#f2d6a2', '#c97a5a'];
       for (let i = 0; i < 0; i++) {
@@ -1765,14 +1791,16 @@ function creaIsola() {
           s += w + 0.05;
         } }
       // e negli spazi rimasti, case più piccole e cortili
-      for (let i = 0; i < 900; i++) {
+      for (let i = 0; i < 240; i++) {
         const x = tra(r, 1380, 1625), y = tra(r, 1445, 1755); if (!dentro(x, y, area)) continue;
         const a = -0.15 + (r() < 0.5 ? 0 : PI / 2) + tra(r, -0.1, 0.1), f = rett(x, y, tra(r, 7, 12), tra(r, 6, 9), a);
         if (!f.every(q => dentro(q[0], q[1], area)) || !B.libero(f, 1 | 2 | 8 | 16)) continue;
         const st = { muro: pick(r, COLB), fin: 'persiane', vetro: '#2e3440', persiane: pick(r, ['#4c7a4a', '#6a4a3a', '#3f6a7a', '#7a6a3a']), passoF: tra(r, 2.6, 3.2), largF: 0.9, altoF: 1.4, piano: 3, primo: 1, coltegole: pick(r, ['#b55d3e', '#a9492f', '#c06848', '#9e4a32']), pendenza: 0.32 };
         B.edificio(f, Math.round(tra(r, 2, 3)) * 3, st, { tetto: r() < 0.6 ? 'falde' : 'capanna' });
       }
-      for (let i = 0; i < 40; i++) { const x = tra(r, 1380, 1625), y = tra(r, 1445, 1755); if (dentro(x, y, area) && B.libero([x, y, 2], 1 | 2 | 8)) B.cosa(pick(r, ['cassaFrutta', 'panchina', 'fiori', 'cestino']), x, y, { a: r() * 3 }); }
+      // nei cortili rimasti liberi: ulivi e alberelli, e qualche oggetto
+      for (let i = 0; i < 160; i++) { const x = tra(r, 1380, 1625), y = tra(r, 1445, 1755); if (dentro(x, y, area) && B.libero([x, y, 3], 1 | 2 | 8 | 16)) B.cosa('albero', x, y, { k: r() < 0.6 ? 4 : 2, s: tra(r, 0.8, 1.05), raggio: 1.6 }); }
+      for (let i = 0; i < 70; i++) { const x = tra(r, 1380, 1625), y = tra(r, 1445, 1755); if (dentro(x, y, area) && B.libero([x, y, 2], 1 | 2 | 8)) B.cosa(pick(r, ['cassaFrutta', 'panchina', 'fiori', 'cestino', 'fiori']), x, y, { a: r() * 3 }); }
     }
     // il monte: pini sparsi sui fianchi e massi
     {
@@ -3121,17 +3149,25 @@ function creaMondo(M, canvas) {
     } else K.scatola(s.ax - ux * e, s.ay - uy * e, s.bx + ux * e, s.by + uy * e, w, 0, h, top, fi);
   }
   const ALB = [['#2f6a2e', '#3d8034', '#58a046'], ['#2c6230', '#397a38', '#4f9442'], ['#3a742f', '#4c8f3a', '#6aac4e'], ['#6a8a2e', '#86a63a', '#a6c050'], ['#5e7a5a', '#768f6e', '#93a888']].map(c => c.map(col3));
-  function albero(o) {
-    const K = cella(o.x, o.y), r = seme3(o.x, o.y), k = o.k || 0, cols = ALB[k] || ALB[0], Rr = [1.1, 1.4, 0.85, 1.0, 0.75][k] * (o.s || 1) * 1.6, h = 2.5 + Rr * 1.7 + r() * 0.8, Rz = Rr * (0.85 + r() * 0.2), zc = h - Rz;
-    K.tronco(o.x, o.y, 0.1 + Rr * 0.06, 0, zc - Rz * 0.3, col3('#5e4630'));
-    const NS = 7, AN = [-1.0, -0.35, 0.3, 0.9], P = [], T = [], a0 = r() * 7;
-    P.push([o.x, o.y, zc - Rz * 0.95, 0, 0, -1, sc3(cols[0], 0.8)]);
-    for (let j = 0; j < AN.length; j++) for (let q = 0; q < NS; q++) { const a = a0 + (q + (j % 2) * 0.5) / NS * 2 * PI, th = AN[j], kk = 0.86 + r() * 0.28, cx = Math.cos(th) * Math.cos(a), cy = Math.cos(th) * Math.sin(a), cz = Math.sin(th);
-      P.push([o.x + cx * Rr * kk, o.y + cy * Rr * kk, zc + cz * Rz * kk, cx, cy, cz, sc3(mix3(cols[0], cols[2], (cz + 1) / 2), 0.92 + r() * 0.16)]); }
-    P.push([o.x, o.y, zc + Rz, 0, 0, 1, cols[2]]);
+  // un ciuffo di foglie: una palla irregolare, più chiara in alto e più scura sotto
+  function ciuffo(K, r, x, y, zc, Rr, Rz, cols, NS, AN) {
+    const P = [], T = [], a0 = r() * 7, nA = AN.length;
+    P.push([x, y, zc - Rz * 0.92, 0, 0, -1, sc3(cols[0], 0.72)]);
+    for (let j = 0; j < nA; j++) for (let q = 0; q < NS; q++) { const a = a0 + (q + (j % 2) * 0.5) / NS * 2 * PI, th = AN[j], kk = 0.84 + r() * 0.3, cx = Math.cos(th) * Math.cos(a), cy = Math.cos(th) * Math.sin(a), cz = Math.sin(th);
+      P.push([x + cx * Rr * kk, y + cy * Rr * kk, zc + cz * Rz * kk, cx, cy, cz, sc3(mix3(cols[0], cols[2], sstep(-0.9, 0.9, cz)), 0.9 + r() * 0.2)]); }
+    P.push([x, y, zc + Rz * 0.98, 0, 0, 1, sc3(cols[2], 1.06)]);
     const top = P.length - 1, id = (j, q) => 1 + j * NS + (q % NS);
-    for (let q = 0; q < NS; q++) { T.push(0, id(0, q), id(0, q + 1), top, id(AN.length - 1, q), id(AN.length - 1, q + 1)); for (let j = 0; j + 1 < AN.length; j++) T.push(id(j, q), id(j, q + 1), id(j + 1, q + 1), id(j, q), id(j + 1, q + 1), id(j + 1, q)); }
+    for (let q = 0; q < NS; q++) { T.push(0, id(0, q), id(0, q + 1), top, id(nA - 1, q), id(nA - 1, q + 1)); for (let j = 0; j + 1 < nA; j++) T.push(id(j, q), id(j, q + 1), id(j + 1, q + 1), id(j, q), id(j + 1, q + 1), id(j + 1, q)); }
     K.forma(P, T);
+  }
+  function albero(o) {
+    const K = cella(o.x, o.y), r = seme3(o.x, o.y), k = o.k || 0, cols = ALB[k] || ALB[0], Rr = [1.1, 1.4, 0.85, 1.0, 0.75][k] * (o.s || 1) * 1.5, ulivo = k === 4;
+    const h = (ulivo ? 2.2 : 2.6) + Rr * (ulivo ? 1.3 : 1.75) + r() * 0.8, Rz = Rr * (ulivo ? 0.7 : 0.82 + r() * 0.2), zc = h - Rz;
+    K.tronco(o.x, o.y, 0.09 + Rr * 0.055, 0, zc - Rz * 0.2, col3(ulivo ? '#6b5d4a' : '#5e4630'));
+    ciuffo(K, r, o.x, o.y, zc, Rr, Rz, cols, 8, [-0.95, -0.3, 0.3, 0.9]);
+    // due o tre ciuffi più piccoli attorno, a mezza altezza e un po' in fuori: la chioma non è più una palla sola
+    const n = 2 + (r() < 0.5 ? 1 : 0), a0 = r() * 7;
+    for (let q = 0; q < n; q++) { const a = a0 + q / n * 2 * PI + (r() - 0.5) * 0.8, d = Rr * (0.55 + r() * 0.2), rr = Rr * (0.5 + r() * 0.18); ciuffo(K, r, o.x + Math.cos(a) * d, o.y + Math.sin(a) * d, zc + Rz * (-0.15 + r() * 0.45), rr, rr * 0.85, cols, 6, [-0.8, 0, 0.8]); }
   }
   const PIN = ['#1f4d30', '#27603a', '#33743f'].map(col3);
   function pino(o) {
@@ -3714,7 +3750,7 @@ function avvia() {
   const st = document.getElementById('avvio');
   setTimeout(() => {
     const t0 = performance.now();
-    M = creaIsola();
+    M = creaIsola(); window.__mossi = MAPPA.sistemaPali(M);
     const t1 = performance.now();
     try { MONDO = AUTO3D.mondo(M, GLC); } catch (e) { console.warn('il 3D non parte: ' + e.message); MONDO = null; }
     if (!MONDO) GLC.style.display = 'none';

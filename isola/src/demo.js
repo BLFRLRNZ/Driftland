@@ -415,7 +415,7 @@ function avvia() {
   const st = document.getElementById('avvio');
   setTimeout(() => {
     const t0 = performance.now();
-    M = creaIsola();
+    M = creaIsola(); window.__mossi = MAPPA.sistemaPali(M);
     const t1 = performance.now();
     try { MONDO = AUTO3D.mondo(M, GLC); } catch (e) { console.warn('il 3D non parte: ' + e.message); MONDO = null; }
     if (!MONDO) GLC.style.display = 'none';
