@@ -120,6 +120,7 @@ function creaMondo(M, canvas) {
   const CH = 128, nc = Math.ceil(M.W / CH), cant = new Array(nc * nc).fill(null);
   const cella = (x, y) => { const k = clamp(Math.floor(y / CH), 0, nc - 1) * nc + clamp(Math.floor(x / CH), 0, nc - 1); return cant[k] || (cant[k] = cantiere()); };
   const mediaTr = {}, media = nome => { if (mediaTr[nome]) return mediaTr[nome]; const tr = MAPPA.trame()[nome]; if (!tr) return mediaTr[nome] = [150, 150, 150]; const c = tela(16, 16), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(tr, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data; let r = 0, v = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; v += d[i + 1]; b += d[i + 2]; } return mediaTr[nome] = [r / 256, v / 256, b / 256]; };
+  const PORTE = ['#5a3d2a', '#3f4a3a', '#6a2f28', '#2f3f52', '#4a3524'].map(col3), FERRO = col3('#62666f');
   const TENDE = ['#c8463a', '#2f7d5a', '#d9a52f', '#2f6fb8', '#e8e2d2', '#b8552f', '#3a8f8a'].map(col3);
   function parte(P) {
     const st = P.st, p = P.p, n = p.length, z0 = P.z0, z1 = P.z1, muro = col3(st.muro || '#cccccc'); let cx = 0, cy = 0; for (const q of p) { cx += q[0] / n; cy += q[1] / n; }
@@ -138,6 +139,17 @@ function creaMondo(M, canvas) {
       if (st.negozi && z0 < 0.1 && l.col) { const tc = TENDE[Math.floor(seme3(cx, cy)() * TENDE.length)];   // le vetrine dei negozi, con la tenda sopra (un colore per palazzo)
         for (const [u0, u1] of l.col) { K.quad(px(u0, 0.4, 0.07), px(u1, 0.4, 0.07), px(u1, 2.8, 0.07), px(u0, 2.8, 0.07), N, col3('#2f3a48'), 0);
           const A0 = px(u0 - 0.01, 3.1, 0.06), A1 = px(u1 + 0.01, 3.1, 0.06), B1 = px(u1 + 0.01, 2.55, 1.2), B0 = px(u0 - 0.01, 2.55, 1.2), ns = K.su(A0, A1, B1); K.quad(A0, A1, B1, B0, ns, tc); K.quad(A0, A1, B1, B0, ns.map(v => -v), sc3(tc, 0.7)); } }
+      // i dettagli della facciata: il portone, il marcapiano sopra il piano terra, il cornicione in cima e qualche balcone
+      const altoP = z1 - z0, sm = Math.floor(seme3(cx + i, cy)() * 1000), tgx = (b[0] - a[0]) / l.L, tgy = (b[1] - a[1]) / l.L;
+      if (z0 < 0.1 && l.L > 5 && altoP > 3) { let um = 0.5; if (l.col && l.col.length > 1) { let best = 9; for (let q = 0; q + 1 < l.col.length; q++) { const m = (l.col[q][1] + l.col[q + 1][0]) / 2; if (Math.abs(m - 0.5) < best) { best = Math.abs(m - 0.5); um = m; } } }
+        const du = 0.7 / l.L; K.quad(px(um - du, 0, 0.09), px(um + du, 0, 0.09), px(um + du, 2.5, 0.09), px(um - du, 2.5, 0.09), N, PORTE[sm % PORTE.length]); }
+      if (altoP > 6.5) { K.quad(px(0, z0 + 3.25, 0.1), px(1, z0 + 3.25, 0.1), px(1, z0 + 3.45, 0.1), px(0, z0 + 3.45, 0.1), N, sc3(muro, 1.12));
+        if (piano) { const zt = zc2, zq = zt - 0.45; K.quad(px(0, zq, 0.24), px(1, zq, 0.24), px(1, zt, 0.24), px(0, zt, 0.24), N, sc3(muro, 1.1)); K.quad(px(0, zt, 0), px(1, zt, 0), px(1, zt, 0.24), px(0, zt, 0.24), [0, 0, 1], sc3(muro, 1.16)); K.quad(px(0, zq, 0), px(1, zq, 0), px(1, zq, 0.24), px(0, zq, 0.24), [0, 0, -1], sc3(muro, 0.78)); } }
+      if (altoP > 6.5 && l.col && (F === 'persiane' || F === 'finestre' || F === 'casa')) for (let f = 1; f < P.piani.length; f++) for (let q = 0; q < l.col.length; q++) { if ((q * 7 + f * 3 + sm) % 6) continue;
+        const [u0, u1] = l.col[q], ua = u0 - 0.3 / l.L, ub = u1 + 0.3 / l.L, zs = P.piani[f][0] - 0.08;
+        K.quad(px(ua, zs, 0), px(ub, zs, 0), px(ub, zs, 0.72), px(ua, zs, 0.72), [0, 0, 1], sc3(muro, 1.1)); K.quad(px(ua, zs - 0.14, 0), px(ub, zs - 0.14, 0), px(ub, zs - 0.14, 0.72), px(ua, zs - 0.14, 0.72), [0, 0, -1], sc3(muro, 0.7));
+        K.quad(px(ua, zs - 0.14, 0.72), px(ub, zs - 0.14, 0.72), px(ub, zs + 0.78, 0.72), px(ua, zs + 0.78, 0.72), N, FERRO);
+        K.quad(px(ua, zs - 0.14, 0), px(ua, zs - 0.14, 0.72), px(ua, zs + 0.78, 0.72), px(ua, zs + 0.78, 0), [-tgx, -tgy, 0], FERRO); K.quad(px(ub, zs - 0.14, 0), px(ub, zs - 0.14, 0.72), px(ub, zs + 0.78, 0.72), px(ub, zs + 0.78, 0), [tgx, tgy, 0], FERRO); }
     }
     // il tetto
     const t = P.tetto;
