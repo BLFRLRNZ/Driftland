@@ -3137,6 +3137,7 @@ function creaMondo(M, canvas) {
   const CH = 128, nc = Math.ceil(M.W / CH), cant = new Array(nc * nc).fill(null);
   const cella = (x, y) => { const k = clamp(Math.floor(y / CH), 0, nc - 1) * nc + clamp(Math.floor(x / CH), 0, nc - 1); return cant[k] || (cant[k] = cantiere()); };
   const mediaTr = {}, media = nome => { if (mediaTr[nome]) return mediaTr[nome]; const tr = MAPPA.trame()[nome]; if (!tr) return mediaTr[nome] = [150, 150, 150]; const c = tela(16, 16), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(tr, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data; let r = 0, v = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; v += d[i + 1]; b += d[i + 2]; } return mediaTr[nome] = [r / 256, v / 256, b / 256]; };
+  const TENDE = ['#c8463a', '#2f7d5a', '#d9a52f', '#2f6fb8', '#e8e2d2', '#b8552f', '#3a8f8a'].map(col3);
   function parte(P) {
     const st = P.st, p = P.p, n = p.length, z0 = P.z0, z1 = P.z1, muro = col3(st.muro || '#cccccc'); let cx = 0, cy = 0; for (const q of p) { cx += q[0] / n; cy += q[1] / n; }
     const K = cella(cx, cy), zb = st.nudo ? z0 : Math.min(z1, z0 + (st.zoccolo || 0.7)), piano = !P.tetto || !/falde|capanna|cupola|volta/.test(P.tetto), zc2 = piano && !st.senzaBordo && z1 - z0 > 2 ? z1 + 0.32 : z1, cb = col3(st.bordo || MAPPA.tono(st.muro || '#cccccc', 1.08));
@@ -3151,7 +3152,9 @@ function creaMondo(M, canvas) {
       else if (l.col && l.col.length) { const vet = col3(st.vetro || '#3f5168'), pers = F === 'persiane', cp = col3(st.persiane || '#4c7a4a');
         for (const [za, zc] of P.piani) for (const [u0, u1] of l.col) { K.quad(px(u0, za, 0.03), px(u1, za, 0.03), px(u1, zc, 0.03), px(u0, zc, 0.03), N, vet, 0);
           if (pers) { const du = (u1 - u0) * 0.42; K.quad(px(u0 - du, za, 0.05), px(u0, za, 0.05), px(u0, zc, 0.05), px(u0 - du, zc, 0.05), N, cp); K.quad(px(u1, za, 0.05), px(u1 + du, za, 0.05), px(u1 + du, zc, 0.05), px(u1, zc, 0.05), N, cp); } } }
-      if (st.negozi && z0 < 0.1 && l.col) for (const [u0, u1] of l.col) K.quad(px(u0, 0.4, 0.07), px(u1, 0.4, 0.07), px(u1, 2.8, 0.07), px(u0, 2.8, 0.07), N, col3('#2f3a48'), 0);
+      if (st.negozi && z0 < 0.1 && l.col) { const tc = TENDE[Math.floor(seme3(cx, cy)() * TENDE.length)];   // le vetrine dei negozi, con la tenda sopra (un colore per palazzo)
+        for (const [u0, u1] of l.col) { K.quad(px(u0, 0.4, 0.07), px(u1, 0.4, 0.07), px(u1, 2.8, 0.07), px(u0, 2.8, 0.07), N, col3('#2f3a48'), 0);
+          const A0 = px(u0 - 0.01, 3.1, 0.06), A1 = px(u1 + 0.01, 3.1, 0.06), B1 = px(u1 + 0.01, 2.55, 1.2), B0 = px(u0 - 0.01, 2.55, 1.2), ns = K.su(A0, A1, B1); K.quad(A0, A1, B1, B0, ns, tc); K.quad(A0, A1, B1, B0, ns.map(v => -v), sc3(tc, 0.7)); } }
     }
     // il tetto
     const t = P.tetto;
