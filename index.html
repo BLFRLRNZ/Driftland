@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#090a0c">
+<title>Drift · garage</title>
+<style>
+html, body { margin: 0; height: 100%; background: #090a0c; overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: #f2f3f5; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#ui { position: fixed; inset: 0; pointer-events: none; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); box-sizing: border-box; }
+#ui button { pointer-events: auto; font: inherit; color: inherit; border: 0; cursor: pointer; }
+#marchio { position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(18px, env(safe-area-inset-left)); font-weight: 800; font-style: italic; letter-spacing: 0.22em; font-size: 15px; }
+#marchio span { font-weight: 400; font-style: normal; letter-spacing: 0.16em; opacity: 0.55; text-transform: uppercase; font-size: 11px; margin-left: 2px; }
+.freccia { position: absolute; top: 50%; width: 46px; height: 64px; margin-top: -32px; border-radius: 14px; background: rgba(255, 255, 255, 0.07); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font-size: 34px !important; line-height: 1; padding: 0 0 6px; }
+.freccia:active, #pezzi button:active { background: rgba(255, 255, 255, 0.2); }
+#prima { left: max(12px, env(safe-area-inset-left)); } #dopo { right: max(12px, env(safe-area-inset-right)); }
+#scheda { position: absolute; left: max(22px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); max-width: 46%; }
+#conta { font-size: 11px; letter-spacing: 0.2em; opacity: 0.5; }
+#nome { font-weight: 800; font-style: italic; font-size: clamp(22px, 5.2vh + 8px, 40px); letter-spacing: 0.04em; line-height: 1.05; text-transform: uppercase; }
+#sotto { font-size: 13px; opacity: 0.66; margin-top: 2px; }
+#scelte { position: absolute; right: max(22px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; max-width: 52%; }
+#colori { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; pointer-events: auto; }
+#colori button { width: 28px; height: 28px; border-radius: 50%; padding: 0; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.22), inset 0 6px 8px rgba(255, 255, 255, 0.25); }
+#colori button.sel { box-shadow: 0 0 0 2px #090a0c, 0 0 0 4px #fff, inset 0 6px 8px rgba(255, 255, 255, 0.25); }
+#pezzi { display: flex; gap: 8px; }
+#pezzi button { background: rgba(255, 255, 255, 0.08); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-radius: 12px; padding: 7px 14px 8px; text-align: left; min-width: 118px; }
+#pezzi small { display: block; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.55; }
+#pezzi b { font-size: 13px; letter-spacing: 0.04em; }
+#aiuto { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(20px, env(safe-area-inset-right)); font-size: 12px; opacity: 0.5; transition: opacity 0.8s; }
+#attesa { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(9, 10, 12, 0.72); font-size: 15px; letter-spacing: 0.08em; transition: opacity 0.35s; }
+#attesa.via { opacity: 0; pointer-events: none; }
+#attesa i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.25); border-top-color: #fff; margin-right: 10px; vertical-align: -3px; animation: gira 0.8s linear infinite; }
+@keyframes gira { to { transform: rotate(360deg); } }
+@media (orientation: portrait) {
+  #scheda { bottom: auto; top: max(54px, env(safe-area-inset-top) + 42px); max-width: 90%; }
+  #scelte { left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); max-width: none; align-items: center; bottom: max(22px, env(safe-area-inset-bottom)); }
+  #colori { justify-content: center; } .freccia { top: 38%; } #aiuto { top: auto; bottom: max(150px, env(safe-area-inset-bottom) + 140px); right: 0; left: 0; text-align: center; }
+}
+@media (max-height: 400px) and (orientation: landscape) { #colori { gap: 6px; } #colori button { width: 22px; height: 22px; } #pezzi button { min-width: 104px; padding: 5px 12px 6px; } #nome { font-size: 22px; } #sotto { font-size: 12px; } }
+
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <div id="marchio">DRIFT <span>garage</span></div>
+  <button id="prima" class="freccia" aria-label="Auto precedente">&#8249;</button>
+  <button id="dopo" class="freccia" aria-label="Auto successiva">&#8250;</button>
+  <div id="scheda"><div id="conta"></div><div id="nome"></div><div id="sotto"></div></div>
+  <div id="scelte">
+    <div id="colori"></div>
+    <div id="pezzi"><button id="bAla"><small>Alettone</small><b></b></button><button id="bCerchi"><small>Cerchi</small><b></b></button></div>
+  </div>
+  <div id="aiuto">Trascina per girare &middot; pizzica per avvicinare</div>
+</div>
+<div id="attesa"><div><i></i>Preparo l'auto&hellip;</div></div>
+
+<script>
+(() => {
+'use strict';
+// ===== 00_base.js =====
+// ---------- numeri, curve e matrici ----------
+const PI = Math.PI, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
+const sstep = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+// Massimo e minimo «morbidi»: dove a e b si incontrano, lo spigolo viene raccordato su una larghezza k.
+const smax = (a, b, k) => { const d = a - b, h = k - (d < 0 ? -d : d); return h > 0 ? (a > b ? a : b) + h * h * 0.25 / k : (a > b ? a : b); };
+const smin = (a, b, k) => -smax(-a, -b, k);
+const gobba = (x, c, s) => { const t = (x - c) / s; return Math.exp(-t * t); };                 // una campana attorno a c, larga s
+const rettTondo = (u, v, cu, cv, hu, hv, r) => { const a = Math.abs(u - cu) - hu + r, b = Math.abs(v - cv) - hv + r; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - r; };   // distanza da un rettangolo con gli angoli tondi
+
+// Una curva per punti [x, valore]: passa dai punti senza gobbe in più, poi viene lisciata (liscia: metri) perché la curvatura non faccia scalini.
+// Fuori dai punti resta costante. Si legge da una tabella fitta, quindi è svelta.
+function curva(pts, liscia = 0.03) {
+  pts = pts.slice().sort((a, b) => a[0] - b[0]);
+  const n = pts.length, x0 = pts[0][0], x1 = pts[n - 1][0], passo = 0.002, N = Math.ceil((x1 - x0) / passo) + 1; let a = new Float32Array(N);
+  const h = [], d = [], m = new Array(n);
+  for (let i = 0; i < n - 1; i++) { h[i] = pts[i + 1][0] - pts[i][0]; d[i] = (pts[i + 1][1] - pts[i][1]) / h[i]; }
+  m[0] = d[0]; m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : 3 * (h[i - 1] + h[i]) / ((2 * h[i] + h[i - 1]) / d[i - 1] + (h[i] + 2 * h[i - 1]) / d[i]);
+  for (let s = 0, i = 0; s < N; s++) {
+    const x = Math.min(x1, x0 + s * passo); while (i < n - 2 && x > pts[i + 1][0]) i++;
+    const t = (x - pts[i][0]) / h[i], t2 = t * t, t3 = t2 * t;
+    a[s] = (2 * t3 - 3 * t2 + 1) * pts[i][1] + (t3 - 2 * t2 + t) * h[i] * m[i] + (-2 * t3 + 3 * t2) * pts[i + 1][1] + (t3 - t2) * h[i] * m[i + 1];
+  }
+  const r = Math.round(liscia / passo);
+  if (r > 0) for (let p = 0; p < 3; p++) {   // tre medie mobili di fila fanno quasi una campana
+    const b = new Float32Array(N); let s = 0; const at = i => a[i < 0 ? 0 : i >= N ? N - 1 : i];
+    for (let i = -r; i <= r; i++) s += at(i);
+    for (let i = 0; i < N; i++) { b[i] = s / (2 * r + 1); s += at(i + r + 1) - at(i - r); }
+    a = b;
+  }
+  const f = x => { const q = (x - x0) / passo; if (q <= 0) return a[0]; if (q >= N - 1) return a[N - 1]; const i = q | 0; return a[i] + (a[i + 1] - a[i]) * (q - i); };
+  f.d = x => (f(x + 0.004) - f(x - 0.004)) / 0.008;   // la pendenza
+  return f;
+}
+// Una superficie data come altezza su un piano (u, v), messa in tabella: v() la legge, n() dà 1/√(1 + pendenza²), che serve a misurare le distanze
+// per davvero anche dove la superficie è ripida.
+function campo2(fn, u0, u1, v0, v1, p) {
+  const nu = Math.ceil((u1 - u0) / p) + 2, nv = Math.ceil((v1 - v0) / p) + 2, a = new Float32Array(nu * nv), nn = new Float32Array(nu * nv), ip = 1 / p, mu = nu - 1.0001, mv = nv - 1.0001;
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) a[j * nu + i] = fn(u0 + i * p, v0 + j * p);
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+    const i0 = i > 0 ? i - 1 : i, i1 = i < nu - 1 ? i + 1 : i, j0 = j > 0 ? j - 1 : j, j1 = j < nv - 1 ? j + 1 : j;
+    const du = (a[j * nu + i1] - a[j * nu + i0]) / ((i1 - i0) * p), dv = (a[j1 * nu + i] - a[j0 * nu + i]) / ((j1 - j0) * p);
+    nn[j * nu + i] = 1 / Math.sqrt(1 + du * du + dv * dv);
+  }
+  const leggi = arr => (u, v) => {
+    let fu = (u - u0) * ip, fv = (v - v0) * ip; fu = fu < 0 ? 0 : fu > mu ? mu : fu; fv = fv < 0 ? 0 : fv > mv ? mv : fv;
+    const i = fu | 0, j = fv | 0, q = j * nu + i; fu -= i; fv -= j;
+    const b0 = arr[q] + (arr[q + 1] - arr[q]) * fu, b1 = arr[q + nu] + (arr[q + nu + 1] - arr[q + nu]) * fu; return b0 + (b1 - b0) * fv;
+  };
+  return { v: leggi(a), n: leggi(nn) };
+}
+
+// matrici 4×4 per colonne, come le vuole WebGL
+const M4 = {
+  id: () => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]),
+  mul(a, b) { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; },
+  prosp(fovy, asp, n, f) { const t = 1 / Math.tan(fovy / 2), o = new Float32Array(16); o[0] = t / asp; o[5] = t; o[10] = (f + n) / (n - f); o[11] = -1; o[14] = 2 * f * n / (n - f); return o; },
+  orto(hw, hh, n, f) { const o = new Float32Array(16); o[0] = 1 / hw; o[5] = 1 / hh; o[10] = 2 / (n - f); o[14] = (f + n) / (n - f); o[15] = 1; return o; },
+  guarda(e, c, su) {
+    let zx = e[0] - c[0], zy = e[1] - c[1], zz = e[2] - c[2], l = Math.hypot(zx, zy, zz); zx /= l; zy /= l; zz /= l;
+    let xx = su[1] * zz - su[2] * zy, xy = su[2] * zx - su[0] * zz, xz = su[0] * zy - su[1] * zx; l = Math.hypot(xx, xy, xz); xx /= l; xy /= l; xz /= l;
+    const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+    return new Float32Array([xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0, -(xx * e[0] + xy * e[1] + xz * e[2]), -(yx * e[0] + yy * e[1] + yz * e[2]), -(zx * e[0] + zy * e[1] + zz * e[2]), 1]);
+  },
+  tras(x, y, z) { const o = M4.id(); o[12] = x; o[13] = y; o[14] = z; return o; },
+  scala(x, y, z) { const o = M4.id(); o[0] = x; o[5] = y; o[10] = z; return o; },
+  rotX(a) { const o = M4.id(), c = Math.cos(a), s = Math.sin(a); o[5] = c; o[6] = s; o[9] = -s; o[10] = c; return o; },
+  rotY(a) { const o = M4.id(), c = Math.cos(a), s = Math.sin(a); o[0] = c; o[2] = -s; o[8] = s; o[10] = c; return o; },
+  rotZ(a) { const o = M4.id(), c = Math.cos(a), s = Math.sin(a); o[0] = c; o[1] = s; o[4] = -s; o[5] = c; return o; },
+  di(...ms) { return ms.reduce((a, b) => M4.mul(a, b)); },
+  inv(m) {
+    const o = new Float32Array(16), a = m[0], b = m[1], c = m[2], d = m[3], e = m[4], f = m[5], g = m[6], h = m[7], i = m[8], j = m[9], k = m[10], l = m[11], n = m[12], p = m[13], q = m[14], r = m[15];
+    const b00 = a * f - b * e, b01 = a * g - c * e, b02 = a * h - d * e, b03 = b * g - c * f, b04 = b * h - d * f, b05 = c * h - d * g, b06 = i * p - j * n, b07 = i * q - k * n, b08 = i * r - l * n, b09 = j * q - k * p, b10 = j * r - l * p, b11 = k * r - l * q;
+    const det = 1 / (b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06);
+    o[0] = (f * b11 - g * b10 + h * b09) * det; o[1] = (c * b10 - b * b11 - d * b09) * det; o[2] = (p * b05 - q * b04 + r * b03) * det; o[3] = (k * b04 - j * b05 - l * b03) * det;
+    o[4] = (g * b08 - e * b11 - h * b07) * det; o[5] = (a * b11 - c * b08 + d * b07) * det; o[6] = (q * b02 - n * b05 - r * b01) * det; o[7] = (i * b05 - k * b02 + l * b01) * det;
+    o[8] = (e * b10 - f * b08 + h * b06) * det; o[9] = (b * b08 - a * b10 - d * b06) * det; o[10] = (n * b04 - p * b02 + r * b00) * det; o[11] = (j * b02 - i * b04 - l * b00) * det;
+    o[12] = (f * b07 - e * b09 - g * b06) * det; o[13] = (a * b09 - b * b07 + c * b06) * det; o[14] = (p * b01 - n * b03 - q * b00) * det; o[15] = (i * b03 - j * b01 + k * b00) * det;
+    return o;
+  }
+};
+
+// ===== 10_maglia.js =====
+// ---------- maglie di triangoli e modi per costruirle ----------
+// P posizioni, N normali, O ombra propria (1 = in piena luce), G etichetta del punto, T triangoli, K materiale di ogni triangolo (-1 = da buttare)
+const nuovaMaglia = () => ({ P: [], N: [], O: [], G: [], T: [], K: [] });
+const vtx = (m, x, y, z, nx, ny, nz, o = 1, g = 0) => { m.P.push(x, y, z); m.N.push(nx, ny, nz); m.O.push(o); m.G.push(g); return m.O.length - 1; };
+const tri = (m, a, b, c, k) => { m.T.push(a, b, c); m.K.push(k); };
+
+// La superficie f = 0 di una funzione dello spazio (f < 0 dentro), su una griglia di passo h: un punto per ogni casella attraversata dalla superficie,
+// e un quadrilatero per ogni spigolo della griglia che la buca. Dà maglie regolari e senza tabelle. B = [x0, x1, y0, y1, z0, z1].
+function reteSuperficie(f, B, h) {
+  const nx = Math.ceil((B[1] - B[0]) / h) + 2, ny = Math.ceil((B[3] - B[2]) / h) + 2, nz = Math.ceil((B[5] - B[4]) / h) + 2, x0 = B[0], y0 = B[2], z0 = B[4];
+  const F = new Float32Array(nx * ny * nz); let q = 0;
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) F[q++] = f(x0 + i * h, y0 + j * h, z0 + k * h);
+  const cx = nx - 1, cy = ny - 1, cz = nz - 1, id = new Int32Array(cx * cy * cz).fill(-1), m = nuovaMaglia(), sy = nx, sz = nx * ny;
+  const co = [0, 1, sy, sy + 1, sz, sz + 1, sz + sy, sz + sy + 1], dx = [0, 1, 0, 1, 0, 1, 0, 1], dy = [0, 0, 1, 1, 0, 0, 1, 1], dz = [0, 0, 0, 0, 1, 1, 1, 1];
+  const E = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7], v = new Float32Array(8);
+  for (let k = 0; k < cz; k++) for (let j = 0; j < cy; j++) for (let i = 0; i < cx; i++) {
+    const b = k * sz + j * sy + i; let neg = 0; for (let c = 0; c < 8; c++) { v[c] = F[b + co[c]]; if (v[c] < 0) neg++; }
+    if (neg === 0 || neg === 8) continue;
+    let px = 0, py = 0, pz = 0, n = 0;
+    for (let e = 0; e < 24; e += 2) { const a = E[e], c = E[e + 1], va = v[a], vc = v[c]; if ((va < 0) === (vc < 0)) continue; const t = va / (va - vc); px += dx[a] + (dx[c] - dx[a]) * t; py += dy[a] + (dy[c] - dy[a]) * t; pz += dz[a] + (dz[c] - dz[a]) * t; n++; }
+    id[(k * cy + j) * cx + i] = vtx(m, x0 + (i + px / n) * h, y0 + (j + py / n) * h, z0 + (k + pz / n) * h, 0, 0, 1);
+  }
+  const C = (i, j, k) => id[(k * cy + j) * cx + i], P = m.P, d2 = (a, b) => { const x = P[a * 3] - P[b * 3], y = P[a * 3 + 1] - P[b * 3 + 1], z = P[a * 3 + 2] - P[b * 3 + 2]; return x * x + y * y + z * z; };
+  const quad = (a, b, c, d, gira) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (gira) { const t = b; b = d; d = t; } if (d2(a, c) <= d2(b, d)) { tri(m, a, b, c, 0); tri(m, a, c, d, 0); } else { tri(m, a, b, d, 0); tri(m, b, c, d, 0); } };
+  for (let k = 1; k < cz; k++) for (let j = 1; j < cy; j++) for (let i = 0; i < cx; i++) { const b = k * sz + j * sy + i, fa = F[b], fb = F[b + 1]; if ((fa < 0) !== (fb < 0)) quad(C(i, j - 1, k - 1), C(i, j, k - 1), C(i, j, k), C(i, j - 1, k), fa >= 0); }
+  for (let k = 1; k < cz; k++) for (let j = 0; j < cy; j++) for (let i = 1; i < cx; i++) { const b = k * sz + j * sy + i, fa = F[b], fb = F[b + sy]; if ((fa < 0) !== (fb < 0)) quad(C(i - 1, j, k - 1), C(i - 1, j, k), C(i, j, k), C(i, j, k - 1), fa >= 0); }
+  for (let k = 0; k < cz; k++) for (let j = 1; j < cy; j++) for (let i = 1; i < cx; i++) { const b = k * sz + j * sy + i, fa = F[b], fb = F[b + sz]; if ((fa < 0) !== (fb < 0)) quad(C(i - 1, j - 1, k), C(i, j - 1, k), C(i, j, k), C(i - 1, j, k), fa >= 0); }
+  m.h = h; return m;
+}
+// Riporta i punti proprio sulla superficie f = 0 (due passi lungo la pendenza) e ne prende la normale dalla pendenza: così la luce scorre liscia
+// anche se i triangoli sono larghi due centimetri.
+function proietta(m, f, da = 0, giri = 2) {
+  const P = m.P, N = m.N, n = m.O.length, e = 0.0015, lim = (m.h || 0.02) * 0.7;
+  for (let i = da; i < n; i++) {
+    let x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], gx = 0, gy = 0, gz = 1;
+    for (let g = 0; g <= giri; g++) {
+      gx = f(x + e, y, z) - f(x - e, y, z); gy = f(x, y + e, z) - f(x, y - e, z); gz = f(x, y, z + e) - f(x, y, z - e);
+      if (g === giri) break;
+      const l2 = gx * gx + gy * gy + gz * gz || 1e-12; let s = f(x, y, z) * 2 * e / l2; const sl = Math.abs(s) * Math.sqrt(l2); if (sl > lim) s *= lim / sl;
+      x -= s * gx; y -= s * gy; z -= s * gz;
+    }
+    const E = 0.009; gx = f(x + E, y, z) - f(x - E, y, z); gy = f(x, y + E, z) - f(x, y - E, z); gz = f(x, y, z + E) - f(x, y, z - E);   // la normale si prende un po' più larga: viene più liscia
+    const l = Math.hypot(gx, gy, gz) || 1; P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; N[i * 3] = gx / l; N[i * 3 + 1] = gy / l; N[i * 3 + 2] = gz / l;
+  }
+}
+// Ombra propria: quanto c'è di pieno poco lontano, guardando lungo la normale (rientranze e angoli stretti vengono più scuri).
+function occlusione(m, f, da = 0) {
+  const P = m.P, N = m.N, n = m.O.length, D = [0.035, 0.5, 0.09, 0.3, 0.2, 0.2];
+  for (let i = da; i < n; i++) { let o = 0; for (let q = 0; q < 6; q += 2) { const d = D[q]; o += D[q + 1] * clamp((d * 0.86 - f(P[i * 3] + N[i * 3] * d, P[i * 3 + 1] + N[i * 3 + 1] * d, P[i * 3 + 2] + N[i * 3 + 2] * d)) / d, 0, 1); } m.O[i] = 1 - o; }
+}
+// Taglia i triangoli lungo la linea g = 0: quelli (o i pezzi) dove g < 0 prendono il materiale kd (-1: buttati). scelta(k, t) dice quali toccare.
+// Con f, i punti nuovi vengono riportati sulla superficie. Il taglio è netto: segue la curva, non la maglia.
+function dividi(m, g, kd, scelta, f) {
+  const P = m.P, N = m.N, nT = m.K.length, val = new Map(), fatti = new Map();
+  const G = i => { let v = val.get(i); if (v === undefined) { v = g(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); val.set(i, v); } return v; };
+  const taglio = (a, b) => {
+    const key = a < b ? a * 4194304 + b : b * 4194304 + a; let c = fatti.get(key); if (c !== undefined) return c;
+    const ga = G(a), gb = G(b); let lo = 0, hi = 1, glo = ga, t = ga / (ga - gb), x, y, z;
+    for (let it = 0; it < 5; it++) {
+      x = lerp(P[a * 3], P[b * 3], t); y = lerp(P[a * 3 + 1], P[b * 3 + 1], t); z = lerp(P[a * 3 + 2], P[b * 3 + 2], t);
+      const gv = g(x, y, z); if (Math.abs(gv) < 2e-5 || it === 4) break;
+      if ((gv < 0) === (glo < 0)) { lo = t; glo = gv; } else hi = t; t = (lo + hi) / 2;
+    }
+    let nx = lerp(N[a * 3], N[b * 3], t), ny = lerp(N[a * 3 + 1], N[b * 3 + 1], t), nz = lerp(N[a * 3 + 2], N[b * 3 + 2], t); const l = Math.hypot(nx, ny, nz) || 1;
+    c = vtx(m, x, y, z, nx / l, ny / l, nz / l, lerp(m.O[a], m.O[b], t), m.G[a]); if (f) proietta(m, f, c, 1);
+    val.set(c, 0); fatti.set(key, c); return c;
+  };
+  for (let t = 0; t < nT; t++) {
+    const k0 = m.K[t]; if (k0 < 0 || (scelta && !scelta(k0, t))) continue;
+    const a = m.T[t * 3], b = m.T[t * 3 + 1], c = m.T[t * 3 + 2], ia = G(a) < 0, ib = G(b) < 0, ic = G(c) < 0, n = ia + ib + ic;
+    if (n === 3) { m.K[t] = kd; continue; } if (n === 0) continue;
+    const solo = n === 1; let p = a, q = b, r = c; if (ia !== solo) { if (ib === solo) { p = b; q = c; r = a; } else { p = c; q = a; r = b; } }
+    const pq = taglio(p, q), pr = taglio(p, r), kS = solo ? kd : k0, kA = solo ? k0 : kd;
+    m.T[t * 3] = p; m.T[t * 3 + 1] = pq; m.T[t * 3 + 2] = pr; m.K[t] = kS; tri(m, pq, q, r, kA); tri(m, pq, r, pr, kA);
+  }
+}
+// butta i triangoli segnati -1 e i punti rimasti senza triangoli
+function pulisci(m) {
+  const n = m.O.length, usa = new Int32Array(n).fill(-1), o = nuovaMaglia();
+  for (let t = 0; t < m.K.length; t++) { if (m.K[t] < 0) continue; const q = [0, 0, 0]; for (let e = 0; e < 3; e++) { const i = m.T[t * 3 + e]; if (usa[i] < 0) usa[i] = vtx(o, m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2], m.N[i * 3], m.N[i * 3 + 1], m.N[i * 3 + 2], m.O[i], m.G[i]); q[e] = usa[i]; } tri(o, q[0], q[1], q[2], m.K[t]); }
+  o.h = m.h; return o;
+}
+// La maglia copre solo y ≥ 0: aggiunge l'altra metà specchiata; i punti sul piano di mezzo restano in comune, così non si vede la giuntura.
+function specchia(m) {
+  const P = m.P, N = m.N, n = m.O.length, nT = m.K.length, map = new Int32Array(n);
+  for (let i = 0; i < n; i++) {
+    if (Math.abs(P[i * 3 + 1]) < 2e-4) { P[i * 3 + 1] = 0; const l = Math.hypot(N[i * 3], N[i * 3 + 2]) || 1; N[i * 3] /= l; N[i * 3 + 1] = 0; N[i * 3 + 2] /= l; map[i] = i; }
+    else map[i] = vtx(m, P[i * 3], -P[i * 3 + 1], P[i * 3 + 2], N[i * 3], -N[i * 3 + 1], N[i * 3 + 2], m.O[i], m.G[i]);
+  }
+  for (let t = 0; t < nT; t++) tri(m, map[m.T[t * 3]], map[m.T[t * 3 + 2]], map[m.T[t * 3 + 1]], m.K[t]);
+}
+// gira i triangoli (da daT in poi) che guardano dalla parte opposta alle normali dei loro punti
+function orienta(m, daT = 0) {
+  const P = m.P, N = m.N;
+  for (let t = daT; t < m.K.length; t++) {
+    const a = m.T[t * 3] * 3, b = m.T[t * 3 + 1] * 3, c = m.T[t * 3 + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+    const gx = uy * vz - uz * vy, gy = uz * vx - ux * vz, gz = ux * vy - uy * vx;
+    if (gx * (N[a] + N[b] + N[c]) + gy * (N[a + 1] + N[b + 1] + N[c + 1]) + gz * (N[a + 2] + N[b + 2] + N[c + 2]) < 0) { const s = m.T[t * 3 + 1]; m.T[t * 3 + 1] = m.T[t * 3 + 2]; m.T[t * 3 + 2] = s; }
+  }
+}
+// Per i pezzi chiusi appena aggiunti (punti da daV, triangoli da daT): se le normali guardano verso il centro del pezzo, gira tutto.
+function versoFuori(m, daV, daT) {
+  const P = m.P, N = m.N, n = m.O.length; let cx = 0, cy = 0, cz = 0, s = 0;
+  for (let i = daV; i < n; i++) { cx += P[i * 3]; cy += P[i * 3 + 1]; cz += P[i * 3 + 2]; } cx /= n - daV; cy /= n - daV; cz /= n - daV;
+  for (let i = daV; i < n; i++) s += (P[i * 3] - cx) * N[i * 3] + (P[i * 3 + 1] - cy) * N[i * 3 + 1] + (P[i * 3 + 2] - cz) * N[i * 3 + 2];
+  if (s >= 0) return;
+  for (let i = daV * 3; i < n * 3; i++) N[i] = -N[i];
+  for (let t = daT; t < m.K.length; t++) { const q = m.T[t * 3 + 1]; m.T[t * 3 + 1] = m.T[t * 3 + 2]; m.T[t * 3 + 2] = q; }
+}
+// Una superficie data punto per punto: fn(u, v) → [x, y, z] con u e v da 0 a 1. Le normali vengono dalle due direzioni della superficie.
+function superficie(m, fn, nu, nv, k, inv) {
+  const base = m.O.length, e = 2e-4, s = inv ? -1 : 1;
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+    const u = i / nu, v = j / nv, p = fn(u, v), a = fn(u - e, v), b = fn(u + e, v), c = fn(u, v - e), d = fn(u, v + e);
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - c[0], vy = d[1] - c[1], vz = d[2] - c[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1;
+    vtx(m, p[0], p[1], p[2], s * nx / l, s * ny / l, s * nz / l);
+  }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = base + j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; if (inv) { tri(m, a, d, b, k); tri(m, a, c, d, k); } else { tri(m, a, b, d, k); tri(m, a, d, c, k); } }
+}
+// Il tornio: un profilo di punti [raggio, posizione lungo l'asse] fatto girare attorno all'asse y. Per uno spigolo vivo il punto va scritto due volte.
+// Camminando lungo il profilo (raggio verso destra, asse verso l'alto) il fuori sta a destra.
+function tornio(m, prof, seg, k) {
+  const n = prof.length, nor = [], uguali = (a, b) => Math.abs(a[0] - b[0]) < 1e-7 && Math.abs(a[1] - b[1]) < 1e-7, base = m.O.length, daT = m.K.length;
+  for (let i = 0; i < n; i++) { const a = prof[i], p = i > 0 && !uguali(prof[i - 1], a) ? prof[i - 1] : a, q = i < n - 1 && !uguali(prof[i + 1], a) ? prof[i + 1] : a, tr = q[0] - p[0], ty = q[1] - p[1], l = Math.hypot(tr, ty) || 1; nor.push([ty / l, -tr / l]); }
+  for (let s = 0; s <= seg; s++) { const th = s / seg * 2 * PI, c = Math.cos(th), sn = Math.sin(th); for (let i = 0; i < n; i++) vtx(m, prof[i][0] * c, prof[i][1], prof[i][0] * sn, nor[i][0] * c, nor[i][1], nor[i][0] * sn); }
+  for (let s = 0; s < seg; s++) for (let i = 0; i < n - 1; i++) { if (uguali(prof[i], prof[i + 1])) continue; const a = base + s * n + i, b = a + 1, c = a + n, d = c + 1; if (prof[i][0] > 1e-6) tri(m, a, c, b, k); if (prof[i + 1][0] > 1e-6) tri(m, b, c, d, k); }
+  orienta(m, daT);
+}
+// Una lastra: la sagoma è g(u, v) < 0 nel piano, e pos(u, v, w) la mette nello spazio (w = 0 la faccia davanti, w = -sp quella dietro).
+// Fa le due facce e i fianchi lungo il bordo. k materiale delle facce, kf dei fianchi.
+function lastra(m, g, U0, U1, V0, V1, passo, sp, pos, k, kf = k, soloDavanti) {
+  const t = nuovaMaglia(), nu = Math.max(1, Math.round((U1 - U0) / passo)), nv = Math.max(1, Math.round((V1 - V0) / passo));
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) vtx(t, U0 + (U1 - U0) * i / nu, V0 + (V1 - V0) * j / nv, 0, 0, 0, 1);
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; if ((i + j) & 1) { tri(t, a, b, d, 0); tri(t, a, d, c, 0); } else { tri(t, a, b, c, 0); tri(t, b, d, c, 0); } }
+  dividi(t, (u, v) => g(u, v), 1);
+  const e = 2e-4, daT = m.K.length, F = new Map(), R = new Map(), TP = t.P;
+  const punto = (i, w, s, mp) => { let q = mp.get(i); if (q !== undefined) return q; const u = TP[i * 3], v = TP[i * 3 + 1], p = pos(u, v, w), a = pos(u - e, v, w), b = pos(u + e, v, w), c = pos(u, v - e, w), d = pos(u, v + e, w);
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - c[0], vy = d[1] - c[1], vz = d[2] - c[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1;
+    // la normale deve guardare verso w crescente per la faccia davanti
+    const o = pos(u, v, w + 1e-3), dir = (o[0] - p[0]) * nx + (o[1] - p[1]) * ny + (o[2] - p[2]) * nz < 0 ? -1 : 1;
+    q = vtx(m, p[0], p[1], p[2], s * dir * nx / l, s * dir * ny / l, s * dir * nz / l); mp.set(i, q); return q; };
+  const lati = new Map();
+  for (let q = 0; q < t.K.length; q++) { if (t.K[q] !== 1) continue; const a = t.T[q * 3], b = t.T[q * 3 + 1], c = t.T[q * 3 + 2];
+    tri(m, punto(a, 0, 1, F), punto(b, 0, 1, F), punto(c, 0, 1, F), k); if (sp > 0 && !soloDavanti) tri(m, punto(a, -sp, -1, R), punto(c, -sp, -1, R), punto(b, -sp, -1, R), k);
+    for (const [p, r, o] of [[a, b, c], [b, c, a], [c, a, b]]) lati.set(p + ',' + r, [p, r, o]); }
+  orienta(m, daT);
+  if (sp > 0) {   // i fianchi: uno per ogni spigolo di bordo (quello che non ha il suo gemello girato)
+    const bordo = [], perPunto = new Map();
+    for (const [key, [p, r, o]] of lati) { if (lati.has(r + ',' + p)) continue;
+      const A = pos(TP[p * 3], TP[p * 3 + 1], 0), B = pos(TP[r * 3], TP[r * 3 + 1], 0), A2 = pos(TP[p * 3], TP[p * 3 + 1], -sp), B2 = pos(TP[r * 3], TP[r * 3 + 1], -sp), Cc = pos(TP[o * 3], TP[o * 3 + 1], 0);
+      const ex = B[0] - A[0], ey = B[1] - A[1], ez = B[2] - A[2], wx = A2[0] - A[0], wy = A2[1] - A[1], wz = A2[2] - A[2]; let nx = ey * wz - ez * wy, ny = ez * wx - ex * wz, nz = ex * wy - ey * wx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      if ((Cc[0] - A[0]) * nx + (Cc[1] - A[1]) * ny + (Cc[2] - A[2]) * nz > 0) { nx = -nx; ny = -ny; nz = -nz; }
+      const b = { p, r, A, B, A2, B2, n: [nx, ny, nz] }; bordo.push(b); for (const i of [p, r]) { if (!perPunto.has(i)) perPunto.set(i, []); perPunto.get(i).push(b); } }
+    const daF = m.K.length;
+    for (const b of bordo) { const nn = i => { let [x, y, z] = b.n; for (const o of perPunto.get(i)) if (o !== b && o.n[0] * x + o.n[1] * y + o.n[2] * z > 0.7) { x += o.n[0]; y += o.n[1]; z += o.n[2]; } const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; }, np = nn(b.p), nr = nn(b.r);
+      const a = vtx(m, b.A[0], b.A[1], b.A[2], np[0], np[1], np[2]), c = vtx(m, b.B[0], b.B[1], b.B[2], nr[0], nr[1], nr[2]), d = vtx(m, b.B2[0], b.B2[1], b.B2[2], nr[0], nr[1], nr[2]), f = vtx(m, b.A2[0], b.A2[1], b.A2[2], np[0], np[1], np[2]);
+      tri(m, a, c, d, kf); tri(m, a, d, f, kf); }
+    orienta(m, daF);
+  }
+}
+// aggiunge a dst una copia di src spostata con la matrice M (se M specchia, i triangoli vengono girati)
+function unisci(dst, src, M, kmap) {
+  const base = dst.O.length, P = src.P, N = src.N, n = src.O.length; M = M || M4.id();
+  const det = M[0] * (M[5] * M[10] - M[6] * M[9]) - M[4] * (M[1] * M[10] - M[2] * M[9]) + M[8] * (M[1] * M[6] - M[2] * M[5]), sg = det < 0 ? -1 : 1;
+  for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], a = N[i * 3], b = N[i * 3 + 1], c = N[i * 3 + 2];
+    let nx = M[0] * a + M[4] * b + M[8] * c, ny = M[1] * a + M[5] * b + M[9] * c, nz = M[2] * a + M[6] * b + M[10] * c; const l = Math.hypot(nx, ny, nz) || 1;
+    vtx(dst, M[0] * x + M[4] * y + M[8] * z + M[12], M[1] * x + M[5] * y + M[9] * z + M[13], M[2] * x + M[6] * y + M[10] * z + M[14], nx / l, ny / l, nz / l, src.O[i], src.G[i]); }
+  for (let t = 0; t < src.K.length; t++) { const k = kmap ? kmap(src.K[t]) : src.K[t]; if (sg > 0) tri(dst, base + src.T[t * 3], base + src.T[t * 3 + 1], base + src.T[t * 3 + 2], k); else tri(dst, base + src.T[t * 3], base + src.T[t * 3 + 2], base + src.T[t * 3 + 1], k); }
+  return dst;
+}
+
+// ===== 20_gl.js =====
+// ---------- il disegno: WebGL 2, senza librerie e senza immagini (tutto calcolato) ----------
+// I materiali. tipo: 0 vernice, 1 vetro, 2 opaco, 3 metallo, 4 faro, 5 fanale, 6 griglia, 7 gomma, 8 disco del freno, 9 carbonio.
+const K = { VERNICE: 0, VETRO: 1, NERO: 2, LUCIDO: 3, FARO: 4, STOP: 5, GRIGLIA: 6, SOTTO: 7, CROMO: 8, CARBONIO: 9, GOMMA: 10, CERCHIO: 11, BORDO: 12, DISCO: 13, PINZA: 14, ACC: 15, SCURO: 16, FRECCIA: 17 };
+const MATERIALI = [];
+MATERIALI[K.VERNICE] = { tipo: 0, col: [0.8, 0.8, 0.8], par: [0.5, 0.6, 1, 0], linee: true };
+MATERIALI[K.VETRO] = { tipo: 1, col: [0.012, 0.016, 0.02], par: [0, 0, 1, 0] };
+MATERIALI[K.NERO] = { tipo: 2, col: [0.016, 0.016, 0.018], par: [0.55, 0, 0.35, 0] };       // plastica nera satinata
+MATERIALI[K.LUCIDO] = { tipo: 2, col: [0.006, 0.006, 0.007], par: [0.03, 0, 1, 0] };          // nero lucido: cornici dei vetri
+MATERIALI[K.FARO] = { tipo: 4, col: [1, 1, 1], par: [0.012, 0, 1, 7] };
+MATERIALI[K.STOP] = { tipo: 5, col: [1.0, 0.03, 0.02], par: [0.014, 0, 1, 5] };
+MATERIALI[K.GRIGLIA] = { tipo: 6, col: [0.03, 0.03, 0.033], par: [0.016, 0, 1, 0] };
+MATERIALI[K.SOTTO] = { tipo: 2, col: [0.008, 0.008, 0.009], par: [0.9, 0, 0.05, 0], dueFacce: true };
+MATERIALI[K.CROMO] = { tipo: 3, col: [0.86, 0.87, 0.9], par: [0.06, 1, 1, 0] };
+MATERIALI[K.CARBONIO] = { tipo: 9, col: [0.02, 0.02, 0.022], par: [0.03, 0, 1, 0] };
+MATERIALI[K.GOMMA] = { tipo: 7, col: [0.02, 0.02, 0.021], par: [0.7, 0, 1, 0] };
+MATERIALI[K.CERCHIO] = { tipo: 3, col: [0.62, 0.63, 0.66], par: [0.22, 1, 1, 0] };
+MATERIALI[K.BORDO] = { tipo: 3, col: [0.8, 0.81, 0.84], par: [0.07, 1, 1, 0] };
+MATERIALI[K.DISCO] = { tipo: 8, col: [0.5, 0.5, 0.52], par: [0.3, 1, 1, 0] };
+MATERIALI[K.PINZA] = { tipo: 0, col: [0.75, 0.04, 0.03], par: [0.5, 0, 0.8, 0] };
+MATERIALI[K.ACC] = { tipo: 0, col: [0.75, 0.04, 0.03], par: [0.5, 0, 1, 0] };
+MATERIALI[K.SCURO] = { tipo: 3, col: [0.09, 0.09, 0.1], par: [0.3, 1, 1, 0] };                 // metallo brunito
+MATERIALI[K.FRECCIA] = { tipo: 5, col: [1.0, 0.35, 0.02], par: [0.5, 0, 1, 1.2] };
+
+const VS_AUTO = `#version 300 es
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in float aO;
+uniform mat4 uVP, uM; uniform float uRifl;
+out vec3 vP, vO, vN, vNo; out float vAO;
+void main() { vec4 w = uM * vec4(aP, 1.0); vP = w.xyz; vO = aP; vN = mat3(uM) * aN; vNo = aN; vAO = aO; if (uRifl > 0.5) w.z = -w.z; gl_Position = uVP * w; }`;
+
+const FS_COMUNE = `
+float pan(vec2 p, vec2 c, vec2 h, float e) { vec2 q = abs(p - c) - h; return (1.0 - smoothstep(-e, e, q.x)) * (1.0 - smoothstep(-e, e, q.y)); }
+// Lo studio in cui sta l'auto, visto in una direzione d: soffitto scuro con grandi luci a pannello, una fascia chiara alle pareti, pavimento scuro.
+// r (ruvidezza) sfuma i bordi delle luci: 0 = specchio.
+vec3 amb(vec3 d, float r) {
+  float e = 0.10 + r * 3.0;
+  vec3 c = mix(vec3(0.045, 0.05, 0.06), vec3(0.10, 0.11, 0.13), smoothstep(-0.2, 1.0, d.z));
+  vec2 p = d.xy / max(d.z, 0.05) * 3.0; float su = smoothstep(0.0, 0.08, d.z);
+  c += su * vec3(1.0, 0.985, 0.96) * 8.0 * pan(p, vec2(0.0, 0.0), vec2(6.0, 0.85), e);
+  c += su * vec3(0.94, 0.97, 1.0) * 4.5 * (pan(p, vec2(0.0, 3.6), vec2(5.0, 0.5), e) + pan(p, vec2(0.0, -3.6), vec2(5.0, 0.5), e));
+  c += su * vec3(1.0, 0.98, 0.95) * 5.0 * (pan(p, vec2(9.5, 0.0), vec2(0.9, 2.6), e) + pan(p, vec2(-9.5, 0.0), vec2(0.9, 2.6), e));
+  float h = smoothstep(0.015 - r * 0.15, 0.07 + r * 0.25, d.z) * (1.0 - smoothstep(0.13, 0.24 + r * 0.5, d.z));
+  c += vec3(0.80, 0.86, 1.0) * 1.1 * h;
+  vec3 pav = vec3(0.030, 0.032, 0.037) + vec3(0.05, 0.052, 0.058) * exp(-1.6 * length(d.xy) / max(-d.z, 0.03));
+  return mix(pav, c, smoothstep(-0.02 - r * 0.5, 0.02 + r * 0.5, d.z));
+}
+vec3 diff(vec3 n) { float u = n.z * 0.5 + 0.5; return mix(vec3(0.04, 0.042, 0.05), vec3(0.40, 0.42, 0.46), u * u) + vec3(1.0, 0.97, 0.93) * 0.42 * pow(max(n.z, 0.0), 1.6); }
+vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+float dseg(vec2 p, vec4 s) { vec2 pa = p - s.xy, ba = s.zw - s.xy; float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-9), 0.0, 1.0); return length(pa - ba * h); }
+`;
+const FS_AUTO = `#version 300 es
+precision highp float;
+in vec3 vP, vO, vN, vNo; in float vAO;
+uniform vec3 uCam, uCol; uniform vec4 uPar; uniform int uTipo, uNS, uNT, uNF; uniform vec4 uLS[28], uLT[16], uLF[12], uEl[8]; uniform float uRifl, uEsp;
+out vec4 oC;
+` + FS_COMUNE + `
+void main() {
+  vec3 n = normalize(vN), v = normalize(uCam - vP); if (!gl_FrontFacing) n = -n;
+  float nv = max(dot(n, v), 0.0), fr = pow(1.0 - nv, 5.0), ao = mix(0.30, 1.0, vAO); vec3 r = reflect(-v, n), col;
+  if (uTipo == 0) {          // vernice: il colore sotto, le scaglie di metallo, e sopra il trasparente che fa da specchio
+    float taglio = mix(1.0, 0.5, uPar.y * (1.0 - nv) * (1.0 - nv));
+    vec3 sotto = uCol * diff(n) * taglio * ao + uCol * amb(r, uPar.x) * 0.5 * uPar.y * ao;
+    float F = 0.045 + 0.955 * fr;
+    col = sotto * (1.0 - F) + amb(r, 0.012) * F * uPar.z * mix(0.45, 1.0, ao);
+    float d = 1.0; vec3 no = normalize(vNo);
+    if (abs(no.y) > 0.42) { vec2 q = vO.xz; for (int i = 0; i < uNS; i++) d = min(d, dseg(q, uLS[i])); }
+    if (no.z > 0.5) { vec2 q = vec2(vO.x, abs(vO.y)); for (int i = 0; i < uNT; i++) d = min(d, dseg(q, uLT[i])); }
+    if (abs(no.x) > 0.5) { vec2 q = vec2(abs(vO.y), vO.z); for (int i = 0; i < uNF; i++) d = min(d, dseg(q, uLF[i])); }
+    float w = fwidth(d) * 0.75; col = mix(col, vec3(0.006), (1.0 - smoothstep(0.0019 - w, 0.0019 + w, d)) * 0.94 * step(d, 0.5));
+  } else if (uTipo == 1) {   // vetro scuro
+    float F = 0.065 + 0.935 * fr; col = uCol * diff(n) + amb(r, 0.008) * F * 0.62;
+  } else if (uTipo == 2) {   // plastica, gomma liscia, nero lucido
+    float F = 0.04 + 0.96 * fr; col = uCol * diff(n) * ao + amb(r, uPar.x) * F * uPar.z * ao;
+  } else if (uTipo == 3) {   // metallo
+    vec3 F = uCol + (1.0 - uCol) * fr; col = amb(r, uPar.x) * F * mix(0.4, 1.0, ao) + uCol * diff(n) * 0.25 * uPar.x * ao;
+  } else if (uTipo == 4) {   // faro: l'interno scuro, i proiettori, la firma di luce, e il vetro sopra
+    vec2 q = vec2(abs(vO.y), vO.z); vec3 lc = vec3(0.012) + amb(r, 0.35) * 0.12;
+    for (int i = 0; i < 8; i++) { vec4 e = uEl[i]; if (e.z <= 0.0) continue; float dd = length(q - e.xy);
+      lc = mix(lc, vec3(0.30, 0.31, 0.33) * (0.4 + diff(n)), (1.0 - smoothstep(e.z * 0.92, e.z, dd)) * smoothstep(e.z * 0.60, e.z * 0.70, dd));
+      lc += vec3(0.82, 0.90, 1.0) * e.w * (1.0 - smoothstep(e.z * 0.35, e.z * 0.62, dd)); }
+    float d = 1.0; for (int i = 0; i < uNS; i++) d = min(d, dseg(q, uLS[i]));
+    lc += vec3(1.0, 0.985, 0.95) * uPar.w * (1.0 - smoothstep(uPar.x * 0.55, uPar.x, d));
+    col = lc + amb(r, 0.008) * (0.05 + 0.95 * fr);
+  } else if (uTipo == 5) {   // fanale: rosso (o arancio), con i tratti accesi
+    vec2 q = vec2(abs(vO.y), vO.z); float d = 1.0; for (int i = 0; i < uNS; i++) d = min(d, dseg(q, uLS[i]));
+    float riga = 1.0 - smoothstep(uPar.x * 0.5, uPar.x, d), righine = 0.8 + 0.2 * sin(q.x * 520.0);
+    col = uCol * (0.07 * diff(n) + uPar.w * riga * righine) + amb(r, 0.012) * (0.05 + 0.95 * fr);
+  } else if (uTipo == 6) {   // griglia a nido d'ape
+    vec2 q = vec2(vO.y, vO.z) / uPar.x, s = vec2(1.0, 1.7320508), a = mod(q, s) - s * 0.5, b = mod(q - s * 0.5, s) - s * 0.5, g = dot(a, a) < dot(b, b) ? a : b; g = abs(g);
+    float bordo = 0.5 - max(dot(g, vec2(0.5, 0.8660254)), g.x), fino = clamp(fwidth(q.x) * 1.5, 0.0, 1.0), maglia = mix(1.0 - smoothstep(0.07, 0.12, bordo), 0.32, fino);
+    col = mix(vec3(0.003), uCol * diff(n) * 2.2 + amb(r, 0.4) * 0.05, maglia) * ao;
+  } else if (uTipo == 7) {   // gomma: fianco liscio, battistrada con scanalature e tasselli
+    float rho = length(vO.xz), th = atan(vO.z, vO.x), t = vO.y, R = uEl[0].x, lb = uEl[0].y;
+    float batt = smoothstep(R - 0.016, R - 0.006, rho);
+    float g1 = min(min(abs(t - lb * 0.27), abs(t + lb * 0.27)), min(abs(t - lb * 0.68), abs(t + lb * 0.68)));
+    float sc = (1.0 - smoothstep(0.0045, 0.0075, g1)) * batt;
+    float tas = (1.0 - smoothstep(0.06, 0.10, abs(fract(th * 9.5493 + sign(t) * 0.25 + abs(t) * 3.0) - 0.5))) * smoothstep(lb * 0.72, lb * 0.80, abs(t)) * batt;
+    float sca = max(sc, tas);
+    float filo = (1.0 - smoothstep(0.0, 0.0025, abs(rho - R * 0.80))) * (1.0 - batt);
+    vec3 alb = uCol * (1.0 - 0.8 * sca) * (1.0 + 0.6 * filo);
+    float F = 0.04 + 0.96 * fr; col = alb * diff(n) * 1.6 * ao + amb(r, mix(0.35, 0.75, batt)) * F * mix(0.55, 0.10, batt) * (1.0 - sca) * ao;
+  } else if (uTipo == 8) {   // disco del freno: metallo spazzolato, con le feritoie
+    float rho = length(vO.xz), th = atan(vO.z, vO.x); float spaz = 0.86 + 0.14 * sin(rho * 1700.0);
+    float fer = 1.0 - smoothstep(0.012, 0.022, abs(fract(th * 1.9099 + rho * 4.5) - 0.5)); fer *= smoothstep(uEl[0].x, uEl[0].x + 0.006, rho) * (1.0 - smoothstep(uEl[0].y - 0.006, uEl[0].y, rho));
+    vec3 F = uCol + (1.0 - uCol) * fr; col = (amb(r, 0.28) * F * spaz + uCol * diff(n) * 0.12) * (1.0 - 0.85 * fer) * ao;
+  } else {                   // carbonio: la trama a spina sotto il trasparente
+    vec3 no = abs(normalize(vNo)); vec2 q = (no.z > 0.6 ? vO.xy : no.y > 0.6 ? vO.xz : vO.yz) * 210.0; vec2 c = floor(q), f = fract(q);
+    float tw = mod(c.x + c.y, 4.0) < 2.0 ? 1.0 : 0.0, filo = mix(sin(f.x * 3.14159), sin(f.y * 3.14159), tw), lon = clamp(fwidth(q.x), 0.0, 1.0);
+    vec3 alb = uCol * (0.6 + 1.6 * mix(filo * (0.5 + tw), 0.6, lon));
+    float F = 0.045 + 0.955 * fr; col = alb * diff(n) * ao * (1.0 - F) + amb(r, 0.02) * F * mix(0.45, 1.0, ao);
+  }
+  if (uRifl > 0.5) col *= exp(-max(vP.z, 0.0) * 1.5);
+  oC = vec4(pow(aces(col * uEsp), vec3(0.4545)), 1.0);
+}`;
+const VS_PAV = `#version 300 es
+layout(location=0) in vec3 aP; uniform mat4 uVP; out vec3 vP; void main() { vP = aP; gl_Position = uVP * vec4(aP, 1.0); }`;
+const FS_PAV = `#version 300 es
+precision highp float;
+in vec3 vP; uniform vec3 uCam; uniform vec4 uOmbra, uRu[4]; uniform float uGiro; out vec4 oC;
+void main() {
+  vec2 p = vP.xy; float d = length(p); vec3 v = normalize(uCam - vP);
+  // l'ombra sotto l'auto: morbida attorno alla sagoma, più fitta sotto le ruote
+  vec2 q = abs(p - vec2(uOmbra.z, 0.0)) - vec2(uOmbra.x - 0.45, uOmbra.y - 0.40); float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.40;
+  float om = 1.0 - 0.80 * (1.0 - smoothstep(-0.30, 0.55, sd)) - 0.14 * (1.0 - smoothstep(-0.05, 1.6, sd));
+  for (int i = 0; i < 4; i++) { vec2 w = (p - uRu[i].xy) / vec2(uRu[i].z, uRu[i].w); om *= 1.0 - 0.75 * (1.0 - smoothstep(0.35, 1.5, length(w))); }
+  float lontano = smoothstep(4.5, 13.0, d);
+  vec3 base = mix(vec3(0.115, 0.118, 0.128), vec3(0.058, 0.060, 0.068), smoothstep(1.0, 7.0, d));
+  // la pedana: un anello chiaro appena accennato, con le tacche
+  float an = 1.0 - smoothstep(0.0, 0.018, abs(d - 3.35)); float a = atan(p.y, p.x) + uGiro; float tac = (1.0 - smoothstep(0.03, 0.05, abs(fract(a * 3.8197) - 0.5) * 2.0 * 0.26)) * (1.0 - smoothstep(0.0, 0.07, abs(d - 3.2)));
+  base += vec3(0.05) * an + vec3(0.03) * tac * step(3.13, d);
+  vec3 col = mix(base * om, vec3(0.036, 0.038, 0.045), lontano);
+  float fres = pow(1.0 - max(v.z, 0.0), 4.0), rifl = (0.30 + 0.45 * fres) * (1.0 - lontano);
+  oC = vec4(col, 1.0 - rifl);
+}`;
+const VS_SFONDO = `#version 300 es
+layout(location=0) in vec3 aP; uniform mat4 uInv; out vec3 vD; void main() { vec4 a = uInv * vec4(aP.xy, -1.0, 1.0), b = uInv * vec4(aP.xy, 1.0, 1.0); vD = b.xyz / b.w - a.xyz / a.w; gl_Position = vec4(aP.xy, 0.999, 1.0); }`;
+const FS_SFONDO = `#version 300 es
+precision highp float;
+in vec3 vD; out vec4 oC;
+void main() { vec3 d = normalize(vD); float t = max(d.z, 0.0); vec3 c = mix(vec3(0.036, 0.038, 0.045), vec3(0.062, 0.066, 0.078), smoothstep(0.0, 0.55, t)) * (1.0 - 0.3 * smoothstep(0.5, 1.0, t));
+  oC = vec4(c, 1.0); }`;
+
+function creaGL(canvas) {
+  const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' }); if (!gl) return null;
+  const sh = (tipo, src) => { const s = gl.createShader(tipo); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('shader: ' + gl.getShaderInfoLog(s)); return s; };
+  const prog = (vs, fs) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('programma: ' + gl.getProgramInfoLog(p));
+    const U = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const inf = gl.getActiveUniform(p, i), nome = inf.name.replace('[0]', ''); U[nome] = gl.getUniformLocation(p, inf.name); } return { p, U }; };
+  const pAuto = prog(VS_AUTO, FS_AUTO), pPav = prog(VS_PAV, FS_PAV), pSf = prog(VS_SFONDO, FS_SFONDO);
+  // una maglia sulla scheda grafica: punti [posizione, normale, ombra], triangoli raggruppati per materiale
+  function carica(m) {
+    const n = m.O.length, nT = m.K.length, V = new Float32Array(n * 7), ord = Array.from({ length: nT }, (_, i) => i).filter(t => m.K[t] >= 0).sort((a, b) => m.K[a] - m.K[b]), I = new Uint32Array(ord.length * 3), gruppi = [];
+    for (let i = 0; i < n; i++) { V[i * 7] = m.P[i * 3]; V[i * 7 + 1] = m.P[i * 3 + 1]; V[i * 7 + 2] = m.P[i * 3 + 2]; V[i * 7 + 3] = m.N[i * 3]; V[i * 7 + 4] = m.N[i * 3 + 1]; V[i * 7 + 5] = m.N[i * 3 + 2]; V[i * 7 + 6] = m.O[i]; }
+    ord.forEach((t, q) => { I[q * 3] = m.T[t * 3]; I[q * 3 + 1] = m.T[t * 3 + 1]; I[q * 3 + 2] = m.T[t * 3 + 2]; const k = m.K[t], g = gruppi[gruppi.length - 1]; if (g && g.k === k) g.n += 3; else gruppi.push({ k, da: q * 3, n: 3 }); });
+    const vao = gl.createVertexArray(), vb = gl.createBuffer(), ib = gl.createBuffer(); gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 12); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 24);
+    gl.bindVertexArray(null);
+    return { vao, vb, ib, gruppi, punti: n, triangoli: ord.length, libera() { gl.deleteBuffer(vb); gl.deleteBuffer(ib); gl.deleteVertexArray(vao); } };
+  }
+  const quad = carica({ P: [-1, -1, 0, 3, -1, 0, -1, 3, 0], N: [0, 0, 1, 0, 0, 1, 0, 0, 1], O: [1, 1, 1], G: [0, 0, 0], T: [0, 1, 2], K: [0] });
+  const pav = (() => { const m = nuovaMaglia(), R = 16, n = 48; vtx(m, 0, 0, 0, 0, 0, 1); for (let i = 0; i <= n; i++) vtx(m, Math.cos(i / n * 2 * PI) * R, Math.sin(i / n * 2 * PI) * R, 0, 0, 0, 1); for (let i = 1; i <= n; i++) tri(m, 0, i, i + 1, 0); return carica(m); })();
+  const zero4 = new Float32Array(4), buf = n => new Float32Array(n * 4);
+  const S = { gl, carica, vp: null, cam: [0, 0, 0], esp: 1.0,
+    inizio(w, h, VP, inv, cam) {
+      gl.viewport(0, 0, w, h); gl.disable(gl.BLEND); gl.depthMask(true); gl.clearColor(0.036, 0.038, 0.045, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      S.vp = VP; S.cam = cam;
+      if (inv) { gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.useProgram(pSf.p); gl.uniformMatrix4fv(pSf.U.uInv, false, inv); gl.bindVertexArray(quad.vao); gl.drawElements(gl.TRIANGLES, 3, gl.UNSIGNED_INT, 0); }
+      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+    },
+    // geo: maglia caricata; M: dove sta; mats: materiali (per indice K); extra: { linee: {S, T, F}, perK: { [k]: { S: [...], el: [...] } } }; rifl: è il riflesso sul pavimento
+    disegna(geo, M, mats, extra, rifl) {
+      const U = pAuto.U; gl.useProgram(pAuto.p); gl.uniformMatrix4fv(U.uVP, false, S.vp); gl.uniformMatrix4fv(U.uM, false, M);
+      gl.uniform3f(U.uCam, S.cam[0], S.cam[1], rifl ? -S.cam[2] : S.cam[2]); gl.uniform1f(U.uRifl, rifl ? 1 : 0); gl.uniform1f(U.uEsp, S.esp);
+      const det = M[0] * (M[5] * M[10] - M[6] * M[9]) - M[4] * (M[1] * M[10] - M[2] * M[9]) + M[8] * (M[1] * M[6] - M[2] * M[5]);
+      gl.frontFace((det < 0) !== !!rifl ? gl.CW : gl.CCW); gl.bindVertexArray(geo.vao);
+      for (const g of geo.gruppi) {
+        const mt = mats[g.k] || MATERIALI[g.k] || MATERIALI[K.NERO], ex = extra && extra.perK && extra.perK[g.k];
+        gl.uniform1i(U.uTipo, mt.tipo); gl.uniform3fv(U.uCol, mt.col); gl.uniform4fv(U.uPar, mt.par);
+        let nS = 0, nT = 0, nF = 0;
+        if (mt.linee && extra && extra.linee) { const L = extra.linee; nS = L.S.length / 4; nT = L.T.length / 4; nF = L.F.length / 4; if (nS) gl.uniform4fv(U.uLS, L.S); if (nT) gl.uniform4fv(U.uLT, L.T); if (nF) gl.uniform4fv(U.uLF, L.F); }
+        if (ex && ex.S) { nS = ex.S.length / 4; gl.uniform4fv(U.uLS, ex.S); }
+        gl.uniform1i(U.uNS, nS); gl.uniform1i(U.uNT, nT); gl.uniform1i(U.uNF, nF);
+        if (mt.tipo === 4 || mt.tipo === 7 || mt.tipo === 8) { const e = buf(8); if (ex && ex.el) e.set(ex.el); gl.uniform4fv(U.uEl, e); }
+        if (mt.dueFacce) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE);
+        gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, g.da * 4);
+      }
+    },
+    pavimento(ombra, ruote, giro) {
+      const U = pPav.U; gl.useProgram(pPav.p); gl.uniformMatrix4fv(U.uVP, false, S.vp); gl.uniform3fv(U.uCam, S.cam); gl.uniform4fv(U.uOmbra, ombra); gl.uniform4fv(U.uRu, ruote); gl.uniform1f(U.uGiro, giro || 0);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.frontFace(gl.CCW); gl.disable(gl.CULL_FACE); gl.bindVertexArray(pav.vao); gl.drawElements(gl.TRIANGLES, pav.triangoli * 3, gl.UNSIGNED_INT, 0); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
+    }
+  };
+  return S;
+}
+
+// ===== 30_carrozzeria.js =====
+// ---------- la carrozzeria: dal disegno alla maglia ----------
+// Un'auto è descritta come la si disegna sui fogli: la vista di fianco, quella dall'alto, il muso e la coda. Ogni vista è una superficie «ad altezza»:
+//   Wb(x, z)  mezza larghezza del corpo (il fianco, visto di lato)      Tb(x, y)  altezza del corpo (cofano, spalle, baule: visto dall'alto)
+//   Xf(y, z)  dove arriva il muso (visto da davanti)                     Xr(y, z)  dove arriva la coda (vista da dietro)
+//   Wg(x, z)  mezza larghezza dell'abitacolo (i vetri di fianco)         Tg(x, y)  altezza dell'abitacolo (parabrezza, tetto, lunotto)
+// Il corpo è quello che sta dentro a tutte le sue superfici, con gli spigoli raccordati; l'abitacolo gli si appoggia sopra; i passaruota vengono scavati.
+// Misure in metri: x in avanti, y a sinistra, z in su; l'auto è simmetrica, quindi le funzioni ricevono y ≥ 0.
+const ZONA = { LATO: 1, SOPRA: 2, SOTTO: 3, MUSO: 4, CODA: 5, VLATO: 6, TETTO: 7, ARCO: 8 };
+function carrozzeria(D, h) {
+  const p = 0.006, x0 = D.xR - 0.14, x1 = D.xF + 0.14, ym = D.largMax + 0.14, zm = D.alt + 0.12;
+  const Wb = campo2(D.Wb, x0, x1, 0, zm, p), Tb = campo2(D.Tb, x0, x1, 0, ym, p), Xf = campo2(D.Xf, 0, ym, 0, zm, p), Xr = campo2(D.Xr, 0, ym, 0, zm, p), Wg = campo2(D.Wg, x0, x1, 0, zm, p), Tg = campo2(D.Tg, x0, x1, 0, ym, p);
+  const c = { a: 0, b: 0, c: 0, d: 0, e: 0, ag: 0, bg: 0, fB: 0, fG: 0, arco: 0 };   // i vincoli dell'ultimo punto calcolato
+  const f = (x, y, z) => {
+    if (y < 0) y = -y;
+    const a = (y - Wb.v(x, z)) * Wb.n(x, z), b = (z - Tb.v(x, y)) * Tb.n(x, y), cc = D.zb(x, y) - z, d = (x - Xf.v(y, z)) * Xf.n(y, z), e = (Xr.v(y, z) - x) * Xr.n(y, z);
+    let fB = smax(a, b, D.kSpalla(x)); fB = smax(fB, d, D.kMuso); fB = smax(fB, e, D.kCoda); fB = smax(fB, cc, D.kFondo);
+    const ag = (y - Wg.v(x, z)) * Wg.n(x, z), bg = (z - Tg.v(x, y)) * Tg.n(x, y); let fG = smax(ag, bg, D.kTetto); if (D.zG - z > fG) fG = D.zG - z;
+    let ar = -1; for (let q = 0; q < 2; q++) { const dd = Math.hypot(x - D.assi[q], z - D.rr) - D.arco[q], hh = dd > D.yArco - y ? dd : D.yArco - y; if (-hh > ar) ar = -hh; }
+    c.a = a; c.b = b; c.c = cc; c.d = d; c.e = e; c.ag = ag; c.bg = bg; c.fB = fB; c.fG = fG; c.arco = ar;
+    let v = smin(fB, fG, D.kBase || 0.012); if (D.extra) v = D.extra(x, y, z, v, c);
+    return smax(v, ar, 0.014);
+  };
+  let t0 = performance.now(); const tempi = {};
+  let m = reteSuperficie(f, [x0, x1, -h, ym, 0.03, zm], h); tempi.rete = performance.now() - t0; t0 = performance.now();
+  proietta(m, f); dividi(m, (x, y) => y, -1, null, f); m = pulisci(m);
+  // di ogni punto: che parte dell'auto è (serve a scegliere i materiali), e quanto è in ombra
+  const P = m.P, n = m.O.length;
+  for (let i = 0; i < n; i++) {
+    f(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
+    if (c.arco > Math.min(c.fB, c.fG) - 0.004) m.G[i] = ZONA.ARCO;
+    else if (c.fG < c.fB) m.G[i] = c.ag > c.bg ? ZONA.VLATO : ZONA.TETTO;
+    else { let g = ZONA.LATO, v = c.a; if (c.b > v) { v = c.b; g = ZONA.SOPRA; } if (c.d > v) { v = c.d; g = ZONA.MUSO; } if (c.e > v) { v = c.e; g = ZONA.CODA; } if (c.c > v) g = ZONA.SOTTO; m.G[i] = g; }
+  }
+  occlusione(m, f); tempi.rifinitura = performance.now() - t0; t0 = performance.now();
+  const zonaTri = t => { const a = m.G[m.T[t * 3]], b = m.G[m.T[t * 3 + 1]], cz = m.G[m.T[t * 3 + 2]]; return a === b || a === cz ? a : b === cz ? b : a; };
+  const ctx = { D, f, c, m, Wb, Tb, Xf, Xr, Wg, Tg, zonaTri,
+    // taglia e colora: dove g < 0, i triangoli del materiale «da» nelle zone date diventano k
+    taglia(g, k, zone, da = K.VERNICE) { dividi(m, g, k, (k0, t) => k0 === da && (!zone || zone.includes(zonaTri(t))), f); },
+    vinc(x, y, z) { f(x, y, z); return c; } };
+  // passaruota e fondo: neri, con il bordo tagliato netto lungo l'arco e lungo il filo del sottoscocca
+  ctx.taglia((x, y, z) => { let g = 1; for (let q = 0; q < 2; q++) g = Math.min(g, Math.max(Math.hypot(x - D.assi[q], z - D.rr) - D.arco[q] - 0.003, D.yArco - 0.03 - y)); return g; }, K.SOTTO);
+  ctx.taglia((x, y, z) => z - D.zb(x, y) - 0.008, K.SOTTO);
+  if (D.materiali) D.materiali(ctx);
+  specchia(m); tempi.materiali = performance.now() - t0;
+  // un po' d'ombra in più verso il basso: lì sotto arriva meno luce
+  for (let i = 0; i < m.O.length; i++) m.O[i] *= 0.55 + 0.45 * sstep(0.10, 0.42, m.P[i * 3 + 2]);
+  return { m, ctx, tempi };
+}
+// i tratti (linee delle porte e simili) come li vuole il disegno: liste di spezzate [[u, v], [u, v], ...] → segmenti
+function tratti(spezzate, max) {
+  const o = []; for (const s of spezzate) for (let i = 0; i < s.length - 1; i++) o.push(s[i][0], s[i][1], s[i + 1][0], s[i + 1][1]);
+  if (o.length / 4 > max) console.warn('troppi tratti: ' + o.length / 4 + ' su ' + max); return new Float32Array(o.slice(0, max * 4));
+}
+
+// ===== 35_ruote.js =====
+// ---------- le ruote: gomma, cerchio con canale e razze, disco, pinza ----------
+// Nella ruota l'asse è y (la faccia in vista guarda verso +y), il centro è l'origine.
+const giroAng = (a, b) => { let d = (a - b) % (2 * PI); if (d > PI) d -= 2 * PI; if (d < -PI) d += 2 * PI; return d; };
+// una curva liscia per alcuni punti [r, y]: tra un punto e l'altro ne aggiunge n
+function profilo(pts, n) {
+  const o = [], P = i => pts[Math.max(0, Math.min(pts.length - 1, i))];
+  for (let i = 0; i < pts.length - 1; i++) for (let s = 0; s < n; s++) { const t = s / n, a = P(i - 1), b = P(i), c = P(i + 1), d = P(i + 2), t2 = t * t, t3 = t2 * t;
+    o.push([0, 1].map(q => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t2 + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t3))); }
+  o.push(pts[pts.length - 1]); return o;
+}
+// I disegni dei cerchi: per ognuno, la sagoma del metallo vista di fronte (negativa dove c'è metallo) in funzione di raggio e angolo.
+const CERCHI = [
+  { nome: 'DOPPIE RAZZE', conc: 0.050, sp: 0.030, razze: (r, th, rc) => { let g = 1; for (let k = 0; k < 5; k++) for (const s of [-1, 1]) { const a = k * 2 * PI / 5 + PI / 2 + s * (0.085 + 0.20 * r / rc); g = smin(g, Math.abs(giroAng(th, a)) * r - (0.0135 - 0.004 * r / rc), 0.012); } return g; } },
+  { nome: 'OTTO RAZZE', conc: 0.030, sp: 0.032, razze: (r, th, rc) => { let g = 1; for (let k = 0; k < 8; k++) { const a = k * PI / 4 + PI / 2; g = smin(g, Math.abs(giroAng(th, a)) * r - (0.019 - 0.007 * r / rc), 0.016); } return g; } },
+  { nome: 'CINQUE RAZZE', conc: 0.060, sp: 0.034, razze: (r, th, rc) => { let g = 1; for (let k = 0; k < 5; k++) { const a = k * 2 * PI / 5 + PI / 2; g = smin(g, Math.abs(giroAng(th, a)) * r - (0.030 - 0.012 * r / rc), 0.02); } return g; } }
+];
+// R raggio della gomma, w larghezza, rc raggio del cerchio. Rende due maglie: quella che gira (gomma, cerchio, disco) e quella ferma (pinza).
+function ruota(R, w, rc, disegno) {
+  const C = CERCHI[disegno], m = nuovaMaglia(), hw = w / 2, yo = hw - 0.028, rb = rc - 0.012;
+  // la gomma: tallone, fianco bombato, spalla tonda, battistrada appena curvo
+  const meta = [[rc + 0.004, hw - 0.022], [rc + 0.016, hw - 0.006], [rc + 0.04, hw + 0.004], [(rc + R) / 2 + 0.008, hw + 0.007], [R - 0.034, hw + 0.001], [R - 0.016, hw - 0.012], [R - 0.005, hw - 0.030], [R - 0.0005, hw - 0.055], [R + 0.001, hw * 0.4], [R + 0.0018, 0]];
+  const dietro = meta.map(p => [p[0], -p[1]]), davanti = meta.slice(0, -1).reverse();
+  tornio(m, profilo(dietro.concat(davanti), 4), 72, K.GOMMA);
+  // il cerchio: il bordo lucido, il canale (che si vede tra le razze), il fondo
+  tornio(m, profilo([[rc + 0.005, hw - 0.024], [rc + 0.008, hw - 0.010], [rc + 0.002, hw - 0.004], [rc - 0.006, hw - 0.008], [rb, yo]], 4), 64, K.BORDO);
+  tornio(m, profilo([[rb, yo], [rb - 0.004, yo - 0.03], [rb - 0.022, yo - 0.07], [rb - 0.022, -hw + 0.06], [rb - 0.004, -hw + 0.02]], 3), 48, K.SCURO);
+  // le razze: una lastra con la sagoma del disegno, incurvata verso il mozzo
+  const yf = r => yo - C.conc * Math.pow(1 - sstep(0.06, rb - 0.006, r), 1.4) - 0.004;
+  const sag = (u, v) => { const r = Math.hypot(u, v), th = Math.atan2(v, u); let g = smin(C.razze(r, th, rc), r - 0.068, 0.014); g = smin(g, (rb - 0.022) - r, 0.012); return Math.max(g, r - (rb + 0.002)); };
+  lastra(m, sag, -rc, rc, -rc, rc, 0.0065, C.sp, (u, v, wq) => [u, yf(Math.hypot(u, v)) + wq, v], K.CERCHIO, K.CERCHIO);
+  // il coprimozzo e i dadi
+  const yh = yf(0);
+  tornio(m, profilo([[0.036, yh - 0.004], [0.034, yh + 0.006], [0.022, yh + 0.011], [0.0001, yh + 0.012]], 3), 24, K.SCURO);
+  const dado = nuovaMaglia(); tornio(dado, [[0.0095, -0.004], [0.0095, 0.012], [0.0095, 0.012], [0.0001, 0.012]], 6, K.SCURO);
+  for (let k = 0; k < 5; k++) { const a = k * 2 * PI / 5 + PI / 2 + PI / 5; unisci(m, dado, M4.tras(Math.cos(a) * 0.052, yh, Math.sin(a) * 0.052)); }
+  // il disco del freno, dietro le razze
+  const yd = yo - C.conc - C.sp - 0.028, rd = rb - 0.045;
+  tornio(m, [[rd, yd - 0.026], [rd, yd], [rd, yd], [0.085, yd], [0.085, yd], [0.085, yd + 0.02], [0.085, yd + 0.02], [0.045, yd + 0.02]], 48, K.DISCO);
+  tornio(m, [[0.085, yd - 0.026], [rd, yd - 0.026]], 32, K.DISCO);
+  // la pinza: un arco che abbraccia il disco, ferma
+  const p = nuovaMaglia(), rm = rd - 0.034, ac = PI * 0.92;
+  lastra(p, (u, v) => { const r = Math.hypot(u, v), th = Math.atan2(v, u); return Math.max(Math.abs(r - rm) - 0.040, Math.abs(giroAng(th, ac)) * rm - 0.105 * (1 - 0.25 * Math.abs(r - rm) / 0.04)) - 0.0; }, -rc, rc, -rc, rc, 0.008, 0.075, (u, v, wq) => [u, yd + 0.030 + wq, v], K.PINZA, K.PINZA);
+  return { gira: m, ferma: p, R, w, rd: [0.092, rd] };
+}
+
+// ===== 40_gt.js =====
+// ---------- KAMINARI GT: coupé gran turismo a motore davanti, larga e bassa (disegno originale) ----------
+function disegnoGT() {
+  const assi = [-1.36, 1.36], rr = 0.345, arco = [0.395, 0.39];
+  // --- il corpo: profilo in mezzeria, altezza della spalla, pianta ---
+  const Zc = curva([[-2.50, 0.90], [-2.38, 0.955], [-2.15, 0.955], [-1.80, 0.96], [-1.20, 0.955], [-0.40, 0.93], [0.50, 0.905], [0.80, 0.895], [1.00, 0.88], [1.36, 0.845], [1.75, 0.775], [2.05, 0.69], [2.20, 0.615], [2.40, 0.53]], 0.05);
+  const Zs = curva([[-2.50, 0.80], [-2.25, 0.88], [-1.85, 0.91], [-1.36, 0.915], [-0.90, 0.88], [-0.30, 0.845], [0.40, 0.82], [0.90, 0.81], [1.36, 0.795], [1.80, 0.725], [2.10, 0.63], [2.40, 0.50]], 0.06);
+  const Ysh = curva([[-2.50, 0.76], [-2.28, 0.89], [-1.90, 0.965], [-1.36, 0.985], [-0.80, 0.955], [-0.20, 0.932], [0.50, 0.93], [1.00, 0.95], [1.36, 0.965], [1.75, 0.94], [2.05, 0.87], [2.40, 0.69]], 0.06);
+  const pc = curva([[-2.4, 3.2], [-1.3, 3.0], [0.0, 2.6], [1.4, 2.4], [2.3, 2.6]], 0.2);
+  const Tb = (x, y) => { const zs = Zs(x), q = y / Ysh(x);
+    return zs + (Zc(x) - zs) * (1 - Math.pow(q, pc(x))) + 0.026 * gobba(y, 0.75, 0.17) * gobba(x, 1.42, 0.50) + 0.016 * gobba(y, 0.80, 0.20) * gobba(x, -1.38, 0.60) + 0.010 * gobba(y, 0, 0.30) * sstep(0.85, 1.25, x) * (1 - sstep(1.85, 2.2, x)); };
+  const rientro = curva([[-2.4, 0.02], [-1.36, 0.025], [-0.7, 0.062], [0.7, 0.062], [1.36, 0.025], [2.3, 0.02]], 0.12);
+  const Wb = (x, z) => { const zs = Zs(x), ys = Ysh(x); if (z > zs) return ys - (z - zs) * 0.35;
+    const t = (zs - z) / (zs - 0.14); let w = ys - rientro(x) * Math.pow(t, 2.4);
+    w -= 0.012 * gobba(t, 0.5, 0.26) * gobba(x, 0.0, 0.75);                                                        // i fianchi appena scavati tra le ruote
+    w += 0.030 * (1 - sstep(0.19, 0.27, z)) * sstep(-1.02, -0.9, x) * (1 - sstep(0.9, 1.02, x));                     // le minigonne
+    for (let q = 0; q < 2; q++) { const dd = Math.hypot(x - assi[q], z - rr); w += (q ? 0.020 : 0.028) * gobba(dd, arco[q] + 0.03, 0.085) * sstep(0.16, 0.36, z); }   // i parafanghi allargati
+    return w; };
+  const zb = x => x > 1.9 ? 0.112 : x > -1.75 ? 0.125 : 0.125 + (-1.75 - x) * 0.27;
+  // --- il muso e la coda ---
+  const Xn = curva([[0.06, 2.27], [0.14, 2.295], [0.30, 2.30], [0.45, 2.29], [0.55, 2.26], [0.62, 2.20], [0.70, 2.08], [0.80, 1.9], [1.4, 1.5]], 0.025);
+  const hBocca = z => 0.40 + (0.39 - z) * 0.55;
+  const Xf = (y, z) => { let x = Xn(z) - 0.36 * Math.pow(y / 0.98, 2.4);
+    x -= 0.045 * sstep(0, 0.035, -rettTondo(y, z, 0, 0.285, hBocca(z), 0.105, 0.045));                                // la bocca
+    x -= 0.040 * sstep(0, 0.035, -rettTondo(y, z, 0.745, 0.31, 0.125, 0.11, 0.045));                                   // le prese ai lati
+    x -= 0.016 * sstep(0, 0.02, -rettTondo(y, z, 0, 0.535, 0.37, 0.024, 0.02));                                        // la feritoia tra i fari
+    return x; };
+  const Xt = curva([[0.20, -2.27], [0.33, -2.36], [0.50, -2.385], [0.75, -2.39], [0.88, -2.38], [0.96, -2.355], [1.04, -2.30], [1.4, -2.0]], 0.025);
+  const Xr = (y, z) => { let x = Xt(z) + 0.26 * Math.pow(y / 0.98, 2.8);
+    x += 0.08 * sstep(0, 0.035, -rettTondo(y, z, 0.56, 0.33, 0.14, 0.07, 0.06));                                       // le uscite degli scarichi
+    return x; };
+  const kS = curva([[-2.4, 0.06], [-1.4, 0.075], [-0.5, 0.04], [0.5, 0.035], [1.4, 0.055], [2.3, 0.07]], 0.15);
+  // --- l'abitacolo ---
+  const Rg = curva([[1.50, 0.1], [1.40, 0.2], [1.20, 0.62], [0.94, 0.79], [0.80, 0.875], [0.50, 1.045], [0.20, 1.185], [-0.05, 1.262], [-0.30, 1.292], [-0.55, 1.298], [-0.90, 1.275], [-1.25, 1.21], [-1.60, 1.105], [-1.95, 0.985], [-2.15, 0.905], [-2.28, 0.80], [-2.34, 0.2], [-2.45, 0.1]], 0.05);
+  const Yg = curva([[1.1, 0.63], [0.7, 0.735], [0.2, 0.80], [-0.4, 0.815], [-1.0, 0.80], [-1.5, 0.75], [-2.0, 0.66], [-2.3, 0.56]], 0.08);
+  const xs = (x, y) => { const s = sstep(-0.6, 0.0, x); return x + (0.36 * s - 0.22 * (1 - s)) * y * y; };
+  const Tg = (x, y) => Rg(xs(x, y)) - 0.06 * Math.pow(y / 0.6, 2.2);
+  const Wg = (x, z) => { const u = z - 0.85; return Yg(x) - u * 0.40 - 0.35 * (u > 0 ? u * u : 0); };
+  // --- i materiali: vetri con la loro cornice, fari, fanali, griglie, fascia bassa ---
+  const zBassa = curva([[-2.5, 0.37], [-2.02, 0.345], [-1.86, 0.20], [-1.0, 0.185], [1.0, 0.185], [1.9, 0.172], [2.4, 0.172]], 0.02);
+  function materiali(ctx) {
+    const V = ctx.vinc, Tbv = ctx.Tb.v, ZV = [ZONA.VLATO, ZONA.TETTO];
+    const vLato = (x, y, z) => smax(V(x, y, z).bg + 0.060, Tbv(x, y) + 0.016 + 0.11 * sstep(-0.55, -1.45, x) - z, 0.03);
+    const vPara = (x, y, z) => smax(smax(V(x, y, z).ag + 0.062, Tbv(x, y) + 0.035 - z, 0.03), -0.07 - xs(x, y), 0.04);
+    const vLun = (x, y, z) => smax(smax(V(x, y, z).ag + 0.075, Tbv(x, y) + 0.035 - z, 0.03), xs(x, y) + 1.12, 0.04);
+    for (const [g, zona] of [[vLato, ZONA.VLATO], [vPara, ZONA.TETTO], [vLun, ZONA.TETTO]]) { ctx.taglia((x, y, z) => g(x, y, z) - 0.013, K.LUCIDO, [zona]); ctx.taglia(g, K.VETRO, [zona], K.LUCIDO); }
+    // i fari: due lame sottili che salgono verso l'esterno e girano sul parafango
+    ctx.taglia((x, y, z) => smax(smax(smax(0.552 + 0.085 * (y - 0.40) - z, z - (0.610 + 0.150 * (y - 0.42)), 0.02), 0.40 - y, 0.02), 1.78 - x, 0.03), K.FARO);
+    // i fanali: una lama da un lato all'altro, che si allarga agli angoli
+    ctx.taglia((x, y, z) => smax(smax(0.806 - 0.05 * sstep(0.62, 0.86, y) - z, z - 0.852, 0.012), x + 2.02, 0.03), K.STOP);
+    // le griglie nelle prese d'aria
+    ctx.taglia((x, y, z) => Math.max(rettTondo(y, z, 0, 0.285, hBocca(z) - 0.022, 0.083, 0.03), 2.0 - x), K.GRIGLIA, [ZONA.MUSO]);
+    ctx.taglia((x, y, z) => Math.max(rettTondo(y, z, 0.745, 0.31, 0.103, 0.088, 0.03), 1.8 - x), K.GRIGLIA, [ZONA.MUSO, ZONA.LATO]);
+    ctx.taglia((x, y, z) => Math.max(rettTondo(y, z, 0, 0.535, 0.36, 0.014, 0.012), 2.0 - x), K.GRIGLIA, [ZONA.MUSO]);
+    ctx.taglia((x, y, z) => Math.max(rettTondo(y, z, 0.56, 0.33, 0.115, 0.048, 0.04), x + 2.0), K.SOTTO, [ZONA.CODA]);
+    // una branchia dietro la ruota davanti
+    ctx.taglia((x, y, z) => Math.max(rettTondo(x - (z - 0.55) * 0.9, z, 0.86, 0.555, 0.105, 0.036, 0.03), 0.6 - y), K.GRIGLIA, [ZONA.LATO]);
+    // dietro: il riquadro nero della targa, due sfoghi agli angoli, e l'estrattore che sale al centro
+    ctx.taglia((x, y, z) => Math.max(rettTondo(y, z, 0, 0.615, 0.33, 0.082, 0.03), x + 2.0), K.LUCIDO, [ZONA.CODA]);
+    ctx.taglia((x, y, z) => Math.max(rettTondo(y, z, 0.80 - (z - 0.55) * 0.18, 0.555, 0.028, 0.105, 0.026), x + 1.9), K.GRIGLIA, [ZONA.CODA, ZONA.LATO]);
+    ctx.taglia((x, y, z) => Math.max(z - (0.435 - 0.24 * sstep(0.60, 0.86, y)), x + 2.0), K.NERO, [ZONA.CODA, ZONA.LATO, ZONA.SOTTO]);
+    // la fascia bassa nera: lama, minigonne, estrattore
+    ctx.taglia((x, y, z) => z - zBassa(x), K.NERO);
+  }
+  // --- i tratti: porte, cofano, baule, paraurti (di fianco: x e z; dall'alto: x e y) ---
+  const cerchio = (cx, cz, r, n) => Array.from({ length: n + 1 }, (_, i) => [cx + Math.cos(i / n * 2 * PI) * r, cz + Math.sin(i / n * 2 * PI) * r]);
+  const linee = {
+    S: [[[0.64, 0.19], [0.62, 0.50], [0.66, 0.74], [0.72, 0.86]], [[-0.56, 0.19], [-0.58, 0.55], [-0.66, 0.80], [-0.72, 0.89]], [[-0.56, 0.19], [0.64, 0.19]],
+      [[1.66, 0.60], [1.78, 0.612]], [[-1.69, 0.57], [-2.0, 0.60], [-2.2, 0.80]], [[-0.44, 0.795], [-0.26, 0.795]], cerchio(-1.74, 0.80, 0.07, 8)],
+    T: [[[0.84, 0.80], [1.40, 0.80], [1.85, 0.705], [2.06, 0.46], [2.14, 0.2], [2.155, 0]], [[0.84, 0.80], [0.88, 0.4], [0.90, 0]], [[-2.02, 0.66], [-2.30, 0.64], [-2.325, 0]]],
+    F: []
+  };
+  // --- i pezzi aggiunti ---
+  function parti(ctx, scelte) {
+    const m = nuovaMaglia();
+    doppio(m, specchietto([0.60, ctx.Wg.v(0.60, 0.90) - 0.012, 0.895]));
+    doppio(m, scarico(-2.335, 0.56, 0.33, 0.058, 0.20, 1.55));
+    unisci(m, lama(y => Xn(0.11) - 0.36 * Math.pow(y / 0.98, 2.4), 0.108, 0.055, 1.74, 0.90));
+    unisci(m, pinne(x => zb(x), -2.36, -1.92, [-0.36, -0.12, 0.12, 0.36], 0.135));
+    if (scelte.ala === 1) unisci(m, alettone({ x: -2.20, z: 1.235, largo: 0.84, corda: 0.27, inc: 0.16, base: (x, y) => Tb(x, y), ySost: 0.46 }));
+    if (scelte.ala === 2) unisci(m, labbro(y => Xt(0.93) + 0.26 * Math.pow(y / 0.98, 2.8) + 0.035, (x, y) => Tb(x, y), 0.80, 0.20, 0.07));
+    return m;
+  }
+  const perK = {};
+  perK[K.FARO] = { S: tratti([[[0.43, 0.598], [0.92, 0.672], [0.955, 0.66]]], 28), el: [0.60, 0.585, 0.019, 3.5, 0.69, 0.597, 0.019, 3.5, 0.78, 0.609, 0.017, 2.5] };
+  perK[K.STOP] = { S: tratti([[[0, 0.829], [0.62, 0.829], [0.93, 0.805]]], 28) };
+  return { nome: 'KAMINARI GT', sotto: 'Coupé biturbo: pesante e potente', xF: 2.30, xR: -2.39, alt: 1.30, largMax: 1.0, assi, rr, lg: 0.275, rc: 0.254, cerchio: 0, carr: 0.835, arco, yArco: 0.50,
+    Wb, Tb, Xf, Xr, Wg, Tg, zb, zG: 0.6, kSpalla: kS, kMuso: 0.06, kCoda: 0.05, kFondo: 0.03, kTetto: 0.065, materiali, linee, perK, parti, ali: ['NESSUNO', 'DA PISTA', 'A LABBRO'] };
+}
+
+// ===== 41_furetto.js =====
+// ---------- FURETTO: compatta a tre porte, corta e larga di spalle, con i parafanghi squadrati (disegno originale) ----------
+function disegnoFuretto() {
+  const assi = [-1.28, 1.28], rr = 0.318, arco = [0.368, 0.365];
+  const Zc = curva([[-2.10, 0.93], [-1.96, 0.985], [-1.60, 0.995], [-1.00, 0.98], [0.00, 0.96], [0.95, 0.925], [1.28, 0.885], [1.75, 0.80], [1.98, 0.705], [2.10, 0.62], [2.2, 0.55]], 0.05);
+  const Zs = curva([[-2.10, 0.84], [-1.80, 0.895], [-1.28, 0.895], [-0.50, 0.87], [0.50, 0.845], [1.28, 0.81], [1.80, 0.70], [2.00, 0.60], [2.2, 0.48]], 0.06);
+  const Ysh = curva([[-2.12, 0.64], [-1.98, 0.80], [-1.75, 0.872], [-1.28, 0.892], [-0.50, 0.885], [0.50, 0.882], [1.28, 0.888], [1.62, 0.872], [1.95, 0.79], [2.18, 0.60]], 0.05);
+  const Tb = (x, y) => { const zs = Zs(x), q = y / Ysh(x); return zs + (Zc(x) - zs) * (1 - Math.pow(q, 3.0)) + 0.014 * gobba(y, 0.70, 0.16) * gobba(x, 1.3, 0.45) + 0.014 * gobba(y, 0, 0.26) * sstep(0.9, 1.25, x) * (1 - sstep(1.7, 2.0, x)); };
+  const rientro = curva([[-2.1, 0.02], [-1.28, 0.02], [-0.6, 0.045], [0.6, 0.045], [1.28, 0.02], [2.1, 0.02]], 0.12);
+  const Wb = (x, z) => { const zs = Zs(x), ys = Ysh(x); if (z > zs) return ys - (z - zs) * 0.3;
+    const t = (zs - z) / (zs - 0.15); let w = ys - rientro(x) * Math.pow(t, 2.2);
+    w += 0.026 * (1 - sstep(0.20, 0.27, z)) * sstep(-0.95, -0.85, x) * (1 - sstep(0.85, 0.95, x));                    // le minigonne
+    for (let q = 0; q < 2; q++) { const dd = Math.hypot(x - assi[q], z - rr); w += 0.042 * (1 - sstep(arco[q] + 0.07, arco[q] + 0.105, dd)) * sstep(0.13, 0.24, z); }   // i parafanghi squadrati
+    return w; };
+  const zb = x => x > 1.75 ? 0.12 : x > -1.55 ? 0.135 : 0.135 + (-1.55 - x) * 0.30;
+  const Xn = curva([[0.06, 2.02], [0.15, 2.05], [0.30, 2.06], [0.46, 2.05], [0.56, 2.025], [0.64, 1.965], [0.72, 1.86], [0.9, 1.6], [1.4, 1.3]], 0.025);
+  const Sf = y => 0.25 * Math.pow(y / 0.9, 2.6);
+  const Xf = (y, z) => { let x = Xn(z) - Sf(y);
+    x -= 0.045 * sstep(0, 0.035, -rettTondo(y, z, 0, 0.295, 0.54, 0.10, 0.04));                                       // la bocca larga
+    x -= 0.018 * sstep(0, 0.02, -rettTondo(y, z, 0, 0.605, 0.41, 0.036, 0.022));                                       // la calandra tra i fari
+    return x; };
+  const Xt = curva([[0.20, -1.86], [0.34, -1.94], [0.50, -1.96], [0.80, -1.955], [0.95, -1.935], [1.05, -1.89], [1.4, -1.6]], 0.02);
+  const Sr = y => 0.17 * Math.pow(y / 0.9, 3.0);
+  const Xr = (y, z) => Xt(z) + Sr(y) + 0.07 * sstep(0, 0.03, -rettTondo(y, z, 0, 0.30, 0.20, 0.062, 0.05));
+  const kS = curva([[-2.1, 0.04], [-1.3, 0.045], [0, 0.035], [1.3, 0.045], [2.1, 0.06]], 0.15);
+  const Rg = curva([[1.50, 0.1], [1.38, 0.3], [1.12, 0.75], [0.98, 0.90], [0.70, 1.10], [0.42, 1.27], [0.20, 1.36], [-0.05, 1.405], [-0.40, 1.42], [-0.90, 1.415], [-1.30, 1.39], [-1.52, 1.335], [-1.70, 1.17], [-1.86, 0.99], [-1.93, 0.88], [-1.97, 0.3], [-2.05, 0.1]], 0.035);
+  const Yg = curva([[1.2, 0.60], [0.9, 0.70], [0.4, 0.765], [-0.4, 0.778], [-1.2, 0.765], [-1.7, 0.725], [-2.0, 0.68]], 0.08);
+  const xs = (x, y) => { const s = sstep(-0.9, -0.2, x); return x + (0.30 * s - 0.10 * (1 - s)) * y * y; };
+  const Tg = (x, y) => Rg(xs(x, y)) - 0.045 * Math.pow(y / 0.6, 2.2);
+  const Wg = (x, z) => { const u = z - 0.9; return Yg(x) - u * 0.30 - 0.25 * (u > 0 ? u * u : 0); };
+  const zBassa = curva([[-2.1, 0.38], [-1.72, 0.36], [-1.6, 0.20], [-0.9, 0.19], [0.9, 0.19], [1.7, 0.175], [2.2, 0.175]], 0.02);
+  function materiali(ctx) {
+    const V = ctx.vinc, Tbv = ctx.Tb.v;
+    const vLato = (x, y, z) => smax(smax(V(x, y, z).bg + 0.062, Tbv(x, y) + 0.018 + 0.05 * sstep(-0.3, -1.1, x) - z, 0.03), -1.18 - 0.42 * (z - 0.9) - x, 0.06);   // il montante dietro è largo: è una compatta, non una familiare
+    const vPara = (x, y, z) => smax(smax(V(x, y, z).ag + 0.060, Tbv(x, y) + 0.035 - z, 0.03), 0.30 - xs(x, y), 0.04);
+    const vLun = (x, y, z) => smax(smax(V(x, y, z).ag + 0.065, Tbv(x, y) + 0.04 - z, 0.03), xs(x, y) + 1.565, 0.03);
+    for (const [g, zona] of [[vLato, ZONA.VLATO], [vPara, ZONA.TETTO], [vLun, ZONA.TETTO]]) { ctx.taglia((x, y, z) => g(x, y, z) - 0.013, K.LUCIDO, [zona]); ctx.taglia(g, K.VETRO, [zona], K.LUCIDO); }
+    // i fari: due rettangoli smussati che girano l'angolo; i fanali: due torrette ai lati del portellone
+    ctx.taglia((x, y, z) => smax(smax(rettTondo(y, z, 0.66, 0.612 + (y - 0.66) * 0.10, 0.215, 0.052, 0.03), 0.455 + (0.66 - z) * 0.5 - y, 0.02), 1.60 - x, 0.03), K.FARO);
+    ctx.taglia((x, y, z) => smax(smax(Math.max(0.745 - z, z - 0.985), 0.625 - y, 0.03), x + 1.66, 0.03), K.STOP, [ZONA.CODA, ZONA.LATO, ZONA.SOPRA]);
+    ctx.taglia((x, y, z) => Math.max(rettTondo(y, z, 0, 0.295, 0.518, 0.078, 0.028), 1.8 - x), K.GRIGLIA, [ZONA.MUSO]);
+    ctx.taglia((x, y, z) => Math.max(rettTondo(y, z, 0, 0.605, 0.40, 0.026, 0.016), 1.8 - x), K.GRIGLIA, [ZONA.MUSO]);
+    ctx.taglia((x, y, z) => Math.max(rettTondo(y, z, 0.735, 0.30, 0.075, 0.07, 0.03), 1.6 - x), K.GRIGLIA, [ZONA.MUSO, ZONA.LATO]);
+    ctx.taglia((x, y, z) => Math.max(rettTondo(y, z, 0, 0.30, 0.175, 0.04, 0.035), x + 1.7), K.SOTTO, [ZONA.CODA]);
+    ctx.taglia((x, y, z) => Math.max(rettTondo(y, z, 0, 0.60, 0.30, 0.075, 0.025), x + 1.7), K.LUCIDO, [ZONA.CODA]);
+    // il filo nero attorno ai passaruota e la fascia bassa
+    ctx.taglia((x, y, z) => { let g = 1; for (let q = 0; q < 2; q++) g = Math.min(g, Math.hypot(x - assi[q], z - rr) - arco[q] - 0.03); return Math.max(g, 0.7 - y); }, K.NERO, [ZONA.LATO]);
+    ctx.taglia((x, y, z) => Math.max(z - (0.43 - 0.22 * sstep(0.5, 0.8, y)), x + 1.6), K.NERO, [ZONA.CODA, ZONA.LATO, ZONA.SOTTO]);
+    ctx.taglia((x, y, z) => z - zBassa(x), K.NERO);
+  }
+  const cerchio = (cx, cz, r, n) => Array.from({ length: n + 1 }, (_, i) => [cx + Math.cos(i / n * 2 * PI) * r, cz + Math.sin(i / n * 2 * PI) * r]);
+  const linee = {
+    S: [[[0.80, 0.20], [0.78, 0.55], [0.80, 0.80], [0.86, 0.89]], [[-0.40, 0.20], [-0.42, 0.60], [-0.44, 0.90]], [[-0.40, 0.20], [0.80, 0.20]],
+      [[1.70, 0.60], [1.56, 0.585]], [[-1.62, 0.55], [-1.72, 0.745]], [[-0.30, 0.82], [-0.14, 0.82]], cerchio(-1.02, 0.82, 0.065, 8)],
+    T: [[[0.92, 0.80], [1.40, 0.80], [1.78, 0.74], [1.90, 0.45], [1.945, 0.2], [1.955, 0]], [[0.92, 0.80], [0.97, 0.4], [0.985, 0]]],
+    F: []
+  };
+  function parti(ctx, scelte) {
+    const m = nuovaMaglia();
+    doppio(m, specchietto([0.72, ctx.Wg.v(0.72, 0.94) - 0.012, 0.935]));
+    doppio(m, scarico(-1.915, 0.10, 0.30, 0.046, 0.18));
+    unisci(m, lama(y => Xn(0.12) - Sf(y), 0.115, 0.045, 1.60, 0.84, K.NERO));
+    unisci(m, pinne(x => zb(x), -1.93, -1.62, [-0.34, 0.34], 0.145));
+    if (scelte.ala === 1) unisci(m, labbro(y => -1.74 + 0.10 * y * y, (x, y) => Tg(Math.max(x, -1.50 + 0.10 * y * y), y) - 0.006, 0.60, 0.30, 0.035));
+    if (scelte.ala === 2) unisci(m, alettone({ x: -1.80, z: 1.50, largo: 0.70, corda: 0.24, inc: 0.14, base: (x, y) => Tg(-1.45, y), ySost: 0.38 }));
+    return m;
+  }
+  const perK = {};
+  perK[K.FARO] = { S: tratti([[[0.47, 0.585], [0.47, 0.655], [0.84, 0.675]], [[0.50, 0.565], [0.84, 0.59]]], 28), el: [0.60, 0.618, 0.027, 3.5, 0.74, 0.628, 0.027, 3.5] };
+  perK[K.STOP] = { S: tratti([[[0.66, 0.775], [0.66, 0.955], [0.86, 0.955]], [[0.74, 0.775], [0.74, 0.90]]], 28) };
+  return { nome: 'FURETTO', sotto: 'Leggera e nervosa: gira in un fazzoletto', xF: 2.07, xR: -1.96, alt: 1.43, largMax: 0.95, assi, rr, lg: 0.235, rc: 0.2286, cerchio: 1, carr: 0.795, arco, yArco: 0.48,
+    Wb, Tb, Xf, Xr, Wg, Tg, zb, zG: 0.6, kSpalla: kS, kMuso: 0.05, kCoda: 0.04, kFondo: 0.03, kTetto: 0.05, materiali, linee, perK, parti, ali: ['NESSUNO', 'SUL TETTO', 'DA PISTA'] };
+}
+
+// ===== 50_parti.js =====
+// ---------- i pezzi che si aggiungono alla carrozzeria: specchietti, scarichi, lama, estrattore, alettoni ----------
+// Ogni funzione aggiunge il suo pezzo alla maglia m. I pezzi doppi (uno per lato) si fanno a sinistra e si specchiano con doppio().
+const doppio = (m, pezzo) => { unisci(m, pezzo); unisci(m, pezzo, M4.scala(1, -1, 1)); };
+// Specchietto: guscio tondeggiante tagliato dietro (lì sta lo specchio), su un braccetto che parte dalla porta. p: attacco sulla porta [x, y, z].
+function specchietto(p, opt = {}) {
+  const [px, py, pz] = p, cx = px - 0.035, cy = py + 0.135, cz = pz + 0.075, a = 0.075, b = 0.105, c = 0.062, xf = cx - 0.045;
+  const seg = (x, y, z, ax, ay, az, bx, by, bz, r) => { const vx = bx - ax, vy = by - ay, vz = bz - az, t = clamp(((x - ax) * vx + (y - ay) * vy + (z - az) * vz) / (vx * vx + vy * vy + vz * vz), 0, 1); return Math.hypot(x - ax - vx * t, y - ay - vy * t, (z - az - vz * t) * 1.9) - r; };
+  const guscio = (x, y, z) => (Math.pow(Math.pow(Math.abs((x - cx) / a), 2.6) + Math.pow(Math.abs((y - cy) / b), 2.6) + Math.pow(Math.abs((z - cz) / c), 2.6), 1 / 2.6) - 1) * c;
+  const f = (x, y, z) => smin(smax(guscio(x, y, z), xf - x, 0.012), seg(x, y, z, px + 0.01, py - 0.03, pz + 0.005, cx + 0.01, cy - 0.05, cz - 0.045, 0.02), 0.02);
+  let m = reteSuperficie(f, [cx - 0.11, cx + 0.12, py - 0.05, cy + 0.13, pz - 0.04, cz + 0.09], 0.0075); proietta(m, f);
+  for (let t = 0; t < m.K.length; t++) m.K[t] = opt.k === undefined ? K.VERNICE : opt.k;
+  dividi(m, (x, y, z) => Math.max(x - xf - 0.004, guscio(x, y, z) + 0.011), K.CROMO, null, f);   // lo specchio
+  return m;
+}
+// Scarico: un tubo con il bordo arrotondato, lucido fuori e nero dentro. Sta lungo x, con la bocca verso dietro. sy schiaccia (bocca ovale).
+function scarico(x, y, z, r, lun, sy = 1) {
+  const t = nuovaMaglia();
+  tornio(t, profilo([[r - 0.012, lun], [r - 0.012, 0.02], [r - 0.011, 0.004], [r - 0.007, 0], [r - 0.003, 0.003], [r, 0.012], [r, lun]], 3), 28, K.CROMO);
+  for (let q = 0; q < t.K.length; q++) { const i = t.T[q * 3], j = t.T[q * 3 + 1]; if (Math.hypot(t.P[i * 3], t.P[i * 3 + 2]) < r - 0.009 && Math.hypot(t.P[j * 3], t.P[j * 3 + 2]) < r - 0.009) t.K[q] = K.SOTTO; }
+  tornio(t, [[0.0001, lun * 0.8], [r - 0.012, lun * 0.8]], 16, K.SOTTO);
+  return unisci(nuovaMaglia(), t, M4.di(M4.tras(x, y, z), M4.scala(1, sy, 1), M4.rotZ(-PI / 2)));
+}
+// Lama davanti: una lastra piatta sotto il paraurti, che ne segue la pianta e sporge un poco. bordo(y) = dove arriva il paraurti a quell'altezza.
+function lama(bordo, z, sporge, xDietro, yMax, k = K.CARBONIO) {
+  const m = nuovaMaglia();
+  lastra(m, (u, v) => smax(smax(u - bordo(Math.abs(v)) - sporge, xDietro - u, 0.01), Math.abs(v) - yMax, 0.05), xDietro - 0.02, bordo(0) + sporge + 0.02, -yMax - 0.02, yMax + 0.02, 0.02, 0.014, (u, v, w) => [u, v, z + w], k, k);
+  return m;
+}
+// Pinne dell'estrattore: lamelle verticali sotto la coda. sotto(x) = altezza del fondo.
+function pinne(sotto, x0, x1, ys, zGiu, k = K.NERO) {
+  const m = nuovaMaglia();
+  for (const y of ys) lastra(m, (u, v) => smax(smax(v - sotto(u) - 0.012, zGiu + (u - x0) * 0.12 - v, 0.008), Math.max(x0 - u, u - x1), 0.01), x0 - 0.02, x1 + 0.02, zGiu - 0.02, sotto(x0) + 0.03, 0.012, 0.012, (u, v, w) => [u, y + 0.006 + w, v], k, k);
+  return m;
+}
+// Alettone: una pala a profilo d'ala (rovesciato, per spingere giù), due paratie ai lati e due sostegni.
+// P: { x, z (centro della pala), largo (mezza larghezza), corda, inc (inclinazione), base(x, y) altezza del baule sotto i sostegni, ySost, kPala, kParatia }
+function alettone(P) {
+  const m = nuovaMaglia(), ci = Math.cos(P.inc), si = Math.sin(P.inc), kp = P.kPala === undefined ? K.CARBONIO : P.kPala, ke = P.kParatia === undefined ? K.CARBONIO : P.kParatia;
+  const sez = c => 5 * 0.11 * (0.2969 * Math.sqrt(c) - 0.126 * c - 0.3516 * c * c + 0.2843 * c * c * c - 0.1015 * c * c * c * c);
+  const pala = (u, v) => { const y = (v * 2 - 1) * P.largo, q = Math.abs(y) / P.largo, corda = P.corda * (1 - 0.14 * q * q), sopra = u < 0.5, c = clamp(sopra ? 1 - 2 * u : 2 * u - 1, 0, 1);
+    const xl = (0.5 - c) * corda, zl = (-0.07 * 4 * c * (1 - c) + (sopra ? 1 : -1) * sez(c)) * corda;   // xl: lungo la corda (il bordo d'attacco sta davanti)
+    return [P.x + xl * ci + zl * si - 0.02 * q * q, y, P.z - xl * si + zl * ci + 0.012 * q * q]; };
+  let v0 = m.O.length, t0 = m.K.length; superficie(m, pala, 44, 26, kp, false); versoFuori(m, v0, t0);
+  for (const s of [1, -1]) {
+    // le paratie ai lati
+    lastra(m, (u, v) => rettTondo(u, v, P.x - 0.01, P.z + 0.012, P.corda * 0.62, 0.085, 0.03), P.x - P.corda, P.x + P.corda, P.z - 0.12, P.z + 0.14, 0.012, 0.008, (u, v, w) => [u, s * (P.largo + 0.012 + w), v], ke, K.NERO);
+    // i sostegni: due lame che dal baule salgono alla pala
+    const y = s * P.ySost, zb = P.base(P.x + 0.06, Math.abs(y)) - 0.02, zt = P.z - 0.012;
+    lastra(m, (u, v) => { const t = clamp((v - zb) / (zt - zb), 0, 1), xc = P.x + 0.07 - 0.07 * t, hw = 0.075 - 0.035 * t; return smax(Math.abs(u - xc) - hw, Math.max(zb - v, v - zt), 0.012); }, P.x - 0.12, P.x + 0.2, zb - 0.01, zt + 0.01, 0.011, 0.012, (u, v, w) => [u, y + 0.006 + w, v], K.NERO, K.NERO);
+  }
+  return m;
+}
+// Spoiler a labbro: una lama che sale dal baule (o dal tetto) verso il filo dietro. bordo(y) = x del filo dietro; alto(x, y) = altezza della carrozzeria.
+function labbro(bordo, alto, yMax, lungo, sale, k = K.VERNICE) {
+  const m = nuovaMaglia();
+  const f = (u, v) => { const y = (v * 2 - 1) * yMax, ay = Math.abs(y), q = ay / yMax, sopra = u < 0.5, t = sopra ? u * 2 : 2 - u * 2, L = lungo * (1 - 0.4 * q * q * q), x = bordo(ay) + L * (1 - t) - 0.012 * t, chiude = 1 - Math.pow(q, 8);
+    const su = sale * Math.pow(t, 1.6) * (1 - 0.25 * q * q) * chiude, base = alto(Math.max(x, bordo(ay) + 0.01), ay);
+    return [x, y, base + (sopra ? su + 0.004 * chiude : su * 0.72 - (0.006 + 0.012 * t) * chiude)]; };
+  const v0 = m.O.length, t0 = m.K.length; superficie(m, f, 26, 34, k, false); versoFuori(m, v0, t0);
+  return m;
+}
+
+// ===== 90_garage.js =====
+// ---------- il garage: la scena, la telecamera, le scelte ----------
+const canvas = document.getElementById('c'), $ = id => document.getElementById(id), R = creaGL(canvas);
+const MODELLI = [disegnoGT, disegnoFuretto];
+// le vernici: [nome, colore (in luce lineare), quanto è metallizzata]
+const VERNICI = [['Bianco perla', [0.80, 0.81, 0.82], 0.25], ['Argento', [0.50, 0.52, 0.55], 0.9], ['Grigio canna', [0.085, 0.092, 0.105], 0.9], ['Nero', [0.012, 0.012, 0.014], 0.5], ['Rosso', [0.52, 0.016, 0.016], 0.3],
+  ['Arancio', [0.86, 0.19, 0.01], 0.4], ['Giallo', [0.86, 0.56, 0.02], 0.3], ['Verde', [0.02, 0.20, 0.075], 0.6], ['Blu', [0.014, 0.075, 0.40], 0.7], ['Viola', [0.15, 0.03, 0.34], 0.7], ['Celeste', [0.23, 0.50, 0.72], 0.5]];
+const LS = 'drift3d_garage', stato = Object.assign({ modello: 0, colori: [4, 8], ala: [1, 1], cerchi: [0, 1] }, (() => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } })());
+stato.modello = clamp(stato.modello | 0, 0, MODELLI.length - 1);
+for (const k of ['colori', 'ala', 'cerchi']) { if (!Array.isArray(stato[k])) stato[k] = [0, 0]; for (let i = 0; i < MODELLI.length; i++) stato[k][i] = Math.max(0, stato[k][i] | 0); }
+const salva = () => { try { localStorage.setItem(LS, JSON.stringify(stato)); } catch (e) {} };
+
+const cam = { az: 0.72, el: 0.17, dist: 6.6, zoom: 1, bers: [-0.05, 0, 0.5], fov: 28, orto: 0, fissa: false };
+const corpi = [];                       // le carrozzerie già costruite (la forma si calcola una volta sola per auto)
+let auto = null, oggetti = [], pezzi = null, ruote = null, sterzo = 0.30, fermo = false, scalaDisegno = 1, tocco = 0, ultimo = 0, lento = 0, svelto = 0;
+const ombra = new Float32Array([2.3, 1.0, 0, 0]), ombreRuote = new Float32Array(16), vernice = { tipo: 0, col: [0.5, 0.5, 0.5], par: [0.5, 0.6, 1, 0], linee: true }, mats = [];
+mats[K.VERNICE] = vernice;
+
+function montaAuto() {   // la carrozzeria (da memoria, se c'è già) e poi pezzi e ruote
+  const q = stato.modello;
+  if (!corpi[q]) { const D = MODELLI[q](), t0 = performance.now(), c = carrozzeria(D, 0.02); corpi[q] = { D, c, geo: R.carica(c.m), punti: c.m.O.length, triangoli: c.m.K.length, ms: Math.round(performance.now() - t0) }; c.m = null; c.ctx.m = null; }
+  auto = corpi[q]; const D = auto.D;
+  stato.colori[q] = Math.min(stato.colori[q], VERNICI.length - 1); stato.ala[q] = Math.min(stato.ala[q], D.ali.length - 1); stato.cerchi[q] = Math.min(stato.cerchi[q], CERCHI.length - 1);
+  ombra[0] = (D.xF - D.xR) / 2; ombra[1] = D.largMax; ombra[2] = (D.xF + D.xR) / 2; cam.bers = [(D.xF + D.xR) / 2 + 0.05, 0, D.alt * 0.40];
+  D.assi.forEach((xa, i) => [1, -1].forEach((s, j) => ombreRuote.set([xa, s * D.carr, D.rr * 0.9, D.lg * 0.9], (i * 2 + j) * 4)));
+  montaPezzi(); montaRuote(); colora(); scrivi();
+}
+function montaPezzi() { if (pezzi) pezzi.libera(); pezzi = R.carica(auto.D.parti(auto.c.ctx, { ala: stato.ala[stato.modello] })); componi(); }
+function montaRuote() {
+  if (ruote) { ruote.gira.libera(); ruote.ferma.libera(); }
+  const D = auto.D, ru = ruota(D.rr, D.lg, D.rc, stato.cerchi[stato.modello]);
+  ruote = { gira: R.carica(ru.gira), ferma: R.carica(ru.ferma), extra: { perK: { [K.GOMMA]: { el: [ru.R, ru.w / 2 - 0.03, 0, 0] }, [K.DISCO]: { el: [ru.rd[0] + 0.012, ru.rd[1] - 0.004, 0, 0] } } } };
+  componi();
+}
+function componi() {   // l'elenco delle cose da disegnare
+  if (!auto || !pezzi || !ruote) return; const D = auto.D;
+  oggetti = [{ geo: auto.geo, M: M4.id(), extra: { linee: D._linee || (D._linee = { S: tratti(D.linee.S, 28), T: tratti(D.linee.T, 16), F: tratti(D.linee.F, 12) }), perK: D.perK } }, { geo: pezzi, M: M4.id() }];
+  D.assi.forEach((xa, i) => [1, -1].forEach(lato => {   // le ruote: una maglia sola, disegnata quattro volte (a destra girata di mezzo giro)
+    const Mr = M4.di(M4.tras(xa, lato * D.carr, D.rr), M4.rotZ((i ? sterzo : 0) + (lato < 0 ? PI : 0)), M4.rotX(-0.035));
+    oggetti.push({ geo: ruote.gira, M: M4.mul(Mr, M4.rotY(i * 1.3 + lato)), extra: ruote.extra }, { geo: ruote.ferma, M: M4.mul(Mr, M4.rotY(lato < 0 ? (i ? 0.25 : PI - 0.25) : (i ? PI - 0.25 : 0.25))) });
+  }));
+}
+function colora() { const v = VERNICI[stato.colori[stato.modello]]; vernice.col = v[1]; vernice.par[1] = v[2]; }
+
+// ---- quello che si legge e si tocca ----
+const sRGB = c => 'rgb(' + c.map(v => Math.round(255 * Math.pow(clamp(v * 1.25, 0, 1), 1 / 2.2))).join(',') + ')';
+const minuscolo = s => s.charAt(0) + s.slice(1).toLowerCase();
+function scrivi() {
+  const q = stato.modello, D = auto.D;
+  $('conta').textContent = (q + 1) + ' / ' + MODELLI.length; $('nome').textContent = D.nome; $('sotto').textContent = D.sotto;
+  $('bAla').lastElementChild.textContent = minuscolo(D.ali[stato.ala[q]]); $('bCerchi').lastElementChild.textContent = minuscolo(CERCHI[stato.cerchi[q]].nome);
+  [...$('colori').children].forEach((b, i) => b.classList.toggle('sel', i === stato.colori[q]));
+}
+function conAttesa(f) { $('attesa').classList.remove('via'); setTimeout(() => { try { f(); } finally { $('attesa').classList.add('via'); __D.pronto = true; } }, 40); }
+function cambiaModello(d) { stato.modello = (stato.modello + d + MODELLI.length) % MODELLI.length; salva(); __D.pronto = false; if (corpi[stato.modello]) { montaAuto(); __D.pronto = true; } else conAttesa(montaAuto); }
+function interfaccia() {
+  VERNICI.forEach((v, i) => { const b = document.createElement('button'); b.style.background = sRGB(v[1]); b.title = v[0]; b.setAttribute('aria-label', v[0]); b.onclick = () => { stato.colori[stato.modello] = i; colora(); scrivi(); salva(); }; $('colori').appendChild(b); });
+  $('prima').onclick = () => cambiaModello(-1); $('dopo').onclick = () => cambiaModello(1);
+  $('bAla').onclick = () => { const q = stato.modello; stato.ala[q] = (stato.ala[q] + 1) % auto.D.ali.length; montaPezzi(); scrivi(); salva(); };
+  $('bCerchi').onclick = () => { const q = stato.modello; stato.cerchi[q] = (stato.cerchi[q] + 1) % CERCHI.length; montaRuote(); scrivi(); salva(); };
+  // il dito: uno gira attorno all'auto, due avvicinano e allontanano
+  const dita = new Map(); let pizzico = 0;
+  const giu = e => { dita.set(e.pointerId, [e.clientX, e.clientY]); try { canvas.setPointerCapture(e.pointerId); } catch (x) {} tocco = performance.now(); $('aiuto').style.opacity = 0; if (dita.size === 2) { const [a, b] = [...dita.values()]; pizzico = Math.hypot(a[0] - b[0], a[1] - b[1]); } };
+  const muovi = e => { const p = dita.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; tocco = performance.now();
+    if (dita.size === 1) { cam.az -= dx * 0.0075; cam.el = clamp(cam.el + dy * 0.005, 0.03, 1.25); }
+    else if (dita.size === 2) { const [a, b] = [...dita.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pizzico > 0 && d > 0) cam.zoom = clamp(cam.zoom * pizzico / d, 0.62, 1.9); pizzico = d; } };
+  const su = e => { dita.delete(e.pointerId); pizzico = 0; };
+  canvas.addEventListener('pointerdown', giu); canvas.addEventListener('pointermove', muovi); canvas.addEventListener('pointerup', su); canvas.addEventListener('pointercancel', su);
+  canvas.addEventListener('wheel', e => { cam.zoom = clamp(cam.zoom * Math.exp(e.deltaY * 0.001), 0.62, 1.9); tocco = performance.now(); e.preventDefault(); }, { passive: false });
+  addEventListener('keydown', e => { if (e.key === 'ArrowLeft') cambiaModello(-1); else if (e.key === 'ArrowRight') cambiaModello(1); });
+}
+
+function misure() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 3) * scalaDisegno, w = Math.max(2, Math.round(canvas.clientWidth * dpr)), h = Math.max(2, Math.round(canvas.clientHeight * dpr));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+}
+function fotogramma(ms) {
+  misure();
+  const w = canvas.width, h = canvas.height, asp = w / h, dt = Math.min(0.1, (ms - ultimo) / 1000 || 0); ultimo = ms;
+  if (!fermo) {
+    if (performance.now() - tocco > 2500) cam.az += dt * 0.13;                       // lasciata stare, l'auto gira piano da sola
+    // se il telefono fatica, si disegna a meno punti; se va liscio, si torna su
+    if (dt > 0.030) { if (++lento > 20 && scalaDisegno > 0.55) { scalaDisegno *= 0.85; lento = 0; } svelto = 0; } else if (dt < 0.019) { lento = 0; if (++svelto > 240 && scalaDisegno < 1) { scalaDisegno = Math.min(1, scalaDisegno * 1.1); svelto = 0; } }
+  }
+  // la telecamera: in orizzontale l'auto riempie la larghezza; in verticale l'obiettivo si allarga per farcela stare
+  let fov = cam.fov * PI / 180, dist = cam.dist;
+  if (!cam.orto && !cam.fissa && auto) { const vuole = 0.47; if (Math.atan(Math.tan(fov / 2) * asp) < vuole) fov = Math.min(1.25, 2 * Math.atan(Math.tan(vuole) / asp));
+    const L = (auto.D.xF - auto.D.xR) / 2 + 0.7; dist = Math.max(L / Math.tan(Math.atan(Math.tan(fov / 2) * asp)), 1.95 / Math.tan(fov / 2)) * cam.zoom; }
+  const ce = Math.cos(cam.el), occhio = [cam.bers[0] + dist * ce * Math.cos(cam.az), cam.bers[1] + dist * ce * Math.sin(cam.az), cam.bers[2] + dist * Math.sin(cam.el)];
+  const V = M4.guarda(occhio, cam.bers, [0, 0, 1]), Pm = cam.orto ? M4.orto(cam.orto * asp, cam.orto, 0.1, 80) : M4.prosp(fov, asp, 0.3, 80); if (!cam.orto && !cam.fissa) Pm[9] = asp > 1 ? -0.16 : 0.04;   // l'auto un po' più su (o più giù, in verticale) del centro: sotto ci sono le scritte
+  const VP = M4.mul(Pm, V);
+  R.inizio(w, h, VP, cam.orto ? null : M4.inv(VP), occhio);
+  if (!cam.orto) { for (const o of oggetti) R.disegna(o.geo, o.M, mats, o.extra, true); R.pavimento(ombra, ombreRuote, 0); }
+  for (const o of oggetti) R.disegna(o.geo, o.M, mats, o.extra, false);
+  if (!fermo) requestAnimationFrame(fotogramma);
+}
+const __D = window.__D = { cam, R, K, MATERIALI, VERNICI, CERCHI, stato, pronto: false, get auto() { return auto; }, get oggetti() { return oggetti; }, get scala() { return scalaDisegno; },
+  ridisegna: () => fotogramma(performance.now()), set fermo(v) { const era = fermo; fermo = v; if (era && !v) requestAnimationFrame(fotogramma); }, set sterzo(v) { sterzo = v; componi(); },
+  modello(q) { stato.modello = q; montaAuto(); return { punti: auto.punti, triangoli: auto.triangoli, ms: auto.ms }; }, colore(i) { stato.colori[stato.modello] = i; colora(); scrivi(); },
+  ala(i) { stato.ala[stato.modello] = i; montaPezzi(); scrivi(); }, cerchi(i) { stato.cerchi[stato.modello] = i; montaRuote(); scrivi(); } };
+if (!R) { $('attesa').innerHTML = '<div style="padding:2em;text-align:center;line-height:1.5">Questo telefono (o questo browser) non sa disegnare in 3D:<br>manca WebGL 2.</div>'; __D.pronto = true; }
+else {
+  canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', () => location.reload());   // se il telefono si riprende la scheda grafica, si riparte puliti
+  interfaccia(); conAttesa(() => { montaAuto(); requestAnimationFrame(fotogramma); });
+}
+
+})();
+</script>
+</body>
+</html>
