@@ -1,9 +1,6 @@
 // ---------- il garage: la scena, la telecamera, le scelte ----------
 const canvas = document.getElementById('c'), $ = id => document.getElementById(id), R = creaGL(canvas);
 const MODELLI = [disegnoGT, disegnoFuretto];
-// le vernici: [nome, colore (in luce lineare), quanto è metallizzata]
-const VERNICI = [['Bianco perla', [0.80, 0.81, 0.82], 0.25], ['Argento', [0.50, 0.52, 0.55], 0.9], ['Grigio canna', [0.085, 0.092, 0.105], 0.9], ['Nero', [0.012, 0.012, 0.014], 0.5], ['Rosso', [0.52, 0.016, 0.016], 0.3],
-  ['Arancio', [0.86, 0.19, 0.01], 0.4], ['Giallo', [0.86, 0.56, 0.02], 0.3], ['Verde', [0.02, 0.20, 0.075], 0.6], ['Blu', [0.014, 0.075, 0.40], 0.7], ['Viola', [0.15, 0.03, 0.34], 0.7], ['Celeste', [0.23, 0.50, 0.72], 0.5]];
 const LS = 'drift3d_garage', stato = Object.assign({ modello: 0, colori: [4, 8], ala: [1, 1], cerchi: [0, 1] }, (() => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } })());
 stato.modello = clamp(stato.modello | 0, 0, MODELLI.length - 1);
 for (const k of ['colori', 'ala', 'cerchi']) { if (!Array.isArray(stato[k])) stato[k] = [0, 0]; for (let i = 0; i < MODELLI.length; i++) stato[k][i] = Math.max(0, stato[k][i] | 0); }

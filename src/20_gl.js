@@ -31,7 +31,15 @@ const FS_COMUNE = `
 float pan(vec2 p, vec2 c, vec2 h, float e) { vec2 q = abs(p - c) - h; return (1.0 - smoothstep(-e, e, q.x)) * (1.0 - smoothstep(-e, e, q.y)); }
 // Lo studio in cui sta l'auto, visto in una direzione d: soffitto scuro con grandi luci a pannello, una fascia chiara alle pareti, pavimento scuro.
 // r (ruvidezza) sfuma i bordi delle luci: 0 = specchio.
+uniform vec4 uSole;   // all'aperto (w = 1): la direzione del sole; nello studio w = 0
+vec3 cielo(vec3 d, float r) {   // il cielo di giorno: chiaro all'orizzonte, blu in alto, il sole e il suo alone; sotto, il chiarore del terreno
+  vec3 c = mix(vec3(0.66, 0.77, 0.92), vec3(0.17, 0.35, 0.74), pow(clamp(d.z, 0.0, 1.0), 0.55)) * 1.45;
+  float s = max(dot(d, uSole.xyz), 0.0);
+  c += vec3(1.0, 0.95, 0.86) * (pow(s, 700.0 / (1.0 + r * 160.0)) * 9.0 / (1.0 + r * 26.0) + pow(s, 9.0) * 0.45);
+  return mix(vec3(0.21, 0.20, 0.18), c, smoothstep(-0.04 - r * 0.5, 0.04 + r * 0.5, d.z));
+}
 vec3 amb(vec3 d, float r) {
+  if (uSole.w > 0.5) return cielo(d, r);
   float e = 0.10 + r * 3.0;
   vec3 c = mix(vec3(0.045, 0.05, 0.06), vec3(0.10, 0.11, 0.13), smoothstep(-0.2, 1.0, d.z));
   vec2 p = d.xy / max(d.z, 0.05) * 3.0; float su = smoothstep(0.0, 0.08, d.z);
@@ -43,7 +51,9 @@ vec3 amb(vec3 d, float r) {
   vec3 pav = vec3(0.030, 0.032, 0.037) + vec3(0.05, 0.052, 0.058) * exp(-1.6 * length(d.xy) / max(-d.z, 0.03));
   return mix(pav, c, smoothstep(-0.02 - r * 0.5, 0.02 + r * 0.5, d.z));
 }
-vec3 diff(vec3 n) { float u = n.z * 0.5 + 0.5; return mix(vec3(0.04, 0.042, 0.05), vec3(0.40, 0.42, 0.46), u * u) + vec3(1.0, 0.97, 0.93) * 0.42 * pow(max(n.z, 0.0), 1.6); }
+vec3 diff(vec3 n) { float u = n.z * 0.5 + 0.5;
+  if (uSole.w > 0.5) return mix(vec3(0.10, 0.10, 0.09), vec3(0.30, 0.36, 0.46), u) + vec3(1.0, 0.96, 0.88) * 0.85 * max(dot(n, uSole.xyz), 0.0);
+  return mix(vec3(0.04, 0.042, 0.05), vec3(0.40, 0.42, 0.46), u * u) + vec3(1.0, 0.97, 0.93) * 0.42 * pow(max(n.z, 0.0), 1.6); }
 vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 float dseg(vec2 p, vec4 s) { vec2 pa = p - s.xy, ba = s.zw - s.xy; float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-9), 0.0, 1.0); return length(pa - ba * h); }
 `;
@@ -139,8 +149,8 @@ in vec3 vD; out vec4 oC;
 void main() { vec3 d = normalize(vD); float t = max(d.z, 0.0); vec3 c = mix(vec3(0.036, 0.038, 0.045), vec3(0.062, 0.066, 0.078), smoothstep(0.0, 0.55, t)) * (1.0 - 0.3 * smoothstep(0.5, 1.0, t));
   oC = vec4(c, 1.0); }`;
 
-function creaGL(canvas) {
-  const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' }); if (!gl) return null;
+function creaGL(canvas, opz = {}) {   // opz.alpha: la tela resta trasparente dove non si disegna (serve per posare l'auto sopra un altro disegno)
+  const gl = canvas.getContext('webgl2', { antialias: true, alpha: !!opz.alpha, powerPreference: 'high-performance' }); if (!gl) return null;
   const sh = (tipo, src) => { const s = gl.createShader(tipo); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('shader: ' + gl.getShaderInfoLog(s)); return s; };
   const prog = (vs, fs) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('programma: ' + gl.getProgramInfoLog(p));
     const U = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const inf = gl.getActiveUniform(p, i), nome = inf.name.replace('[0]', ''); U[nome] = gl.getUniformLocation(p, inf.name); } return { p, U }; };
@@ -159,9 +169,9 @@ function creaGL(canvas) {
   const quad = carica({ P: [-1, -1, 0, 3, -1, 0, -1, 3, 0], N: [0, 0, 1, 0, 0, 1, 0, 0, 1], O: [1, 1, 1], G: [0, 0, 0], T: [0, 1, 2], K: [0] });
   const pav = (() => { const m = nuovaMaglia(), R = 16, n = 48; vtx(m, 0, 0, 0, 0, 0, 1); for (let i = 0; i <= n; i++) vtx(m, Math.cos(i / n * 2 * PI) * R, Math.sin(i / n * 2 * PI) * R, 0, 0, 0, 1); for (let i = 1; i <= n; i++) tri(m, 0, i, i + 1, 0); return carica(m); })();
   const zero4 = new Float32Array(4), buf = n => new Float32Array(n * 4);
-  const S = { gl, carica, vp: null, cam: [0, 0, 0], esp: 1.0,
-    inizio(w, h, VP, inv, cam) {
-      gl.viewport(0, 0, w, h); gl.disable(gl.BLEND); gl.depthMask(true); gl.clearColor(0.036, 0.038, 0.045, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const S = { gl, carica, vp: null, cam: [0, 0, 0], esp: 1.0, sole: [0, 0, 1, 0],
+    inizio(w, h, VP, inv, cam, trasparente) {
+      gl.viewport(0, 0, w, h); gl.disable(gl.BLEND); gl.depthMask(true); if (trasparente) gl.clearColor(0, 0, 0, 0); else gl.clearColor(0.036, 0.038, 0.045, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       S.vp = VP; S.cam = cam;
       if (inv) { gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.useProgram(pSf.p); gl.uniformMatrix4fv(pSf.U.uInv, false, inv); gl.bindVertexArray(quad.vao); gl.drawElements(gl.TRIANGLES, 3, gl.UNSIGNED_INT, 0); }
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
@@ -169,7 +179,7 @@ function creaGL(canvas) {
     // geo: maglia caricata; M: dove sta; mats: materiali (per indice K); extra: { linee: {S, T, F}, perK: { [k]: { S: [...], el: [...] } } }; rifl: è il riflesso sul pavimento
     disegna(geo, M, mats, extra, rifl) {
       const U = pAuto.U; gl.useProgram(pAuto.p); gl.uniformMatrix4fv(U.uVP, false, S.vp); gl.uniformMatrix4fv(U.uM, false, M);
-      gl.uniform3f(U.uCam, S.cam[0], S.cam[1], rifl ? -S.cam[2] : S.cam[2]); gl.uniform1f(U.uRifl, rifl ? 1 : 0); gl.uniform1f(U.uEsp, S.esp);
+      gl.uniform3f(U.uCam, S.cam[0], S.cam[1], rifl ? -S.cam[2] : S.cam[2]); gl.uniform1f(U.uRifl, rifl ? 1 : 0); gl.uniform1f(U.uEsp, S.esp); gl.uniform4fv(U.uSole, S.sole);
       const det = M[0] * (M[5] * M[10] - M[6] * M[9]) - M[4] * (M[1] * M[10] - M[2] * M[9]) + M[8] * (M[1] * M[6] - M[2] * M[5]);
       gl.frontFace((det < 0) !== !!rifl ? gl.CW : gl.CCW); gl.bindVertexArray(geo.vao);
       for (const g of geo.gruppi) {

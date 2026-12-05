@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b1f24">
+<title>Drift · l'Isola del Traverso</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1f24; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+  canvas#cv, canvas#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; }
+  canvas#gl { z-index: 0; } canvas#cv { z-index: 1; }
+  :root { --f: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  .bt { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); z-index: 5; font: 700 12px/1 var(--f); letter-spacing: 0.08em; color: #fff;
+    background: rgba(12,14,20,0.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.4); padding: 10px 14px; border-radius: 999px; }
+  .bt:active { background: rgba(255,210,63,0.5); }
+  #bmenu { right: calc(env(safe-area-inset-right, 0px) + 10px); }
+  #bcarta { right: calc(env(safe-area-inset-right, 0px) + 84px); }
+  .velo { position: fixed; inset: 0; z-index: 10; background: rgba(10,12,18,0.82); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: env(safe-area-inset-top, 0px) max(12px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(12px, env(safe-area-inset-left, 0px)); box-sizing: border-box; font-family: var(--f); }
+  .velo[hidden] { display: none; }
+  #voci { display: grid; grid-template-columns: 1fr; gap: 8px; width: min(340px, 88vw); max-height: 80vh; overflow-y: auto; touch-action: pan-y; padding: 4px; }
+  #voci button, #chiudiCarta { font: 700 14px/1.2 var(--f); letter-spacing: 0.04em; color: #fff; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.22); padding: 12px 14px; border-radius: 12px; text-align: left; }
+  #voci button:active, #chiudiCarta:active { background: rgba(255,210,63,0.35); }
+  #voci button:first-child { background: #ffd23f; border-color: #ffd23f; color: #14161c; }
+  #voci .sotto { color: #aab4c8; font: 700 11px var(--f); letter-spacing: 0.12em; margin: 10px 0 0 4px; grid-column: 1 / -1; }
+  #titolo, #titoloCarta { color: #fff; font: 800 20px var(--f); letter-spacing: 0.12em; margin-bottom: 12px; }
+  #kcarta { border: 1px solid rgba(255,255,255,0.5); border-radius: 10px; image-rendering: auto; touch-action: none; }
+  #chiudiCarta { margin-top: 10px; text-align: center; }
+  #avvio { color: #d8dce6; font: 600 14px var(--f); letter-spacing: 0.06em; text-align: center; line-height: 1.9; }
+  #avvio b { color: #fff; font-weight: 800; font-size: 22px; letter-spacing: 0.14em; }
+  @media (orientation: landscape) { #voci { grid-template-columns: 1fr 1fr; width: min(620px, 92vw); } #voci button:first-child { grid-column: 1 / -1; text-align: center; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  #notch { position: fixed; top: 0; left: 0; padding-top: env(safe-area-inset-top, 0px); visibility: hidden; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="cv"></canvas>
+<div id="notch"></div>
+<button class="bt" id="bcarta">CARTA</button>
+<button class="bt" id="bmenu">MENU</button>
+<div class="velo" id="avvio"><div><b>L'ISOLA DEL TRAVERSO</b><br>costruisco l'isola…</div></div>
+<div class="velo" id="menu" hidden><div id="titolo">PAUSA</div><div id="voci"></div></div>
+<div class="velo" id="carta" hidden><div id="titoloCarta">TOCCA UN PUNTO PER ANDARCI</div><canvas id="kcarta"></canvas><button id="chiudiCarta">TORNA ALLA GUIDA</button></div>
+<script>/*@mappa.js@*/</script>
+<script>/*@isola.js@*/</script>
+<script>/*@demo_auto.js@*/</script>
+<script>/*@colla.js@*/</script>
+<script>
+const AUTO3D = (() => {
+'use strict';
+/*@auto:00_base.js,10_maglia.js,20_gl.js,30_carrozzeria.js,35_ruote.js,40_gt.js,41_furetto.js,45_vernici.js,50_parti.js@*/
+/*@mondo3d.js@*/
+return { mondo: creaMondo, VERNICI };
+})();
+</script>
+<script>/*@demo.js@*/</script>
+</body>
+</html>
