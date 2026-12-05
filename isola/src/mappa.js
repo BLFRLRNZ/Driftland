@@ -284,6 +284,13 @@ function modelli() {   // tutti i modelli delle cose della mappa, fatti una volt
   MOD.bancale = pila(12, 10, 2, M => { M.box(0, 11, 0, 9, 0, 1, 1); for (const y of [2, 5, 8]) M.box(0, 11, y, y, 1, 1, 2); }, pal('#a8825a', '#c8a274'));
   MOD.transenna = pila(20, 4, 9, M => { for (let x = 0; x < 20; x++) { M.set(x, 1, 7, x % 6 < 3 ? 1 : 2); M.set(x, 1, 8, x % 6 < 3 ? 1 : 2); M.set(x, 1, 4, x % 6 < 3 ? 1 : 2); } for (const x of [1, 18]) { for (let z = 0; z < 9; z++) M.set(x, 1, z, 3); M.box(x - 1, x + 1, 0, 3, 0, 0, 3); } }, pal('#e8e4da', '#d63a32', '#55585e'));
   MOD.newjersey = pila(20, 6, 8, M => { for (let z = 0; z < 8; z++) { const w = z < 2 ? 3 : z < 4 ? 2 : 1; for (let x = 0; x < 20; x++) for (let y = 3 - w; y <= 2 + w; y++) M.set(x, y, z, x % 10 < 5 ? 1 : 2); } }, pal('#e8e6e0', '#d6463c'));
+  // cose da città: i tavolini e le sedie dei bar, le biciclette, la cassetta della posta, le fioriere e i vasi
+  MOD.tavolino = pila(9, 9, 8, M => { M.disco(0, 2.2, 1, 4, 4); for (let z = 1; z < 7; z++) M.disco(z, 0.7, 1, 4, 4); M.disco(7, 4.3, 2, 4, 4); }, pal('#3b3e44', '#ece8de'));
+  MOD.sedia = pila(5, 5, 9, M => { M.box(0, 4, 0, 4, 4, 4, 1); for (const [x, y] of [[0, 0], [4, 0], [0, 4], [4, 4]]) M.box(x, x, y, y, 0, 3, 2); M.box(0, 0, 0, 4, 5, 8, 1); }, pal('#c9503a', '#3b3e44'));
+  MOD.bici = pila(17, 3, 10, M => { for (const cx of [3.5, 13.5]) for (let a = 0; a < 40; a++) M.set(cx + Math.cos(a * 0.157) * 3.2, 1, 3.5 + Math.sin(a * 0.157) * 3.2, 2); for (let t = 0; t <= 10; t++) { M.set(3.5 + t * 0.5, 1, 3.5 + t * 0.35, 1); M.set(8.5 + t * 0.5, 1, 7 - t * 0.35, 1); M.set(6 + t * 0.55, 1, 7, 1); } M.box(5, 7, 0, 2, 8, 8, 3); M.box(11, 12, 0, 2, 9, 9, 3); }, pal('#2f7fd0', '#25272c', '#1b1c1f'));
+  MOD.posta = pila(5, 5, 12, M => { for (let z = 0; z < 11; z++) M.disco(z, z === 0 ? 2.3 : 1.8, z === 8 ? 2 : 1, 2, 2); M.disco(11, 2.3, 1, 2, 2); }, pal('#c8362e', '#2a2c30'));
+  MOD.fioriera = pila(15, 6, 6, M => { const r = rng(44); M.box(0, 14, 0, 5, 0, 3, 1); for (let y = 0; y < 6; y++) for (let x = 0; x < 15; x++) { M.set(x, y, 4, 2); if (r() < 0.55) M.set(x, y, 5, r() < 0.4 ? 3 : r() < 0.7 ? 4 : 2); } }, pal('#b9b2a4', '#4f9a3f', '#e8483c', '#f4d84a'));
+  MOD.vaso = pila(8, 8, 10, M => { for (let z = 0; z < 4; z++) M.disco(z, 2.2 + z * 0.3, 1, 3.5, 3.5); for (let z = 4; z < 10; z++) M.disco(z, [3.4, 3.9, 3.9, 3.5, 2.8, 1.8][z - 4], 2, 3.5, 3.5); }, pal('#b5653e', '#3f8a3a'));
   MOD.dissuasore = pila(4, 4, 9, M => { for (let z = 0; z < 9; z++) M.disco(z, 1.6, z === 7 ? 2 : 1, 1.5, 1.5); }, pal('#3d4048', '#e8c33a'));
   MOD.ombrellone = [['#e8483c', '#f4f0e6'], ['#2f7fd8', '#f4f0e6'], ['#f2c230', '#f4f0e6'], ['#3fae5a', '#f4f0e6'], ['#f07a28', '#2f7fd8']].map(([a, b]) => pila(25, 25, 22, M => {
     for (let z = 0; z < 18; z++) M.set(12, 12, z, 3);
@@ -347,6 +354,8 @@ const COSE = {
   cassaFrutta: { r: 0.3, come: 'vola', m: 3 }, boa: { r: 0.3, come: 'nessuno' }, balla: { r: 0.62, come: 'spinge', m: 250 }, auto: { r: 0.95, come: 'spinge', m: 1100, lungo: 1.35 },
   albero: { r: 0.45, come: 'fisso', alto: true }, pino: { r: 0.4, come: 'fisso', alto: true }, palma: { r: 0.3, come: 'fisso', alto: true },
   cesp: { r: 0, come: 'nessuno' }, fiori: { r: 0, come: 'nessuno' },
+  tavolino: { r: 0.42, come: 'vola', m: 9 }, sedia: { r: 0.26, come: 'vola', m: 4 }, bici: { r: 0.5, come: 'vola', m: 12 }, posta: { r: 0.22, come: 'abbatti', m: 50 }, fioriera: { r: 0.6, come: 'spinge', m: 160 }, vaso: { r: 0.36, come: 'vola', m: 14 },
+  stop: { r: 0.1, come: 'abbatti', m: 20, alto: true, palo: true },
   lampione: { r: 0.14, come: 'abbatti', m: 120, alto: true, palo: true }, semaforo: { r: 0.14, come: 'abbatti', m: 120, alto: true, palo: true },
   cartello: { r: 0.1, come: 'abbatti', m: 20, alto: true, palo: true }, bandiera: { r: 0.12, come: 'fisso', alto: true, palo: true }, manica: { r: 0.12, come: 'fisso', alto: true, palo: true }
 };

@@ -722,7 +722,7 @@ function creaIsola() {
       }
       // nei cortili rimasti liberi: ulivi e alberelli, e qualche oggetto
       for (let i = 0; i < 160; i++) { const x = tra(r, 1380, 1625), y = tra(r, 1445, 1755); if (dentro(x, y, area) && B.libero([x, y, 3], 1 | 2 | 8 | 16)) B.cosa('albero', x, y, { k: r() < 0.6 ? 4 : 2, s: tra(r, 0.8, 1.05), raggio: 1.6 }); }
-      for (let i = 0; i < 70; i++) { const x = tra(r, 1380, 1625), y = tra(r, 1445, 1755); if (dentro(x, y, area) && B.libero([x, y, 2], 1 | 2 | 8)) B.cosa(pick(r, ['cassaFrutta', 'panchina', 'fiori', 'cestino', 'fiori']), x, y, { a: r() * 3 }); }
+      for (let i = 0; i < 70; i++) { const x = tra(r, 1380, 1625), y = tra(r, 1445, 1755); if (dentro(x, y, area) && B.libero([x, y, 2], 1 | 2 | 8)) B.cosa(pick(r, ['cassaFrutta', 'panchina', 'fiori', 'cestino', 'vaso', 'vaso', 'bici', 'tavolino', 'sedia']), x, y, { a: r() * 3 }); }
     }
     // il monte: pini sparsi sui fianchi e massi
     {
@@ -793,6 +793,25 @@ function creaIsola() {
           }
         }
       }
+      // altre cose da marciapiede: biciclette, cassette della posta, vasi e fioriere; e sui marciapiedi larghi i tavolini dei bar
+      for (const Rs of M.strade) { if (!Rs.marc || Rs.marc < 2.2 || Rs.fondo === 'pave') continue;
+        for (const [a, b] of B.liberi(Rs)) { if (b - a < 14) continue;
+          for (const lato of [-1, 1]) {
+            for (let s = a + 7 + r() * 6; s < b - 7; s += 11 + r() * 8) { const k = r(); if (k > 0.5) continue;
+              const q = puntoA(Rs.Ln, s), d = lato * (Rs.hw + Rs.marc - 0.55), x = q.x - Math.sin(q.h) * d, y = q.y + Math.cos(q.h) * d; if (!B.libero([x, y, 0.9], 2 | 8)) continue;
+              B.cosa(k < 0.14 ? 'bici' : k < 0.22 ? 'posta' : k < 0.36 ? 'vaso' : 'fioriera', x, y, { a: q.h + (k < 0.14 ? 0.25 : 0) }); }
+            if (Rs.marc >= 3) for (let s = a + 12 + r() * 20; s < b - 12; s += 38 + r() * 30) { if (r() > 0.45) continue;   // un bar: tre tavolini in fila, con le sedie
+              for (let t = 0; t < 3; t++) { const q = puntoA(Rs.Ln, s + t * 2.3), d = lato * (Rs.hw + Rs.marc - 1.25), x = q.x - Math.sin(q.h) * d, y = q.y + Math.cos(q.h) * d; if (!B.libero([x, y, 0.7], 2 | 8)) continue;
+                B.cosa('tavolino', x, y, { a: q.h }); for (const sg of [-1, 1]) B.cosa('sedia', x + Math.cos(q.h) * 0.8 * sg, y + Math.sin(q.h) * 0.8 * sg, { a: q.h + (sg > 0 ? PI : 0) }); } }
+          } } }
+      // le auto in sosta lungo i marciapiedi delle strade larghe (nel verso di marcia)
+      for (const Rs of M.strade) { if (!Rs.marc || Rs.hw < 5.4 || Rs.fondo === 'pave') continue;
+        for (const [a, b] of B.liberi(Rs)) { if (b - a < 40) continue;
+          for (const lato of [-1, 1]) for (let s = a + 14 + r() * 6; s < b - 14; s += 5.6) { if (r() > 0.3) { if (r() < 0.3) s += 12; continue; }
+            const q = puntoA(Rs.Ln, s), d = lato * (Rs.hw - 1.05), x = q.x - Math.sin(q.h) * d, y = q.y + Math.cos(q.h) * d; if (!B.libero([x, y, 1.2], 2 | 8)) continue;
+            B.cosa('auto', x, y, { a: q.h + (lato < 0 ? PI : 0) + (r() - 0.5) * 0.06, k: Math.floor(r() * 48) }); } } }
+      // i cartelli di stop agli incroci senza semaforo
+      for (const X of M.incroci) { if ((X.urb && X.r >= 6) || (X.a.tipo === 'vicolo' && X.b.tipo === 'vicolo')) continue; for (const k of [0, 2]) { const ang = PI / 4 + k * PI / 2, x = X.x + Math.cos(ang) * (X.r + 1.4), y = X.y + Math.sin(ang) * (X.r + 1.4); if (B.occ(x, y) & 2) continue; B.cosa('stop', x, y, { a: ang + PI }); } }
       for (const X of M.incroci) { if (!X.urb || X.r < 6) continue; for (let k = 0; k < 4; k++) { const ang = PI / 4 + k * PI / 2, x = X.x + Math.cos(ang) * (X.r + 1.2), y = X.y + Math.sin(ang) * (X.r + 1.2); if (B.occ(x, y) & 2) continue; B.cosa('semaforo', x, y, { a: ang + PI }); } }
     });
 

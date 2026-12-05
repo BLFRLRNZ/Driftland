@@ -12,20 +12,25 @@ layout(location=0) in vec2 aP; uniform mat4 uVP; uniform vec4 uQ, uUV; out vec2 
 void main() { vec2 m = uQ.xy + aP * uQ.z; vW = vec3(m.x, -m.y, uQ.w); vUV = uUV.xy + aP * uUV.zw; gl_Position = uVP * vec4(vW, 1.0); }`;
 const FS_T = `#version 300 es
 precision highp float;
-in vec2 vUV; in vec3 vW; uniform sampler2D uT; uniform vec3 uCam; uniform vec4 uNeb; out vec4 oC;
+in vec2 vUV; in vec3 vW; uniform sampler2D uT, uNub; uniform vec3 uCam, uNubi; uniform vec4 uNeb; out vec4 oC;
 ${NEBBIA}
-void main() { oC = vec4(mix(texture(uT, vUV).rgb, uNeb.rgb, nebbia(length(uCam - vW))), 1.0); }`;
+void main() { float om = 1.0 - uNubi.z * smoothstep(0.5, 0.72, texture(uNub, vW.xy / 430.0 + uNubi.xy).r);   // l'ombra delle nuvole che passano
+  oC = vec4(mix(texture(uT, vUV).rgb * om, uNeb.rgb, nebbia(length(uCam - vW))), 1.0); }`;
 const VS_M = `#version 300 es
 layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aC;
 uniform mat4 uVP, uM; out vec3 vP, vN; out vec4 vC;
 void main() { vec4 w = uM * vec4(aP, 1.0); vP = w.xyz; vN = mat3(uM) * aN.xyz; vC = aC; gl_Position = uVP * w; }`;
 const FS_M = `#version 300 es
 precision highp float;
-in vec3 vP, vN; in vec4 vC; uniform vec3 uCam, uSoleD; uniform vec4 uNeb; out vec4 oC;
+in vec3 vP, vN; in vec4 vC; uniform vec3 uCam, uSoleD, uNubi; uniform vec4 uNeb, uAuto; uniform sampler2D uNub; out vec4 oC;
 ${NEBBIA}
 void main() {
+  vec3 da = uAuto.xyz - uCam; float La = length(da); da /= La; float ta = dot(vP - uCam, da);
+  if (ta < La - 2.6) { float ra = length(vP - uCam - da * ta) / (uAuto.w * ta / La);   // dentro il cono che va dalla telecamera all'auto: via (col bordo a puntini, che sfuma)
+    if (ra < 1.0 && (ra < 0.86 || mod(gl_FragCoord.x + gl_FragCoord.y, 2.0) < 1.0)) discard; }
   vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
-  vec3 col = vC.rgb * (0.66 + 0.385 * max(dot(n, uSoleD), 0.0)) * (0.88 + 0.12 * smoothstep(0.0, 2.2, vP.z));   // al sole e in ombra; verso terra un po' più scuro
+  float om = 1.0 - uNubi.z * smoothstep(0.5, 0.72, texture(uNub, vP.xy / 430.0 + uNubi.xy).r);
+  vec3 col = vC.rgb * (0.66 + 0.385 * max(dot(n, uSoleD), 0.0) * (om * 0.5 + 0.5)) * (0.88 + 0.12 * smoothstep(0.0, 2.2, vP.z)) * (om * 0.5 + 0.5);   // al sole e in ombra; verso terra un po' più scuro
   if (vC.a < 0.25) { vec3 v = normalize(uCam - vP); float fr = pow(1.0 - max(dot(n, v), 0.0), 3.0); col = mix(col, vec3(0.70, 0.80, 0.92), 0.22 + 0.55 * fr); }   // i vetri specchiano il cielo
   else if (vC.a < 0.75) col = min(vC.rgb * 1.2, vec3(1.0));   // le luci non prendono ombra
   oC = vec4(mix(col, uNeb.rgb, nebbia(length(uCam - vP))), 1.0);
@@ -221,6 +226,7 @@ function creaMondo(M, canvas) {
     for (const sx of [1, -1]) [['#e8483c', 4.75], ['#f2c230', 4.5], ['#5ad06a', 4.25]].forEach(([c, z]) => K.quad([sx * 0.165, -0.09, z - 0.09], [sx * 0.165, 0.09, z - 0.09], [sx * 0.165, 0.09, z + 0.09], [sx * 0.165, -0.09, z + 0.09], [sx, 0, 0], col3(c), 128));
     PALI.semaforo = maglia(K.v, K.i);
     K = cantiere(); K.tronco(0, 0, 0.05, 0, 2.6, col3('#7c8088'), 4); K.scatola(-0.03, 0, 0.03, 0, 0.9, 1.9, 2.8, col3('#2f6fd8'), col3('#2f6fd8')); PALI.cartello = maglia(K.v, K.i);
+    K = cantiere(); K.tronco(0, 0, 0.045, 0, 2.0, col3('#8a8e96'), 4); K.scatola(-0.03, 0, 0.03, 0, 0.72, 1.95, 2.67, col3('#d2342c'), col3('#d2342c')); K.scatola(-0.04, 0, 0.04, 0, 0.5, 2.24, 2.38, col3('#f4f0e6'), col3('#f4f0e6')); PALI.stop = maglia(K.v, K.i);
     K = cantiere(); K.tronco(0, 0, 0.06, 0, 9, col3('#cfd3d8'), 4); [['#3a9a4a', 0.1], ['#f4f0e6', 0.7], ['#d83a34', 1.3]].forEach(([c, x]) => K.scatola(x, 0, x + 0.6, 0, 0.04, 7.6, 8.6, col3(c), col3(c))); PALI.bandiera = maglia(K.v, K.i);
     K = cantiere(); K.tronco(0, 0, 0.05, 0, 6, col3('#cfd3d8'), 4); for (let q = 0; q < 5; q++) K.scatola(0.2 + q * 0.5, 0, 0.7 + q * 0.5, 0, 0.5 - q * 0.07, 5.45 + q * 0.035, 5.95 - q * 0.035, col3(q % 2 ? '#f4f0e6' : '#f07a28'), col3(q % 2 ? '#e4e0d6' : '#e06a18')); PALI.manica = maglia(K.v, K.i); }
 
@@ -229,14 +235,16 @@ function creaMondo(M, canvas) {
   function magliaCubetti(m) {
     let g = MV.get(m); if (g !== undefined) return g;
     if (!m || !m.v) { MV.set(m, null); return null; }
-    const { NX, NY, NZ, v, pal } = m, pz = (m.passo || 1) * 0.1, occ = (i, j, k) => (i >= 0 && i < NX && j >= 0 && j < NY && k >= 0 && k < NZ) ? v[(k * NY + j) * NX + i] : 0;
+    const pal = m.pal, pz = (m.passo || 1) * 0.1, gr = m.NX * m.NY * m.NZ > 5000 ? 2 : 1, NX = Math.ceil(m.NX / gr), NY = Math.ceil(m.NY / gr), NZ = m.NZ, lato = 0.1 * gr; let v = m.v;
+    if (gr > 1) { v = new Uint8Array(NX * NY * NZ); for (let k = 0; k < NZ; k++) for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { let c = 0, n = 0; for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) { const x = i * 2 + a, y = j * 2 + b; if (x < m.NX && y < m.NY) { const o = m.v[(k * m.NY + y) * m.NX + x]; if (o) { n++; if (!c) c = o; } } } if (n >= 2) v[(k * NY + j) * NX + i] = c; } }
+    const occ = (i, j, k) => (i >= 0 && i < NX && j >= 0 && j < NY && k >= 0 && k < NZ) ? v[(k * NY + j) * NX + i] : 0;
     const rete = reteSuperficie((x, y, z) => occ(Math.round(x), Math.round(y), Math.round(z)) ? -0.5 : 0.5, [-1, NX, -1, NY, -1, NZ], 1), Pq = rete.P, np = Pq.length / 3, pos = new Float32Array(np * 3), nor = new Float32Array(np * 3), idx = [];
-    for (let q = 0; q < np; q++) { pos[q * 3] = (Pq[q * 3] - (NX - 1) / 2) * 0.1; pos[q * 3 + 1] = -(Pq[q * 3 + 1] - (NY - 1) / 2) * 0.1; pos[q * 3 + 2] = (Pq[q * 3 + 2] + 0.5) * pz; }
+    for (let q = 0; q < np; q++) { pos[q * 3] = (Pq[q * 3] - (NX - 1) / 2) * lato; pos[q * 3 + 1] = -(Pq[q * 3 + 1] - (NY - 1) / 2) * lato; pos[q * 3 + 2] = (Pq[q * 3 + 2] + 0.5) * pz; }
     for (let t = 0; t < rete.T.length; t += 3) { let a = rete.T[t], b = rete.T[t + 1], c = rete.T[t + 2];
       const ux = pos[b * 3] - pos[a * 3], uy = pos[b * 3 + 1] - pos[a * 3 + 1], uz = pos[b * 3 + 2] - pos[a * 3 + 2], wx = pos[c * 3] - pos[a * 3], wy = pos[c * 3 + 1] - pos[a * 3 + 1], wz = pos[c * 3 + 2] - pos[a * 3 + 2];
       let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const l = Math.hypot(nx, ny, nz); if (l < 1e-12) continue;
       // da che parte è il fuori? un passo lungo la normale (tornando agli indici dei cubetti) non deve cadere nel pieno
-      const dl = Math.hypot(nx / 0.1, ny / 0.1, nz / pz), gx = (Pq[a * 3] + Pq[b * 3] + Pq[c * 3]) / 3 + nx / 0.1 / dl * 0.6, gy = (Pq[a * 3 + 1] + Pq[b * 3 + 1] + Pq[c * 3 + 1]) / 3 - ny / 0.1 / dl * 0.6, gz = (Pq[a * 3 + 2] + Pq[b * 3 + 2] + Pq[c * 3 + 2]) / 3 + nz / pz / dl * 0.6;
+      const dl = Math.hypot(nx / lato, ny / lato, nz / pz), gx = (Pq[a * 3] + Pq[b * 3] + Pq[c * 3]) / 3 + nx / lato / dl * 0.6, gy = (Pq[a * 3 + 1] + Pq[b * 3 + 1] + Pq[c * 3 + 1]) / 3 - ny / lato / dl * 0.6, gz = (Pq[a * 3 + 2] + Pq[b * 3 + 2] + Pq[c * 3 + 2]) / 3 + nz / pz / dl * 0.6;
       if (occ(Math.round(gx), Math.round(gy), Math.round(gz))) { const tt = b; b = c; c = tt; nx = -nx; ny = -ny; nz = -nz; }
       for (const q of [a, b, c]) { nor[q * 3] += nx; nor[q * 3 + 1] += ny; nor[q * 3 + 2] += nz; } idx.push(a, b, c); }
     const out = [];
@@ -252,6 +260,11 @@ function creaMondo(M, canvas) {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array([0, 1, 2, 0, 2, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 8, 0); gl.bindVertexArray(null); return { vao }; })();
   const TM = MAPPA.TM, BD = MAPPA.BD, PX0 = MAPPA.TS * MAPPA.RQ + 2 * BD, PXL = 512, MG = 8, R0 = 52;
   const LIV = [{ lato: 204.8, r: 470, max: 12, t: new Map() }, { lato: 102.4, r: 225, max: 12, t: new Map() }, { lato: 51.2, r: 108, max: 12, t: new Map() }];
+  const texNubi = (() => {   // un rumore morbido che si ripete: le chiazze d'ombra delle nuvole
+    const n = 256, c = tela(n, n), g = c.getContext('2d'), d = g.createImageData(n, n), h = (i, j, P, s) => { let q = Math.imul(((i % P) + P) % P, 374761393) + Math.imul(((j % P) + P) % P, 668265263) + Math.imul(s, 1274126177) | 0; q = Math.imul(q ^ q >>> 13, 1274126177); return ((q ^ q >>> 16) >>> 0) / 4294967296; };
+    const ru = (x, y, P, s) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), w = yf * yf * (3 - 2 * yf); return lerp(lerp(h(xi, yi, P, s), h(xi + 1, yi, P, s), u), lerp(h(xi, yi + 1, P, s), h(xi + 1, yi + 1, P, s), u), w); };
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const k = ru(x / n * 4, y / n * 4, 4, 1) * 0.55 + ru(x / n * 8, y / n * 8, 8, 2) * 0.3 + ru(x / n * 16, y / n * 16, 16, 3) * 0.15, o = (y * n + x) * 4; d.data[o] = d.data[o + 1] = d.data[o + 2] = k * 255; d.data[o + 3] = 255; }
+    g.putImageData(d, 0, 0); const t = tess(c, true); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); return t; })();
   const texMare = (() => { const c = tela(2, 2), g = c.getContext('2d'); g.fillStyle = '#2a6f9e'; g.fillRect(0, 0, 2, 2); return tess(c, false); })();
   const tB = performance.now(), cvBase = MAPPA.dipingi(M, 0, 0, M.W, 2048), texBase = tess(cvBase, true), tempoBase = performance.now() - tB; cvBase.width = cvBase.height = 0;
   M.maxR = 40;
@@ -276,7 +289,7 @@ function creaMondo(M, canvas) {
   // Le visuali. incl: di quanti gradi la telecamera è inclinata rispetto alla verticale sopra l'auto; dist: quanto è lontana; campo: l'angolo di vista;
   // avanti e mira: il punto che guarda (tanti metri davanti all'auto, a quell'altezza); corsa: di quanto guarda più avanti quando si va forte.
   const VISUALI = [{ nome: "DALL'ALTO", incl: 41, dist: 24, campo: 40, avanti: 5.5, mira: 0.5, corsa: 5 }, { nome: 'MEDIA', incl: 57, dist: 15.5, campo: 43, avanti: 4.5, mira: 0.6, corsa: 4 }, { nome: 'DA DIETRO', incl: 74.9, dist: 6.73, campo: 46, avanti: 2.0, mira: 0.9, corsa: 0 }];
-  let tick = 0, giroA = 0, giroP = 0; const LISTA = [], stat = { celle: 0, cose: 0, pali: 0, dipinti: 0 };
+  let tick = 0, giroA = 0, giroP = 0, tempo = 0; const LISTA = [], stat = { celle: 0, cose: 0, pali: 0, dipinti: 0 };
   function disegna(S) {
     tick++; M.tick++;
     const car = S.car, w = canvas.width, h = canvas.height, asp = w / h, fx = Math.cos(S.camA), fy = Math.sin(S.camA), CAM = VISUALI[S.visuale || 0] || VISUALI[0], inc = CAM.incl * PI / 180, dietro = CAM.dist * Math.sin(inc), ex = car.x - fx * dietro, ey = car.y - fy * dietro, eye = [ex, -ey, CAM.dist * Math.cos(inc)], av = CAM.avanti + CAM.corsa * sstep(8, 35, car.sp);
@@ -285,12 +298,13 @@ function creaMondo(M, canvas) {
     // cosa si vede: una palla (centro x, y della mappa, a mezza altezza z, raggio r) contro i lati del campo visivo
     const piani = []; for (const [i, sg] of [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1]]) { const a = VPm[3] + sg * VPm[i], b = VPm[7] + sg * VPm[4 + i], c = VPm[11] + sg * VPm[8 + i], d = VPm[15] + sg * VPm[12 + i], l = Math.hypot(a, b, c) || 1; piani.push(a / l, b / l, c / l, d / l); }
     const vede = (x, y, r, z = 0) => { for (let k = 0; k < 20; k += 4) if (piani[k] * x - piani[k + 1] * y + piani[k + 2] * z + piani[k + 3] < -r) return false; return true; };
+    tempo += S.dt || 0; const nubi = [tempo * 0.011, tempo * 0.004, 0.2];   // le nuvole vanno col vento
     gl.viewport(0, 0, w, h); gl.disable(gl.BLEND); gl.depthMask(true); gl.clearColor(NEB[0], NEB[1], NEB[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     // il cielo
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.bindVertexArray(quadro.vao);
     gl.useProgram(pC.p); gl.uniformMatrix4fv(pC.U.uInv, false, inv); gl.uniform3fv(pC.U.uSoleD, SOLE); gl.uniform4fv(pC.U.uNeb, NEB); gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0);
     // il terreno, dal più largo al più fino (ognuno copre il precedente dove c'è)
-    gl.useProgram(pT.p); gl.uniformMatrix4fv(pT.U.uVP, false, VPm); gl.uniform3fv(pT.U.uCam, eye); gl.uniform4fv(pT.U.uNeb, NEB); gl.uniform1i(pT.U.uT, 0); gl.activeTexture(gl.TEXTURE0);
+    gl.useProgram(pT.p); gl.uniformMatrix4fv(pT.U.uVP, false, VPm); gl.uniform3fv(pT.U.uCam, eye); gl.uniform4fv(pT.U.uNeb, NEB); gl.uniform1i(pT.U.uT, 0); gl.uniform1i(pT.U.uNub, 1); gl.uniform3fv(pT.U.uNubi, nubi); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texNubi); gl.activeTexture(gl.TEXTURE0);
     const pezzo = (tex, x0, y0, lato, u0, du) => { gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform4f(pT.U.uQ, x0, y0, lato, 0); gl.uniform4f(pT.U.uUV, u0, u0, du, du); gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0); };
     pezzo(texMare, -12000, -12000, 26048, 0, 1); pezzo(texBase, 0, 0, M.W, 0, 1);
     const daFare = [], t0 = performance.now();
@@ -320,7 +334,7 @@ function creaMondo(M, canvas) {
     const mx = (D.xF + D.xR) / 2; metti4(0, car.x + ca * mx + os[0] * 0.5, -(car.y + sa * mx + os[1] * 0.5), 0.02, (D.xF - D.xR) / 2 + 0.7, D.largMax + 0.55, [0, 0, 0], 0.7); fumi([ca, -sa, 0], [sa, ca, 0], texOmbra, 1);
     // il mondo fermo
     gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW);
-    gl.useProgram(pM.p); gl.uniformMatrix4fv(pM.U.uVP, false, VPm); gl.uniformMatrix4fv(pM.U.uM, false, ID); gl.uniform3fv(pM.U.uCam, eye); gl.uniform3fv(pM.U.uSoleD, SOLE); gl.uniform4fv(pM.U.uNeb, NEB);
+    gl.useProgram(pM.p); gl.uniformMatrix4fv(pM.U.uVP, false, VPm); gl.uniformMatrix4fv(pM.U.uM, false, ID); gl.uniform3fv(pM.U.uCam, eye); gl.uniform3fv(pM.U.uSoleD, SOLE); gl.uniform4fv(pM.U.uNeb, NEB); gl.uniform1i(pM.U.uNub, 1); gl.uniform3fv(pM.U.uNubi, nubi); gl.uniform4f(pM.U.uAuto, car.x, -car.y, 0.7, Math.max(3.0, CAM.dist * 0.2));
     stat.celle = 0; for (const c of celle) { const d = Math.hypot(c.cx - ex, c.cy - ey) - c.rad; if (d > 950 || !vede(c.cx, c.cy, c.rad, c.alta)) continue; stat.celle++; gl.bindVertexArray(c.vao); gl.drawElements(gl.TRIANGLES, d > 430 ? c.nEd : c.nTot, gl.UNSIGNED_INT, 0); }
     // i pali, in piedi o stesi a terra
     stat.pali = 0; for (const o of MAPPA.altiVicini(M, ex + fx * 120, ey + fy * 120, 150)) { if (!o.C || !o.C.palo || !vede(o.x, o.y, 5, 3.5)) continue; const g = PALI[o.t] || PALI.cartello; stat.pali++;
