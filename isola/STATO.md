@@ -12,10 +12,11 @@ guida.py (guida a fasi), giro.py (guida a caso con disegno), prove3.py (menu, to
 - Oggetti nuovi: tavolino, sedia, bici, posta, fioriera, vaso; auto in sosta lungo i viali.
 - Traffico (demo.js: traffico): 16 auto che girano, frenano, svoltano; urtate diventano rottami.
 - Ombre delle nuvole; tetti con coppi, comignoli, macchine dell'aria.
+- Semafori che cambiano colore (verde, giallo, rosso), gabbiani con l'ombra, pensiline ed edicole, tende sopra le vetrine, barche in mare, frecce a terra sui viali.
 
 ## Chiesto dall'utente, ancora da fare o da migliorare
 - «Vedi dove mancano cose che normalmente ci sono, metticele»: altri dettagli di città (fermate dell'autobus, edicole, insegne, tombini, parcheggi segnati, passaggi a livello…).
-- Più vita: semafori che cambiano colore, gabbiani, barche, pedoni?, fumo dai comignoli.
+- Più vita: il traffico non rispetta i semafori e svolta di scatto; pedoni?, fumo dai comignoli, barche che si muovono, polizia?
 - Chiome ancora migliorabili; palazzi del centro poveri (facciate piatte, niente portoni e negozi visibili dall'alto).
 - Il terreno è piatto (il monte non sale). Le auto in sosta e del traffico sono figure semplici.
 - Mai provato su un telefono vero: velocità sconosciuta.
