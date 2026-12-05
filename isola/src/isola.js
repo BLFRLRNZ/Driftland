@@ -810,6 +810,14 @@ function creaIsola() {
           for (const lato of [-1, 1]) for (let s = a + 14 + r() * 6; s < b - 14; s += 5.6) { if (r() > 0.3) { if (r() < 0.3) s += 12; continue; }
             const q = puntoA(Rs.Ln, s), d = lato * (Rs.hw - 1.05), x = q.x - Math.sin(q.h) * d, y = q.y + Math.cos(q.h) * d; if (!B.libero([x, y, 1.2], 2 | 8)) continue;
             B.cosa('auto', x, y, { a: q.h + (lato < 0 ? PI : 0) + (r() - 0.5) * 0.06, k: Math.floor(r() * 48) }); } } }
+      // le barche in mare, tutt'intorno all'isola: stanno oltre il muro che chiude la costa, fanno solo scena
+      { const r = rng(207), n = COSTA.length, COLH = ['#f4f1ea', '#f4f1ea', '#e9e4d6', '#d8443c', '#2f6fb8', '#2f7d5a'];
+        for (let i = 0; i < n; i += Math.max(5, Math.floor(n / 52))) { if (r() < 0.2) continue; const a = COSTA[(i - 2 + n) % n], b = COSTA[(i + 2) % n], h = Math.atan2(b[1] - a[1], b[0] - a[0]), d = 22 + r() * 50, x = COSTA[i][0] + Math.sin(h) * d, y = COSTA[i][1] - Math.cos(h) * d;
+          if (dentro(x, y, COSTA) || COSTA.some(q => Math.hypot(q[0] - x, q[1] - y) < 16) || B.occ(x, y) || M.luoghi.some(l => dentro(x, y, l.p))) continue;   // solo in acqua aperta
+          const L = 5 + r() * 7, W = L * 0.34, rot = h + (r() - 0.5) * 1.6, c = Math.cos(rot), s = Math.sin(rot), P = (u, v) => [x + c * u - s * v, y + s * u + c * v];
+          const sc = B.edificio([P(-L / 2, -W / 2), P(L * 0.2, -W / 2), P(L / 2, 0), P(L * 0.2, W / 2), P(-L / 2, W / 2)], 0.9, { muro: pick(r, COLH), fin: 'nessuna', coltetto: '#d9c9a4', nudo: true, senzaBordo: true }, { senzaMuri: true });
+          if (L > 8) B.parte(sc, [P(-L * 0.3, -W * 0.3), P(L * 0.05, -W * 0.3), P(L * 0.05, W * 0.3), P(-L * 0.3, W * 0.3)], 0.9, 2.1, { muro: '#f4f1ea', fin: 'nessuna', coltetto: '#e9e4d6', nudo: true, senzaBordo: true });
+          else if (r() < 0.6) B.parte(sc, [P(0, -0.08), P(0.16, -0.08), P(0.16, 0.08), P(0, 0.08)], 0.9, 0.9 + L * 0.9, { muro: '#c9c2b0', fin: 'nessuna', nudo: true, senzaBordo: true }); } }
       // le pensiline delle fermate dell'autobus, e qualche edicola
       for (const Rs of M.strade) { if (!Rs.marc || Rs.marc < 2.8 || Rs.fondo === 'pave' || (Rs.tipo !== 'viale' && Rs.tipo !== 'strada')) continue;
         for (const [a, b] of B.liberi(Rs)) { if (b - a < 50) continue;

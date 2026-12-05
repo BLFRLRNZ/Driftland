@@ -635,7 +635,10 @@ function disegnaStrada(B, M, R) {
   // strisce pedonali
   const zebre = R.strisce.filter(s => s > 2 && s < Ln.L - 2).map(s => { const P = puntoA(Ln, s), n = Math.floor(w / 1); const q = []; for (let i = 0; i < n; i++) { const d = -w / 2 + 0.5 + i * w / n + 0.2; q.push([P.x - Math.sin(P.h) * d, P.y + Math.cos(P.h) * d]); } return { P, q }; });
   const arresti = R.righe === 'nessuna' || R.righe === 'scolo' ? [] : R.stop.filter(q => q[0] > 4.5 && q[0] < Ln.L - 4.5).map(([s, dir]) => { const P = puntoA(Ln, s - dir * 2.2), d0 = dir * 0.2, d1 = dir * (w / 2 - 0.3); return [P.x - Math.sin(P.h) * d0, P.y + Math.cos(P.h) * d0, P.x - Math.sin(P.h) * d1, P.y + Math.cos(P.h) * d1]; });
+  // sui viali a più corsie, le frecce a terra prima dell'incrocio
+  const frecce = R.righe === 'corsie' ? R.stop.filter(q => q[0] > 16 && q[0] < Ln.L - 16).flatMap(([s, dir]) => [w / 8, w * 3 / 8].map(dd => { const P = puntoA(Ln, s - dir * 9.5), d = dir * dd; return [P.x - Math.sin(P.h) * d, P.y + Math.cos(P.h) * d, dir > 0 ? P.h : P.h + Math.PI]; })) : [];
   if (tr.length || zebre.length) B.segno(7, b, g => {
+    g.fillStyle = '#e6e6de'; for (const [x, y, h] of frecce) { g.save(); g.translate(x, y); g.rotate(h); g.beginPath(); g.moveTo(-1.7, -0.1); g.lineTo(0.5, -0.1); g.lineTo(0.5, -0.4); g.lineTo(1.7, 0); g.lineTo(0.5, 0.4); g.lineTo(0.5, 0.1); g.lineTo(-1.7, 0.1); g.closePath(); g.fill(); g.restore(); }
     g.lineJoin = 'round'; g.lineCap = 'butt';
     g.strokeStyle = '#e6e6de'; g.lineWidth = 0.42; g.beginPath(); for (const q of arresti) { g.moveTo(q[0], q[1]); g.lineTo(q[2], q[3]); } g.stroke();
     for (const t of tr) { g.strokeStyle = t.col; g.lineWidth = t.larg; if (t.dash) g.setLineDash(t.dash); g.stroke(t.p); if (t.dash) g.setLineDash([]); }
