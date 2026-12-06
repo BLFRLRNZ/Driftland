@@ -290,17 +290,19 @@ function soffio(freq, dur, vol, tipo) {   // rumore filtrato: sfiati, colpi
   s.buffer = noiseBuf; f.type = tipo || 'bandpass'; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(freq * 0.5, t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.02);
 }
-const suoni = {
-  menu() { tone(1318, 0.03, 'square', 0.03); },
-  via() { seq([784, 1046, 1318], 0.07, 0.07); },
-  cono() { tone(520, 0.05, 'triangle', 0.05, 240); },
-  botta(v) { noise(0.16, Math.min(0.3, 0.06 + v * 0.02)); tone(90, 0.12, 'triangle', 0.1, 50); },
-  sfiato(turbo) { if (turbo) { soffio(3200, 0.24, 0.05, 'bandpass'); tone(1900, 0.16, 'sine', 0.012, 800); } tone(120, 0.035, 'square', 0.035, 70, 0.06); tone(105, 0.03, 'square', 0.03, 60, 0.15); },
-  bonus(m) { tone(620 + m * 80, 0.07, 'square', 0.04); tone(930 + m * 120, 0.1, 'square', 0.035, null, 0.07); },
-  incasso(tot) { seq(tot >= 3500 ? [784, 988, 1175, 1568] : [784, 1175], 0.06, 0.06, 0.04); },
-  perso() { tone(300, 0.22, 'sawtooth', 0.04, 110); },
-  conta(v) { tone(v ? 1318 : 659, v ? 0.35 : 0.12, 'square', 0.045); },
-  fine(m) { seq(m >= 2 ? [784, 988, 1175, 1568, 1976] : m >= 0 ? [784, 988, 1175, 1568] : [523, 659, 784], 0.1, 0.1, 0.045); }
+const suoni = {   // (i volumi sono tarati sul rombo del motore, che ora è più forte di una volta)
+  menu() { tone(1318, 0.03, 'square', 0.05); },
+  via() { seq([784, 1046, 1318], 0.07, 0.07, 0.06); },
+  cono() { tone(520, 0.05, 'triangle', 0.1, 240); noise(0.05, 0.08); },
+  botta(v) { noise(0.2, Math.min(0.55, 0.14 + v * 0.035)); tone(84, 0.14, 'triangle', Math.min(0.3, 0.14 + v * 0.012), 44); },
+  // il rilascio: lo sfiato del turbo (se c'è) e due o tre scoppiettii allo scarico
+  sfiato(turbo) { if (turbo) { soffio(3200, 0.26, 0.1, 'bandpass'); tone(1900, 0.16, 'sine', 0.02, 800); }
+    for (let k = 0, n = 2 + Math.floor(Math.random() * 2); k < n; k++) { const d = 0.05 + k * (0.07 + Math.random() * 0.06); tone(150 - k * 18, 0.035, 'square', 0.07, 70, d); if (actx && noiseBuf && aok()) setTimeout(() => soffio(700, 0.05, 0.12, 'lowpass'), d * 1000); } },
+  bonus(m) { tone(620 + m * 80, 0.07, 'square', 0.06); tone(930 + m * 120, 0.1, 'square', 0.055, null, 0.07); },
+  incasso(tot) { seq(tot >= 3500 ? [784, 988, 1175, 1568] : [784, 1175], 0.06, 0.06, 0.06); },
+  perso() { tone(300, 0.22, 'sawtooth', 0.07, 110); },
+  conta(v) { tone(v ? 1318 : 659, v ? 0.35 : 0.12, 'square', 0.07); },
+  fine(m) { seq(m >= 2 ? [784, 988, 1175, 1568, 1976] : m >= 0 ? [784, 988, 1175, 1568] : [523, 659, 784], 0.1, 0.1, 0.07); }
 };
 const SB = {};
 function sbuffo(col) {   // una nuvoletta morbida, tinta

@@ -2265,17 +2265,19 @@ function soffio(freq, dur, vol, tipo) {   // rumore filtrato: sfiati, colpi
   s.buffer = noiseBuf; f.type = tipo || 'bandpass'; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(freq * 0.5, t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.02);
 }
-const suoni = {
-  menu() { tone(1318, 0.03, 'square', 0.03); },
-  via() { seq([784, 1046, 1318], 0.07, 0.07); },
-  cono() { tone(520, 0.05, 'triangle', 0.05, 240); },
-  botta(v) { noise(0.16, Math.min(0.3, 0.06 + v * 0.02)); tone(90, 0.12, 'triangle', 0.1, 50); },
-  sfiato(turbo) { if (turbo) { soffio(3200, 0.24, 0.05, 'bandpass'); tone(1900, 0.16, 'sine', 0.012, 800); } tone(120, 0.035, 'square', 0.035, 70, 0.06); tone(105, 0.03, 'square', 0.03, 60, 0.15); },
-  bonus(m) { tone(620 + m * 80, 0.07, 'square', 0.04); tone(930 + m * 120, 0.1, 'square', 0.035, null, 0.07); },
-  incasso(tot) { seq(tot >= 3500 ? [784, 988, 1175, 1568] : [784, 1175], 0.06, 0.06, 0.04); },
-  perso() { tone(300, 0.22, 'sawtooth', 0.04, 110); },
-  conta(v) { tone(v ? 1318 : 659, v ? 0.35 : 0.12, 'square', 0.045); },
-  fine(m) { seq(m >= 2 ? [784, 988, 1175, 1568, 1976] : m >= 0 ? [784, 988, 1175, 1568] : [523, 659, 784], 0.1, 0.1, 0.045); }
+const suoni = {   // (i volumi sono tarati sul rombo del motore, che ora è più forte di una volta)
+  menu() { tone(1318, 0.03, 'square', 0.05); },
+  via() { seq([784, 1046, 1318], 0.07, 0.07, 0.06); },
+  cono() { tone(520, 0.05, 'triangle', 0.1, 240); noise(0.05, 0.08); },
+  botta(v) { noise(0.2, Math.min(0.55, 0.14 + v * 0.035)); tone(84, 0.14, 'triangle', Math.min(0.3, 0.14 + v * 0.012), 44); },
+  // il rilascio: lo sfiato del turbo (se c'è) e due o tre scoppiettii allo scarico
+  sfiato(turbo) { if (turbo) { soffio(3200, 0.26, 0.1, 'bandpass'); tone(1900, 0.16, 'sine', 0.02, 800); }
+    for (let k = 0, n = 2 + Math.floor(Math.random() * 2); k < n; k++) { const d = 0.05 + k * (0.07 + Math.random() * 0.06); tone(150 - k * 18, 0.035, 'square', 0.07, 70, d); if (actx && noiseBuf && aok()) setTimeout(() => soffio(700, 0.05, 0.12, 'lowpass'), d * 1000); } },
+  bonus(m) { tone(620 + m * 80, 0.07, 'square', 0.06); tone(930 + m * 120, 0.1, 'square', 0.055, null, 0.07); },
+  incasso(tot) { seq(tot >= 3500 ? [784, 988, 1175, 1568] : [784, 1175], 0.06, 0.06, 0.06); },
+  perso() { tone(300, 0.22, 'sawtooth', 0.07, 110); },
+  conta(v) { tone(v ? 1318 : 659, v ? 0.35 : 0.12, 'square', 0.07); },
+  fine(m) { seq(m >= 2 ? [784, 988, 1175, 1568, 1976] : m >= 0 ? [784, 988, 1175, 1568] : [523, 659, 784], 0.1, 0.1, 0.07); }
 };
 const SB = {};
 function sbuffo(col) {   // una nuvoletta morbida, tinta
@@ -2286,6 +2288,117 @@ function sbuffo(col) {   // una nuvoletta morbida, tinta
 return { F57, txt, kFit, hex, mix, AUTO, passoAuto, pila, K, COLORI, FUMI, modelloAuto, sbuffo, suoni, soffio, tone, noise, seq,
   audioUnlock, setVolume, get actx() { return actx; }, get master() { return master; }, get noiseBuf() { return noiseBuf; }, aok: () => typeof aok === 'function' ? aok() : !!actx, clamp, lerp, sstep, angd, rng };
 })();
+</script>
+<script>// ===================== IL ROMBO: il suono del motore, del turbo e delle gomme =====================
+// Niente campioni registrati: gli scoppi si calcolano. Per ogni motore si preparano alcuni «cicli» (pochi secondi di motore a regime fisso:
+// minimo, basso, medio, alto), fatti così: ogni cilindro dà un colpo di pressione a ogni ciclo (due giri d'albero), con la sua forza e un po' di
+// irregolarità; i colpi passano nelle risonanze dello scarico (due bancate con tubi diversi, per il V8), più il soffio dei gas dopo ogni scoppio.
+// In gioco i cicli girano in tondo, tutti insieme e in passo tra loro (stesso numero di scoppi, stesse irregolarità): si accelera o rallenta la
+// lettura per seguire i giri, e si sfuma dall'uno all'altro. Il gas apre il suono (più forte, più chiaro, più graffiante), il rilascio lo chiude.
+const ROMBO = (() => {
+'use strict';
+const SR = 32000, K = 24;   // campioni al secondo dei cicli; quanti cicli del motore dura ognuno (uguale per tutti: così restano in passo)
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, sstep = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// I motori. scoppi: per ogni cilindro [quando nel ciclo (0..1), bancata, forza] · regimi: i giri dei cicli preparati
+//  salita, coda: forma del colpo di pressione (secondi; la coda si allunga ai bassi regimi: coda0 + coda1 × durata del ciclo)
+//  tubi: risonanze dello scarico [Hz, Q, peso]; la seconda bancata le ha spostate di «scarto» e arriva con «ritardo» (secondi)
+//  soffio: quanto rumore dei gas (e in che banda, e quanto dura dopo ogni scoppio, in parti di ciclo) · taglio: il silenziatore (Hz)
+//  tremaA, tremaT: irregolarità tra uno scoppio e l'altro (forza; tempo, in parti di ciclo)
+const MOTORI = [
+  { nome: 'V8 biturbo a croce', minimo: 820, rosso: 7000, regimi: [820, 1800, 3500, 5900],
+    // ordine L R R L R L L R: nella stessa bancata gli scoppi cadono a intervalli diseguali, e quello che arriva a ridosso del precedente esce più debole: è il borbottio del V8
+    scoppi: [[0, 0, 0.86], [1 / 8, 1, 0.86], [2 / 8, 1, 0.6], [3 / 8, 0, 1], [4 / 8, 1, 0.86], [5 / 8, 0, 0.86], [6 / 8, 0, 0.6], [7 / 8, 1, 1]],
+    salita: 0.00005, coda0: 0.00035, coda1: 0.004,
+    tubi: [[92, 2.2, 0.5], [185, 2.2, 0.75], [410, 2.6, 0.85], [880, 2.4, 0.8], [1900, 2.0, 0.6], [3100, 1.6, 0.4]], diretto: 0.5, scarto: 1.09, ritardo: 0.0021,
+    soffio: 1.0, soffioF: 1900, soffioQ: 0.6, soffioT: 0.045, taglio: 5200, tremaA: 0.07, tremaT: 0.0016,
+    spinta: [0.9, 1.7], chiuso: 950, aperto: 5200, turbo: 1 },
+  { nome: 'quattro contrapposto, scarichi diseguali', minimo: 950, rosso: 7800, regimi: [950, 2000, 3900, 6400],
+    // due cilindri hanno il tubo più lungo: il loro colpo arriva un po' dopo e più debole. È il borbottio delle auto da rally
+    scoppi: [[0, 0, 1], [1 / 4, 1, 0.8], [2 / 4, 0, 0.95], [3 / 4, 1, 0.76]],
+    salita: 0.00004, coda0: 0.0003, coda1: 0.004,
+    tubi: [[120, 2.0, 0.45], [290, 2.6, 0.85], [620, 3.0, 0.95], [1350, 2.6, 0.75], [2700, 2.0, 0.4], [4100, 1.6, 0.18]], diretto: 0.45, scarto: 1.12, ritardo: 0.0007,
+    soffio: 0.9, soffioF: 2400, soffioQ: 0.6, soffioT: 0.07, taglio: 6500, tremaA: 0.06, tremaT: 0.0014,
+    spinta: [1.0, 1.8], chiuso: 1100, aperto: 5400, turbo: 0 }
+];
+
+// ---------- i filtri (in tondo: la registrazione deve chiudersi su se stessa senza scatti) ----------
+function coeff(tipo, f, Q) {   // filtri a due poli (le formule di sempre: «Audio EQ Cookbook»)
+  const w = 2 * Math.PI * f / SR, c = Math.cos(w), al = Math.sin(w) / (2 * Q); let b0, b1, b2; const a0 = 1 + al, a1 = -2 * c, a2 = 1 - al;
+  if (tipo === 'banda') { b0 = al; b1 = 0; b2 = -al; } else if (tipo === 'bassi') { b0 = (1 - c) / 2; b1 = 1 - c; b2 = (1 - c) / 2; } else { b0 = (1 + c) / 2; b1 = -(1 + c); b2 = (1 + c) / 2; }
+  return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
+}
+function filtra(x, k, y, peso) {   // y += peso × filtro(x); prima un giro di rincorsa sulla coda, così l'inizio continua la fine
+  const N = x.length, [b0, b1, b2, a1, a2] = k; let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let n = Math.max(0, N - 9000); n < N; n++) { const v = x[n], o = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = v; y2 = y1; y1 = o; }
+  for (let n = 0; n < N; n++) { const v = x[n], o = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = v; y2 = y1; y1 = o; y[n] += peso * o; }
+}
+// ---------- un ciclo: K cicli del motore a un regime ----------
+function ciclo(Mt, rpm, seme) {
+  const Tc = 120 / rpm, N = Math.round(K * Tc * SR), nc = N / K, r = rng(seme), rr = rng(seme * 7 + 3);
+  const banc = [new Float32Array(N), new Float32Array(N)], inv = new Float32Array(N);
+  const tS = Mt.salita, tD = Mt.coda0 + Mt.coda1 * Tc, tN = Mt.soffioT * Tc, picco = 1 / (Math.pow(tS / tD, tS / (tD - tS)) - Math.pow(tS / tD, tD / (tD - tS)));
+  for (let c = 0; c < K; c++) for (const [ph, b, forza] of Mt.scoppi) {
+    const a = forza * (1 + (r() - 0.5) * 2 * Mt.tremaA), t0 = (c + ph + (r() - 0.5) * 2 * Mt.tremaT) * nc + (b ? Mt.ritardo * SR : 0), n0 = Math.ceil(t0), x = banc[b];
+    for (let n = n0, fine = n0 + Math.ceil(9 * tD * SR); n < fine; n++) { const t = (n - t0) / SR; x[((n % N) + N) % N] += a * picco * (Math.exp(-t / tD) - Math.exp(-t / tS)); }   // il colpo: salita secca, coda morbida
+    for (let n = n0, fine = n0 + Math.ceil(5 * tN * SR); n < fine; n++) inv[((n % N) + N) % N] += a * Math.exp(-(n - t0) / SR / tN);                                       // dietro a ogni colpo, il soffio
+  }
+  const out = new Float32Array(N);
+  for (let b = 0; b < 2; b++) { if (b && !Mt.scoppi.some(q => q[1] === 1)) break; const x = banc[b], sc = b ? Mt.scarto : 1;
+    for (let n = 0; n < N; n++) out[n] += Mt.diretto * x[n];
+    for (const [f, Q, g] of Mt.tubi) filtra(x, coeff('banda', f * sc, Q), out, g * 2.2); }
+  const fru = new Float32Array(N); for (let n = 0; n < N; n++) fru[n] = (rr() * 2 - 1) * inv[n];
+  filtra(fru, coeff('banda', Mt.soffioF, Mt.soffioQ), out, Mt.soffio * Math.pow(rpm / Mt.minimo, 0.35));   // più giri, più soffio
+  let y = new Float32Array(N); filtra(out, coeff('bassi', Mt.taglio, 0.7), y, 1);
+  const z = new Float32Array(N); filtra(y, coeff('alti', 38, 0.7), z, 1);
+  let e = 0; for (let n = 0; n < N; n++) e += z[n] * z[n]; const k = 0.2 / Math.sqrt(e / N || 1); for (let n = 0; n < N; n++) z[n] *= k;   // tutti allo stesso volume medio
+  return { dati: z, rpm: 120 * SR * K / N };
+}
+const PRONTI = [];
+function prepara(i) { if (!PRONTI[i]) { const Mt = MOTORI[i]; PRONTI[i] = { Mt, cicli: Mt.regimi.map(rpm => ciclo(Mt, rpm, 1234 + i * 77)) }; } return PRONTI[i]; }
+
+// ---------- in gioco: i nodi del suono ----------
+// collega(ctx, uscita, i): monta il motore i nel contesto audio dato (quello vero o uno «a tavolino» per le prove) e ritorna i comandi
+function collega(ctx, uscita, i) {
+  const P = prepara(i), Mt = P.Mt, t0 = ctx.currentTime + 0.03;
+  const somma = ctx.createGain(), spinta = ctx.createGain(), forma = ctx.createWaveShaper(), filtro = ctx.createBiquadFilter(), vol = ctx.createGain();
+  const curva = new Float32Array(1025); for (let q = 0; q < 1025; q++) { const x = q / 512 - 1; curva[q] = Math.tanh(1.7 * x) / Math.tanh(1.7); } forma.curve = curva; try { forma.oversample = '2x'; } catch (e) {}
+  filtro.type = 'lowpass'; filtro.Q.value = 0.5; filtro.frequency.value = Mt.chiuso; vol.gain.value = 0; spinta.gain.value = Mt.spinta[0];
+  somma.connect(spinta); spinta.connect(forma); forma.connect(filtro); filtro.connect(vol); vol.connect(uscita);
+  const voci = P.cicli.map(c => { const buf = ctx.createBuffer(1, c.dati.length, SR); buf.getChannelData(0).set(c.dati); const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(somma); s.playbackRate.value = Mt.minimo / c.rpm; s.start(t0); return { s, g, rpm: c.rpm }; });
+  // il limitatore: tagli dell'accensione, una quindicina al secondo
+  const lfo = ctx.createOscillator(), lfoG = ctx.createGain(); lfo.type = 'square'; lfo.frequency.value = 15; lfoG.gain.value = 0; lfo.connect(lfoG); lfoG.connect(vol.gain); lfo.start(t0);
+  // il turbo: un fischio sottile che sale con la pressione
+  let fischio = null; if (Mt.turbo) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = 2400; g.gain.value = 0; o.connect(g); g.connect(uscita); o.start(t0); fischio = { o, g }; }
+  let spento = false, press = 0, ultT = t0, buco = 0;
+  return {
+    Mt,
+    // rpm: giri veri · gas: 0..1 · limite: 0..1 (sul limitatore) · volume: 0..1
+    suona(rpm, gas, limite, volume, quando) {
+      if (spento) return; const t = quando !== undefined ? quando : ctx.currentTime, tau = 0.028;
+      rpm = clamp(rpm, Mt.minimo * 0.9, Mt.rosso * 1.04); const f = clamp((rpm - Mt.minimo) / (Mt.rosso - Mt.minimo), 0, 1), lr = Math.log(rpm);
+      for (let q = 0; q < voci.length; q++) { const v = voci[q]; v.s.playbackRate.setTargetAtTime(rpm / v.rpm, t, tau);
+        const prima = q > 0 ? Math.log(voci[q - 1].rpm) : -1e9, qui = Math.log(v.rpm), dopo = q < voci.length - 1 ? Math.log(voci[q + 1].rpm) : 1e9;
+        const w = lr <= qui ? (q === 0 ? 1 : clamp((lr - prima) / (qui - prima), 0, 1)) : (q === voci.length - 1 ? 1 : clamp((dopo - lr) / (dopo - qui), 0, 1));
+        v.g.gain.setTargetAtTime(Math.pow(w, 0.8), t, tau); }
+      spinta.gain.setTargetAtTime(Mt.spinta[0] + (Mt.spinta[1] - Mt.spinta[0]) * gas, t, 0.04);
+      filtro.frequency.setTargetAtTime(Mt.chiuso * (1 + 0.8 * f) + (Mt.aperto * (0.55 + 0.45 * f) - Mt.chiuso) * gas, t, gas > 0.5 ? 0.035 : 0.07);
+      const g = volume * (0.5 + 0.5 * gas) * (0.72 + 0.28 * f) * (1 + 1.2 * (1 - gas) * (1 - f) * (1 - f));   // a gas chiuso cala, ma al minimo deve restare ben presente
+      if (t >= buco) vol.gain.setTargetAtTime(g * (1 - 0.3 * limite), t, 0.03); lfoG.gain.setTargetAtTime(g * 0.3 * limite, t, 0.02);
+      if (fischio) { const dt = Math.max(0, t - ultT), vuole = gas * sstep(0.22, 0.6, f); press += (vuole - press) * (1 - Math.exp(-dt / (vuole > press ? 0.45 : 0.1)));
+        fischio.o.frequency.setTargetAtTime(2400 + 5200 * press * (0.5 + 0.5 * f), t, 0.05); fischio.g.gain.setTargetAtTime(volume * 0.016 * press * press, t, 0.05); }
+      ultT = t;
+    },
+    // la cambiata: un buco di un decimo di secondo nel suono
+    cambio(quando) { if (spento) return; const t = quando !== undefined ? quando : ctx.currentTime, v = vol.gain; buco = t + 0.085; try { v.cancelScheduledValues(t); v.setTargetAtTime(0.02, t, 0.014); } catch (e) {} },
+    zitto(quando) { if (spento) return; const t = quando !== undefined ? quando : ctx.currentTime; vol.gain.setTargetAtTime(0, t, 0.04); lfoG.gain.setTargetAtTime(0, t, 0.02); if (fischio) fischio.g.gain.setTargetAtTime(0, t, 0.04); },
+    spegni() { if (spento) return; spento = true; const t = ctx.currentTime; vol.gain.setTargetAtTime(0, t, 0.02); for (const v of voci) { try { v.s.stop(t + 0.15); } catch (e) {} } try { lfo.stop(t + 0.15); } catch (e) {} if (fischio) { try { fischio.o.stop(t + 0.15); } catch (e) {} } }
+  };
+}
+return { MOTORI, SR, K, ciclo, prepara, collega };
+})();
+if (typeof module !== 'undefined') module.exports = ROMBO;
 </script>
 <script>window.__alto = document.getElementById('notch').getBoundingClientRect().height || 0;
 </script>
@@ -3895,7 +4008,8 @@ function entraInGarage() {
   if (!garage) garage = AUTO3D.garage(ospite, { esci: esciDalGarage }); else garage.apri();
 }
 function esciDalGarage(st) {   // si torna in strada con l'auto montata: sul piazzale, col muso verso la via
-  GAR = st; opt.auto = st.modello; opt.vernice = st.colori.slice(); opt.colori[opt.auto] = V2C[opt.vernice[opt.auto]] || 0; salva('isola_opt', opt);
+  GAR = st; opt.auto = st.modello; try { ROMBO.prepara(opt.auto); } catch (e) {}
+  opt.vernice = st.colori.slice(); opt.colori[opt.auto] = V2C[opt.vernice[opt.auto]] || 0; salva('isola_opt', opt);
   document.getElementById('garage').hidden = true; garage.chiudi(); inGarage = false; pausa = false; PD.setVolume(opt.suoni ? 2 : 0);
   const b = M.base; metti(b.fuori[0], b.fuori[1], b.fuori[2]); baseArmata = false; fumo = []; msg = null; ultimo = performance.now();
 }
@@ -3929,18 +4043,28 @@ function passo(dt) {
   if (car.mano && car.sp > 2) slip = Math.max(slip, 0.75);
   if (car.gas && car.u > -1 && car.sp < 6 && P.spinta > 6) slip = Math.max(slip, 0.6 * (1 - car.sp / 6));
   car.slip = slip;
-  const MARCE = [0, 9, 16, 24, 33, 43, 60]; let mg = 1; while (mg < 6 && Math.abs(car.u) > MARCE[mg]) mg++;
-  let giri = 0.34 + 0.6 * (Math.abs(car.u) - MARCE[mg - 1]) / (MARCE[mg] - MARCE[mg - 1]); if (mg === 1) giri = 0.16 + 0.78 * Math.abs(car.u) / MARCE[1];
-  if (car.gasFinto && slip > 0.4) giri = Math.max(giri, 0.86 + 0.08 * Math.sin(time * 38));
-  car.rpm += (clamp(giri, 0.14, 1) - car.rpm) * Math.min(1, dt * (car.gasFinto ? 7 : 4)); car.marcia = mg;
-  if (car.gasPrima && !car.gasFinto && car.rpm > 0.62) { PD.suoni.sfiato(P.turbo); for (let k = 0; k < 2; k++) nuvola(car.x - ca * (P.mezzaL + 0.2), car.y - sa * (P.mezzaL + 0.2), car.vx * 0.9 - ca * 2, car.vy * 0.9 - sa * 2, k ? '#ffd76a' : '#ff9a3c', 0.95, 0.1 + k * 0.04, 1.2, 0.16 + k * 0.08); }
+  // il cambio: sei marce, ognuna arriva al regime massimo alla sua velocità; si sale poco prima del massimo e si scala quando i giri cadono.
+  // car.rpm: i giri come frazione del regime massimo (il suono li traduce in giri veri del motore di quell'auto)
+  const MARCE = [0, 9, 16, 24, 33, 43, 60], au = Math.abs(car.u); let mg = car.marcia || 1;
+  while (mg < 6 && au > MARCE[mg] * 0.985) mg++;
+  while (mg > 1 && au < MARCE[mg - 1] * 0.78) mg--;
+  let giri = au / MARCE[mg];
+  if (car.gasFinto && mg === 1 && giri < 0.4) giri = 0.4;                                          // in partenza la frizione slitta
+  if (car.gasFinto && slip > 0.4) giri = Math.max(giri, 0.95 + 0.04 * Math.sin(time * 33));        // ruote che slittano: il motore va su, fino al limitatore
+  car.limite = car.gasFinto && slip > 0.4 && car.rpm > 0.9 ? 1 : 0;
+  if (mg !== car.marcia) { if (car.marcia && mg > car.marcia && car.gasFinto && mot) mot.m.cambio(); car.marcia = mg; }
+  car.rpm += (clamp(giri, 0.115, 1) - car.rpm) * Math.min(1, dt * (giri > car.rpm ? (car.gasFinto ? 9 : 6) : 7));
+  car.stride = car.sp > 8 ? sstep(0.55, 0.8, Math.abs(wl) / (P.picco * Math.max(car.sp, 6))) : 0;   // in presa, al limite, le gomme fischiano piano
+  if (car.gasPrima && !car.gasFinto && car.rpm > 0.72 && time - (car.sfiatoT || -9) > 1.3) { car.sfiatoT = time; PD.suoni.sfiato(P.turbo);   // al rilascio, su di giri: sfiato e scoppiettii (non a raffica)
+    for (let k = 0; k < 2; k++) nuvola(car.x - ca * (P.mezzaL + 0.2), car.y - sa * (P.mezzaL + 0.2), car.vx * 0.9 - ca * 2, car.vy * 0.9 - sa * 2, k ? '#ffd76a' : '#ff9a3c', 0.95, 0.1 + k * 0.04, 1.2, 0.16 + k * 0.08); }
   car.gasPrima = car.gasFinto;
   const der = sstep(0.1, 0.35, Math.abs(car.beta)), sv = clamp(lerp(car.st * 0.5, car.beta * 0.85 + car.st * 0.22, der), -0.72, 0.72);
   car.sterzoVis += (sv - car.sterzoVis) * Math.min(1, dt * 14);
   // segni delle gomme e fumo (o terra, o spruzzi d'acqua)
+  let suTerra = 0;
   for (let k = 0; k < 4; k++) {
     const [lx, ly, dav] = m.ruote[k], wx = car.x + ca * lx - sa * ly, wy = car.y + sa * lx + ca * ly, f = dav ? (Math.abs(car.beta) > 0.45 ? slip * 0.6 : 0) + (car.freno && car.u > 6 ? 0.5 : 0) : slip, p = car.prec[k];
-    const su = MAPPA.fondoIn(M, wx, wy), terra = su === 0 || su === 3 || su === 4, bagnato = su === 6;
+    const su = MAPPA.fondoIn(M, wx, wy), terra = su === 0 || su === 3 || su === 4, bagnato = su === 6; if (terra) suTerra++;
     if (!bagnato && (f > 0.22 || (terra && car.sp > 3)) && p && Math.hypot(wx - p[0], wy - p[1]) < 3) MAPPA.segna(M, p[0], p[1], wx, wy, terra ? 0.3 + f * 0.5 : f * 0.9, terra);
     car.prec[k] = [wx, wy];
     if (!dav) {
@@ -3949,6 +4073,7 @@ function passo(dt) {
         nuvola(wx + (Math.random() - 0.5) * 0.4, wy + (Math.random() - 0.5) * 0.4, car.vx * 0.18 + (Math.random() - 0.5) * 1.4, car.vy * 0.18 + (Math.random() - 0.5) * 1.4, col, terra || bagnato ? 0.5 : 0.3 + slip * 0.25); }
     }
   }
+  car.suTerra = suTerra / 4;
   for (const p of fumo) { p.l += dt; p.x += p.vx * dt; p.y += p.vy * dt; const k = Math.max(0, 1 - 1.6 * dt); p.vx *= k; p.vy *= k; p.r += p.cresce * dt; }
   if (fumo.length && fumo[0].l >= fumo[0].max) fumo = fumo.filter(p => p.l < p.max);
   if (car.colpo > 1.2) {
@@ -4003,29 +4128,29 @@ function punteggio(dt) {
   if (D.p > 0) { if (car.fuori >= 3) { car.fuoriT += dt; if (car.fuoriT > 0.3) perdi('FUORI STRADA!'); } else car.fuoriT = 0; if (car.u < -3 && car.sp > 4) perdi('TESTACODA!'); }
 }
 
-// ---------- suoni: il motore (come in Pixel Drift) ----------
-let mot = null;
+// ---------- suoni: il motore (ROMBO, in suono.js), le gomme, la terra sotto le ruote ----------
+let mot = null, gom = null;
 function motore() {
-  const vuole = !pausa && opt.suoni && PD.aok() && car;
-  const actx = PD.actx;
-  if (vuole && !mot && actx && PD.noiseBuf) {
-    const o1 = actx.createOscillator(), o2 = actx.createOscillator(), f = actx.createBiquadFilter(), g = actx.createGain(), s = actx.createBufferSource(), fs = actx.createBiquadFilter(), gs = actx.createGain();
-    o1.type = car.P.voce[2]; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 600; g.gain.value = 0; o1.connect(f); o2.connect(f); f.connect(g); g.connect(PD.master);
-    s.buffer = PD.noiseBuf; s.loop = true; fs.type = 'bandpass'; fs.frequency.value = 1000; fs.Q.value = 2.2; gs.gain.value = 0; s.connect(fs); fs.connect(gs); gs.connect(PD.master);
-    o1.start(); o2.start(); s.start(); mot = { o1, o2, f, g, s, fs, gs };
+  const vuole = !pausa && opt.suoni && PD.aok() && car, actx = PD.actx;
+  if (vuole && actx && PD.noiseBuf) {
+    if (!mot || mot.i !== opt.auto) { if (mot) mot.m.spegni(); mot = { i: opt.auto, m: ROMBO.collega(actx, PD.master, opt.auto) }; }
+    if (!gom) {   // lo stridio delle gomme: rumore in due bande strette; la terra: rumore basso
+      const s = actx.createBufferSource(), f1 = actx.createBiquadFilter(), f2 = actx.createBiquadFilter(), g2 = actx.createGain(), g = actx.createGain(), ft = actx.createBiquadFilter(), gt = actx.createGain();
+      s.buffer = PD.noiseBuf; s.loop = true; f1.type = 'bandpass'; f1.frequency.value = 1000; f1.Q.value = 4.5; f2.type = 'bandpass'; f2.frequency.value = 1500; f2.Q.value = 7; g2.gain.value = 0.55; g.gain.value = 0;
+      s.connect(f1); f1.connect(g); s.connect(f2); f2.connect(g2); g2.connect(g); g.connect(PD.master);
+      ft.type = 'lowpass'; ft.frequency.value = 420; ft.Q.value = 0.7; gt.gain.value = 0; s.connect(ft); ft.connect(gt); gt.connect(PD.master); s.start(); gom = { f1, f2, g, ft, gt };
+    }
   }
-  if (!mot) return;
+  if (!mot || !actx) return;
   const t = actx.currentTime;
   if (vuole) {
-    const fr = car.P.voce[0] + car.rpm * car.P.voce[1];
-    mot.o1.type = car.P.voce[2];
-    mot.o1.frequency.setTargetAtTime(fr, t, 0.03); mot.o2.frequency.setTargetAtTime(fr / 2, t, 0.03);
-    mot.f.frequency.setTargetAtTime(420 + car.rpm * (car.gasFinto ? 2100 : 900), t, 0.05);
-    mot.g.gain.setTargetAtTime(car.gasFinto ? 0.03 : 0.015, t, 0.05);
-    mot.gs.gain.setTargetAtTime(car.fuori >= 2 ? 0 : Math.min(0.045, car.slip * 0.05 * Math.min(1, car.sp / 8)), t, 0.06);
-    mot.fs.frequency.setTargetAtTime(820 + Math.min(car.sp, 32) * 20, t, 0.08);
-  } else { mot.g.gain.setTargetAtTime(0, t, 0.04); mot.gs.gain.setTargetAtTime(0, t, 0.04); }
+    const Mt = mot.m.Mt; mot.m.suona(Math.max(Mt.minimo, car.rpm * Mt.rosso), car.gasFinto ? 1 : 0, car.limite || 0, VOL_MOTORE);
+    if (gom) { const liv = car.fuori >= 2 ? 0 : Math.max(car.slip, 0.3 * (car.stride || 0)) * Math.min(1, car.sp / 8), fr = 900 + Math.min(car.sp, 34) * 17;
+      gom.g.gain.setTargetAtTime(0.9 * liv, t, 0.05); gom.f1.frequency.setTargetAtTime(fr, t, 0.08); gom.f2.frequency.setTargetAtTime(fr * 1.52, t, 0.08);
+      gom.gt.gain.setTargetAtTime(0.5 * (car.suTerra || 0) * Math.min(1, car.sp / 18), t, 0.08); gom.ft.frequency.setTargetAtTime(260 + Math.min(car.sp, 30) * 14, t, 0.1); }
+  } else { mot.m.zitto(); if (gom) { gom.g.gain.setTargetAtTime(0, t, 0.04); gom.gt.gain.setTargetAtTime(0, t, 0.04); } }
 }
+const VOL_MOTORE = 0.34;
 
 // ---------- disegno ----------
 function minimappa() { const r = Math.round(Math.min(W, H) * 0.13); return { x: Math.round(r * 0.25) + r, y: Math.round(r * 0.25) + r + (window.__alto || 0) * dpr, r }; }
@@ -4078,6 +4203,7 @@ function hud(V) {
   // velocità e luoghi scoperti, sotto la minimappa
   const vel = String(Math.round(car.sp * 3.6)), yv = mm.y + mm.r + q * 7.4, wv = largo(vel, q * 5.6), wu = largo(' km/h', q * 2.5, 700), x0 = mm.x - (wv + wu) / 2;
   scr(vel, x0, yv, q * 5.6, '#ffffff', 0, 800); scr(' km/h', x0 + wv, yv, q * 2.5, '#d5dbe6', 0, 700);
+  scr(car.u < -0.5 ? 'R' : (car.marcia || 1) + 'ª', mm.x + mm.r, yv, q * 3.4, car.limite ? '#ff7a4a' : '#ffd23f', 2, 800);   // la marcia (arancione sul limitatore)
   scr('LUOGHI ' + scoperti.size + '/' + M.luoghi.length, mm.x, yv + q * 3.9, q * 2.3, '#8fe07a', 1, 700, 0.06);
   // punti e distruzione, sotto i tasti CARTA e MENU
   const sotto = top + 54 * dpr;
@@ -4156,7 +4282,7 @@ function ciclo(t) {
   requestAnimationFrame(ciclo);
   if (window.__fermo || inGarage) { ultimo = t; return; }
   let dt = (t - ultimo) / 1000; ultimo = t; if (dt > 0.1) dt = 0.1;
-  if (!pausa) { acc += dt; while (acc >= 1 / 60) { passo(1 / 60); acc -= 1 / 60; } }
+  if (!pausa) { acc += dt; while (acc >= 1 / 60) { passo(1 / 60); acc -= 1 / 60; } } else motore();   // in pausa il motore tace
   const t0 = performance.now(); disegna(); const td = performance.now() - t0;
   // se il telefono fatica, si disegna con meno punti
   contati++; if (dt > 0.024) lenti++; if (contati >= 120) { if (lenti > 60) { if (MONDO) scala3 = Math.max(0.55, scala3 - 0.15); else if (scalaQ > 0.6) scalaQ = Math.max(0.6, scalaQ - 0.2); } contati = 0; lenti = 0; }
@@ -4169,6 +4295,7 @@ function avvia() {
   setTimeout(() => {
     const t0 = performance.now();
     M = creaIsola(); window.__mossi = MAPPA.sistemaPali(M);
+    try { ROMBO.prepara(opt.auto); } catch (e) { console.warn('il rombo non si prepara: ' + e.message); }   // i cicli del motore si calcolano qui, mentre si aspetta
     const t1 = performance.now();
     try { MONDO = AUTO3D.mondo(M, GLC); } catch (e) { console.warn('il 3D non parte: ' + e.message); MONDO = null; }
     if (!MONDO) GLC.style.display = 'none';
@@ -4182,7 +4309,7 @@ function avvia() {
     requestAnimationFrame(t => { ultimo = t; requestAnimationFrame(ciclo); });
   }, 30);
 }
-window.__demo = { get M() { return M; }, get car() { return car; }, get G() { return G; }, cam, metti, saltaA, passo: n => { for (let i = 0; i < n; i++) passo(1 / 60); }, disegna, apriCarta, apriMenu, chiudiTutto, opt, get mondo() { return MONDO; }, get fumo() { return fumo; }, get traffico() { return TRAF; }, get inGarage() { return inGarage; }, get garage() { return garage; }, entraInGarage };
+window.__demo = { get M() { return M; }, get car() { return car; }, get G() { return G; }, cam, metti, saltaA, passo: n => { for (let i = 0; i < n; i++) passo(1 / 60); }, disegna, apriCarta, apriMenu, chiudiTutto, opt, get mondo() { return MONDO; }, get fumo() { return fumo; }, get traffico() { return TRAF; }, get inGarage() { return inGarage; }, get mot() { return mot; }, get gom() { return gom; }, get garage() { return garage; }, entraInGarage };
 avvia();
 })();
 </script>
