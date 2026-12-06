@@ -2210,17 +2210,24 @@ const mix = (a, t, b) => { const A = hex(a), B = hex(b); return 'rgb(' + A.map((
 //  kGas, kMano: quanto il muso può girare oltre la tenuta quando il retrotreno è partito, col gas a fondo e col freno a mano
 //  giroMax: giri del muso al massimo (rad/s) · tau: prontezza della rotazione · ang: angolo di derapata che l'auto tiene da sola (a bassa e ad alta velocità)
 //  allinea: quanto in fretta il muso torna sulla corsa quando il retrotreno riprende · mezzaL, mezzaW: ingombro per gli urti
+//  LA GUIDA IN PRESA (tutto quel che segue vale a retrotreno a posto e gomme sotto il picco: in derapata non cambia niente)
+//  presa, presaAlta: quanto tengono di più le gomme che lavorano rispetto a quelle che scivolano, fino a 60 km/h e oltre i 190 · pronta: quanto in fretta il muso si mette all'angolo che serve alla curva
+//  tauPresa: prontezza della rotazione in presa · strisciata: quanto frenano le gomme sterzate (in curva stretta si perde velocità) · cerchio: quanta spinta si perde quando le gomme lavorano tutte di lato
+//  frenoGiro: quanto si gira di meno frenando a fondo
 // COME SI GUIDA. In presa l'auto segue lo sterzo fin dove le gomme tengono: a sterzo tutto girato fa la curva più stretta possibile a quella velocità, senza scomporsi
-// (se si arriva troppo forte allarga: si frena o si alza il piede). La derapata si cerca: il freno a mano fa partire il retrotreno; da lì gas e sterzo la tengono,
+// (se si arriva troppo forte allarga: si frena o si alza il piede). Lo sterzo è pronto: il muso entra subito, e l'auto in curva stretta perde velocità da sola,
+// così tenendo lo sterzo girato la curva si stringe; alzando il piede si stringe di più, frenando ancora di più (si entra in curva frenando). La derapata si cerca: il freno a mano fa partire il retrotreno; da lì gas e sterzo la tengono,
 // e a ogni posizione della leva corrisponde il suo angolo (leva a metà = poco angolo, veloce e larga; leva in fondo = tanto angolo, e l'auto rallenta e stringe).
 // Si chiude alzando il piede, raddrizzando lo sterzo o controsterzando.
 const AUTO = [
   { nome: 'KAMINARI GT', sotto: 'COUPÉ BITURBO: PESANTE E POTENTE', voti: [5, 2, 4], massa: 1480,
     spinta: 6.6, pot: 150, cx: 0.0012, rotol: 0.25, motore: 1.3, freno: 10.5, retro: 4, vRetro: 9, grip: 10.5, picco: 0.13, scivola: 0.86, gasGrip: 0.87, gasDer: 1.0, manoGrip: 0.5, manoFreno: 3.2,
-    raggio: 6.2, k0: 0.92, kGas: 2.3, kMano: 2.6, giroMax: 2.3, tau: 0.15, angBasso: 1.2, angAlto: 0.96, allinea: 2.6, mezzaL: 2.3, mezzaW: 0.98, voce: [46, 150, 'sawtooth'], turbo: 1 },
+    raggio: 5.4, k0: 0.92, kGas: 2.3, kMano: 2.6, giroMax: 2.3, tau: 0.15, angBasso: 1.2, angAlto: 0.96, allinea: 2.6, mezzaL: 2.3, mezzaW: 0.98, voce: [46, 150, 'sawtooth'], turbo: 1,
+    presa: 1.55, presaAlta: 1.2, pronta: 7, tauPresa: 0.1, strisciata: 0.34, cerchio: 0.8, frenoGiro: 0.2 },
   { nome: 'FURETTO', sotto: 'LEGGERA E NERVOSA: GIRA IN UN FAZZOLETTO', voti: [3, 5, 5], massa: 1040,
     spinta: 5.3, pot: 88, cx: 0.00118, rotol: 0.25, motore: 1.1, freno: 10.5, retro: 4, vRetro: 9, grip: 10.0, picco: 0.14, scivola: 0.88, gasGrip: 0.87, gasDer: 1.15, manoGrip: 0.5, manoFreno: 3.0,
-    raggio: 5.2, k0: 0.93, kGas: 2.0, kMano: 2.8, giroMax: 2.8, tau: 0.1, angBasso: 1.3, angAlto: 1.08, allinea: 3.0, mezzaL: 2.0, mezzaW: 0.86, voce: [68, 215, 'square'], turbo: 0 }
+    raggio: 4.6, k0: 0.93, kGas: 2.0, kMano: 2.8, giroMax: 2.8, tau: 0.1, angBasso: 1.3, angAlto: 1.08, allinea: 3.0, mezzaL: 2.0, mezzaW: 0.86, voce: [68, 215, 'square'], turbo: 0,
+    presa: 1.65, presaAlta: 1.25, pronta: 9, tauPresa: 0.08, strisciata: 0.32, cerchio: 0.75, frenoGiro: 0.2 }
 ];
 const DER0 = 0.15, DER1 = 0.3;   // angoli di traverso (rad) tra i quali il gas «tiene» la derapata: sotto il primo l'auto è in presa
 // Un passo dell'auto. c: { x, y, vx, vy, a, w, der, scossa } (a: direzione del muso, cresce girando a destra) · inp: { st, gas, freno, mano } · mu: tenuta del fondo (1 asfalto)
@@ -2240,11 +2247,15 @@ function passoAuto(c, P, inp, mu, dt, erba) {
   // le gomme, di lato: fino all'angolo di picco tengono sempre di più, oltre scivolano
   const x = w / (P.picco * Math.max(sp, 6)), ax = Math.abs(x);
   const T = ax <= 1 ? Math.sin(ax * Math.PI / 2) : P.scivola + (1 - P.scivola) * Math.exp(-(ax - 1) * (ax - 1) / 2.2);
-  const aLat = -Math.sign(x) * gG * T * (inp.mano ? P.manoGrip : 1) * (1 - (1 - P.gasGrip) * inp.gas * Math.min(1, ax));
+  // in presa (retrotreno a posto, gomme sotto il picco, niente freno a mano) le gomme tengono di più: è la differenza tra una gomma che lavora e una che scivola
+  const inPresa = (1 - der) * (1 - sstep(0.9, 1.4, ax)) * (inp.mano ? 0 : 1), kp = 1 + (lerp(P.presa || 1, P.presaAlta || 1, sstep(17, 53, sp)) - 1) * inPresa, cg = (1 - P.gasGrip) * inp.gas;
+  const aLat = -Math.sign(x) * gG * kp * T * (inp.mano ? P.manoGrip : 1) * (1 - cg * Math.min(1, ax));
+  const uso = Math.min(1, T) * inPresa, uso2 = uso * uso;   // quanta della tenuta di lato si sta usando (in presa)
   // in avanti: motore, aria, freni
   let aLon = -(P.cx * u * Math.abs(u)) - (Math.abs(u) > 0.3 ? P.rotol * Math.sign(u) : 0) - (erba ? erba * Math.max(-1, Math.min(1, u / 8)) : 0);   // erba e sabbia frenano di più quanto più si va forte (da fermi se ne esce)
+  if (Math.abs(u) > 0.3) aLon -= Math.sign(u) * (P.strisciata || 0) * gG * uso2;   // le gomme sterzate frenano: tenendo lo sterzo girato l'auto rallenta e la curva si stringe
   if (inp.freno > 0) aLon -= u > 0.6 ? inp.freno * P.freno * mu : (u > -P.vRetro ? inp.freno * P.retro : 0);
-  else if (inp.gas > 0) aLon += inp.gas * Math.min(P.spinta * mu, P.pot / Math.max(Math.abs(u), 3)) * (1 + (P.gasDer - 1) * sstep(0.8, 1.6, ax));
+  else if (inp.gas > 0) aLon += inp.gas * Math.min(P.spinta * mu, P.pot / Math.max(Math.abs(u), 3)) * (1 + (P.gasDer - 1) * sstep(0.8, 1.6, ax)) * (1 - (P.cerchio || 0) * uso2);   // (le gomme che lavorano tutte di lato non hanno più niente per spingere)
   else aLon -= Math.max(-1, Math.min(1, u)) * P.motore;
   let axw = ca * aLon - sa * aLat, ayw = sa * aLon + ca * aLat;
   if (inp.mano && sp > 0.2) { const k = P.manoFreno * mu / sp; axw -= c.vx * k; ayw -= c.vy * k; }   // ruote dietro bloccate: frena lungo la corsa
@@ -2252,12 +2263,12 @@ function passoAuto(c, P, inp, mu, dt, erba) {
   if (!inp.gas && !inp.freno && Math.hypot(c.vx, c.vy) < 0.25) { c.vx = 0; c.vy = 0; }
   // il muso: quanto in fretta può girare. In presa, quanto le gomme riescono a far girare la corsa (col gas un po' meno; frenando forte meno ancora)
   const s = inp.st;
-  let wMax = Math.min(Math.abs(u) / P.raggio, P.k0 * (1 - (1 - P.gasGrip) * inp.gas) * (1 - 0.3 * inp.freno) * gG / Math.max(sp, 1));
+  let wMax = Math.min(Math.abs(u) / P.raggio, P.k0 * (1 - cg) * (1 - (P.frenoGiro === undefined ? 0.3 : P.frenoGiro) * inp.freno) * gG * kp / Math.max(sp, 1));
   if (u > -1 && der > 0) {   // a retrotreno partito il muso gira più in fretta di quanto la corsa possa seguirlo: col freno a mano, o col gas
     const forza = Math.max(inp.mano ? 1 : 0, inp.gas), wSl = Math.min(P.giroMax, (inp.mano ? P.kMano : P.kGas) * gG / Math.max(sp, 5));
     if (wSl > wMax) wMax += (wSl - wMax) * forza * der;
   }
-  let wT = s * wMax * (u < -0.5 ? -1 : 1);
+  let wT = s * wMax * (u < -0.5 ? -1 : 1); const wChiesto = wT;
   if (sp > 1 && !inp.mano) {
     // l'auto tiene da sola un angolo massimo: più sterzo non la fa girare su se stessa (col freno a mano tirato sì)
     const oV = (c.vx * ayw - c.vy * axw) / (sp * sp), lim = lerp(P.angBasso, P.angAlto, sstep(5, 15, sp));
@@ -2268,9 +2279,14 @@ function passoAuto(c, P, inp, mu, dt, erba) {
     const fuori = beta - Math.max(-lim, Math.min(lim, beta)); if (fuori) wT += 4 * fuori;
     // quando il retrotreno riprende, il muso torna da solo sulla corsa (oltre il piccolo angolo che le gomme usano in presa)
     const ecc = beta - Math.max(-P.picco, Math.min(P.picco, beta)); if (ecc && u > 0) wT += P.allinea * ecc * (1 - der);
+    // la prontezza dello sterzo: il muso si mette subito all'angolo che serve alle gomme per fare la curva chiesta (e torna dritto appena si raddrizza),
+    // invece di arrivarci piano piano girando al passo della curva. Vale in presa e ad angoli piccoli: in derapata il muso lo comandano gas e sterzo, come prima.
+    if (P.pronta && u > 2) { const T0 = Math.abs(wChiesto) * sp / Math.max(1e-6, gG * kp); let axV = Math.asin(Math.min(0.985, T0)) * 2 / Math.PI; axV = Math.asin(Math.min(0.985, T0 / (1 - cg * axV))) * 2 / Math.PI;
+      const bV = -Math.sign(wChiesto) * Math.atan2(axV * P.picco * Math.max(sp, 6), Math.abs(u) + 0.4), err = Math.max(-P.picco, Math.min(P.picco, beta - bV));
+      wT += P.pronta * err * (1 - der) * sstep(2, 6, u) * (1 - sstep(1.0, 1.6, Math.abs(beta) / P.picco)); }
   }
   const sc = c.scossa || 0; if (sc > 0) c.scossa = Math.max(0, sc - dt * 2.2);
-  c.w += (wT - c.w) * (1 - Math.exp(-dt / (P.tau * (1 + 6 * sc))));
+  c.w += (wT - c.w) * (1 - Math.exp(-dt / (lerp(P.tauPresa || P.tau, P.tau, der) * (1 + 6 * sc))));
   c.a += c.w * dt;
   c.x += c.vx * dt; c.y += c.vy * dt;
   return beta;
@@ -4221,6 +4237,8 @@ function creaMondo(M, canvas) {
 
   // ----- l'auto -----
   const auto3 = {}, mats = [], vern = { tipo: 0, col: [0.5, 0.5, 0.5], par: [0.5, 0.6, 1, 0], linee: true }; mats[K.VERNICE] = vern;
+  // gli stop: di solito a luce di posizione, forti quando si frena (col tasto, tirando indietro la leva o col freno a mano)
+  const stopM = { tipo: 5, col: MATERIALI[K.STOP].col, par: Array.from(MATERIALI[K.STOP].par) }, stopPieno = stopM.par[3]; mats[K.STOP] = stopM; let stopL = 0;
   const corpi3 = [];
   // l'auto q coi pezzi scelti (ala: quale alettone; cer: quale disegno di cerchi, -1 quello di serie). La carrozzeria si fa una volta per modello, i pezzi una volta per scelta.
   function prep(q, ala = 1, cer = -1) {
@@ -4320,9 +4338,10 @@ function creaMondo(M, canvas) {
     gl.enable(gl.CULL_FACE);
     // l'auto: carrozzeria (che si corica un po' in curva), pezzi e ruote che girano
     const v = VERNICI[S.vernice % VERNICI.length]; vern.col = v[1]; vern.par[1] = v[2];
+    stopL += ((car.freno || car.mano ? 1 : 0) - stopL) * Math.min(1, (S.dt || 0) * 20 + (S.dt ? 0 : 1)); stopM.par[3] = stopPieno * (0.34 + 0.9 * stopL);
     R.vp = VPm; R.cam = eye; R.sole = [SOLE[0], SOLE[1], SOLE[2], 1]; R.esp = 1.0;
     giroA += car.u * S.dt / D.rr; giroP += (car.mano ? 0 : car.u * (1 + 0.6 * Math.min(1, Math.abs(car.slip || 0)))) * S.dt / D.rr;
-    const Mc = M4.mul(M4.tras(car.x, -car.y, 0), M4.rotZ(-car.a)), Mb = M4.mul(Mc, M4.rotX(-clamp(car.w * car.u * 0.0032, -0.055, 0.055)));
+    const Mc = M4.mul(M4.tras(car.x, -car.y, 0), M4.rotZ(-car.a)), Mb = M4.di(Mc, M4.rotX(-(car.rollio === undefined ? clamp(car.w * car.u * 0.0032, -0.055, 0.055) : car.rollio)), M4.rotY(car.becco || 0));   // la carrozzeria si corica in curva e beccheggia (le ruote restano a terra)
     R.disegna(A.geo, Mb, mats, A.extra, false); R.disegna(A.pezzi, Mb, mats, null, false);
     D.assi.forEach((xa, i) => [1, -1].forEach(lato => { const Mr = M4.di(Mc, M4.tras(xa, lato * D.carr, D.rr), M4.rotZ((i ? -(car.sterzoVis || 0) : 0) + (lato < 0 ? PI : 0)), M4.rotX(-0.035));
       R.disegna(A.gira, M4.mul(Mr, M4.rotY((i ? giroA : giroP) * lato)), mats, A.exR, false); R.disegna(A.ferma, M4.mul(Mr, M4.rotY(lato < 0 ? (i ? 0.25 : PI - 0.25) : (i ? PI - 0.25 : 0.25))), mats, null, false); }));
@@ -5092,10 +5111,13 @@ function base() {
   if (d < 3.4 && car.sp < 2.2) entraInGarage();
 }
 let dritta = LS('isola_dritte', 0);   // le prime volte si ricorda come si derapa
+let larga = LS('isola_larga', 0), largaT = 0, largaFino = 0;   // e, quando si allarga in curva a gas giù, come la si stringe
 function passo(dt) {
   traffico(dt); base();
   time += dt; G.tempo += dt;
   if (dritta < 3 && dritta >= 0 && time > 5 && car.sp > 9 && !msg && !window.__pilota) { dici('MANO + STERZO: PARTE LA DERAPATA', '#ffd23f'); salva('isola_dritte', dritta + 1); dritta = -1; }
+  if (larga < 3 && !window.__pilota && car.sp > 19 && car.gas && !car.mano && Math.abs(car.st) > 0.9 && (car.der || 0) < 0.1 && G.tempo > largaFino) { largaT += dt;
+    if (largaT > 1.2 && !msg) { dici(opt.gasAuto ? 'CURVA LARGA? FRENA UN ATTIMO' : 'CURVA LARGA? ALZA IL GAS O FRENA', '#ffd23f'); salva('isola_larga', ++larga); largaFino = G.tempo + 40; largaT = 0; } } else largaT = 0;
   if (msg && (msg.l += dt) > 1.6) msg = null;
   if (banner && (banner.l += dt) > 3) banner = null;
   const P = car.P, m = car.m;
@@ -5130,8 +5152,13 @@ function passo(dt) {
   if (car.gasPrima && !car.gasFinto && car.rpm > 0.72 && time - (car.sfiatoT || -9) > 1.3) { car.sfiatoT = time; PD.suoni.sfiato(P.turbo);   // al rilascio, su di giri: sfiato e scoppiettii (non a raffica)
     for (let k = 0; k < 2; k++) nuvola(car.x - ca * (P.mezzaL + 0.2), car.y - sa * (P.mezzaL + 0.2), car.vx * 0.9 - ca * 2, car.vy * 0.9 - sa * 2, k ? '#ffd76a' : '#ff9a3c', 0.95, 0.1 + k * 0.04, 1.2, 0.16 + k * 0.08); }
   car.gasPrima = car.gasFinto;
-  const der = sstep(0.1, 0.35, Math.abs(car.beta)), sv = clamp(lerp(car.st * 0.5, car.beta * 0.85 + car.st * 0.22, der), -0.72, 0.72);
+  const der = sstep(0.1, 0.35, Math.abs(car.beta)), svPresa = lerp(car.st * 0.5, clamp(2.7 * car.w / Math.max(Math.abs(car.u), 3) * (car.u < 0 ? -1 : 1) + car.st * 0.13, -0.5, 0.5), sstep(3, 9, Math.abs(car.u)));   // (in presa, ad andatura, le ruote girano di quanto serve alla curva: poco, in velocità)
+  const sv = clamp(lerp(svPresa, car.beta * 0.85 + car.st * 0.22, der), -0.72, 0.72);
   car.sterzoVis += (sv - car.sterzoVis) * Math.min(1, dt * 14);
+  // il peso dell'auto, a vista: la carrozzeria si corica in curva, si siede in accelerazione e affonda il muso in frenata (le accelerazioni vere dell'ultimo passo, un po' addolcite)
+  { const pv = car.velPrima || [car.vx, car.vy], ax = (car.vx - pv[0]) / dt, ay = (car.vy - pv[1]) / dt, aLon = clamp(ax * ca + ay * sa, -20, 20), aLat = clamp(-ax * sa + ay * ca, -20, 20); car.velPrima = [car.vx, car.vy];
+    car.rollio = (car.rollio || 0) + (clamp(aLat * 0.0052, -0.085, 0.085) - (car.rollio || 0)) * Math.min(1, dt * 7);
+    car.becco = (car.becco || 0) + (clamp(-aLon * 0.0034, -0.026, 0.04) - (car.becco || 0)) * Math.min(1, dt * 6); }
   // segni delle gomme e fumo (o terra, o spruzzi d'acqua)
   let suTerra = 0;
   for (let k = 0; k < 4; k++) {

@@ -25,7 +25,8 @@ window.__pista = (ri, auto, ALAT, verso) => {
     let vt = 60; for (let k = idx; k < n && s[k] - s[idx] < 160; k++) { const vc = Math.sqrt(ALAT / Math.max(kl[k], 1e-4)), d = Math.max(0, s[k] - s[idx] - 3 - v * 0.15); vt = Math.min(vt, Math.sqrt(vc * vc + 2 * aBr * d)); }
     if (L - s[idx] < 40) vt = Math.min(vt, Math.sqrt(2 * aBr * Math.max(0, L - s[idx] - 8)) + 2);   // in fondo si rallenta
     const gas = v < vt - 0.4 ? 1 : 0, freno = v > vt + 1.2 ? 1 : 0;
-    const wMax = Math.min(Math.abs(car.u || v) / P.raggio, P.k0 * (1 - 0.13 * gas) * (1 - 0.3 * freno) * P.grip * mu / Math.max(v, 1));
+    const sst = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, kp = P.presa ? P.presa + (P.presaAlta - P.presa) * sst(17, 53, v) : 1;   // (come passoAuto: in presa le gomme tengono di più)
+    const wMax = Math.min(Math.abs(car.u || v) / P.raggio, P.k0 * (1 - (1 - P.gasGrip) * gas) * (1 - (P.frenoGiro === undefined ? 0.3 : P.frenoGiro) * freno) * P.grip * mu * kp / Math.max(v, 1));
     return { st: Math.max(-1, Math.min(1, v * kpp / Math.max(wMax, 0.05))), gas, freno, mano: 0 };
   };
   let dist = 0; const reg = []; window.__reg = null;

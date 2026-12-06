@@ -2,11 +2,33 @@
 
 Il gioco si chiama **Driftland** (deciso dall'utente il 6 dicembre). Repository GitHub: **BLFRLRNZ/Driftland** (creato dall'utente; `origin` di /home/claude/drift3d, ramo main: dopo ogni passo `git push origin main`). GitHub Pages lo deve accendere l'utente (Settings → Pages → ramo main, cartella principale); il sito si costruisce con `python3 sito.py` dalla cartella principale.
 
-Artifact «Driftland» (slug 189565bd-cfe2-493f-8793-5b0465700cf1): ultima versione pubblicata la **17**, id `1796565344-c65c` (da passare come base_version alla prossima pubblicazione, dopo `list_files`). Si costruisce con `python3 build.py index.html` da questa cartella (i pezzi possono includerne altri: `/*@nome.js@*/`). Il vecchio «Driftland · garage» (slug b5246aee-9603-477d-9abb-486022bc41f1) è superato: chiedere all'utente se cancellarlo.
+Artifact «Driftland» (slug 189565bd-cfe2-493f-8793-5b0465700cf1): ultima versione pubblicata la **18**, id `1796567699-694b` (da passare come base_version alla prossima pubblicazione, dopo `list_files`). Si costruisce con `python3 build.py index.html` da questa cartella (i pezzi possono includerne altri: `/*@nome.js@*/`). Il vecchio «Driftland · garage» (slug b5246aee-9603-477d-9abb-486022bc41f1) è superato: chiedere all'utente se cancellarlo.
 Strumenti di prova in /home/claude/isola/strumenti (copia in isola/strumenti): vedi.py (foto in punti dati; angolo 9 = strada più vicina; `vis=N` sceglie la visuale), **alto.py** (telecamera libera: "x,y,verso,distanza,inclinazione", senza scritte sopra),
 guida.py (guida a fasi), giro.py (guida a caso con disegno), prove3.py (menu, tocco, verticale), base.py (garage), traffico.py, urti.py, citta.py (scorribanda), pista.py (pilota su tutte le strade), carta.py, foglio.py, js.py.
+**presa.js** (`node strumenti/presa.js [demo_auto.js]`: la guida in presa a tavolino: prontezza dello sterzo, strada che serve per una curva a gomito col gas / a piede alzato / frenando, cambio di corsia, cerchio a tutto sterzo),
+guida.py ora accetta fasi «passi|st|gas|mano|freno», `vis=N` e `lato=dist,incl[,angolo]` (telecamera libera sull'auto), pista.py [da:a] [auto] [alat] (il pilota conosce la presa nuova: provare anche con alat 11),
 **giri.py** pagina [minuti] (il traffico da solo per N minuti di gioco, con un rottame seminato in corsia ogni 25 s: conta marce indietro, scatti di sterzo, salti, fuori asfalto, contromano, auto sovrapposte, auto bloccate, stalli, aggiramenti),
 **manovre.py** pagina prefisso "strada,s,verso,k;x,y,angolo,dist,incl;quante;passi[;strada,dx,dy][;strada,s,verso,k,rotazione]" (fa nascere un'auto del traffico e la fotografa dall'alto mentre fa la manovra; il quinto pezzo forza una svolta, il sesto mette un rottame).
+
+## Guida in presa (chiesto il 6 dicembre, ore 15:09: «la macchina non gira, non è reattiva; il drift va bene così, ma sul resto la macchina non va bene… più realistica»)
+
+FATTO, provato al banco e nel gioco, pubblicato (versione 18). Tutto in `passoAuto` (src/demo_auto.js), e vale solo a retrotreno a posto e gomme sotto il picco (`inPresa`): in derapata non cambia niente
+(50 righe di derapata del banco confrontate prima/dopo: uguali entro l'ultima cifra).
+- **Che cosa non andava** (misure di prima, GT): a tutto sterzo l'auto ci metteva 0,3 s a girare e dopo mezzo secondo si era spostata di 20-30 cm; col gas giù non girava proprio (da 50 km/h servivano 67 m in avanti per una curva a gomito,
+  perché accelerava e allargava: cerchio di 150 m a 130 km/h); frenando andava quasi dritta; cambio di corsia in 1,6 s.
+- **Sterzo pronto** (`pronta`, `tauPresa`): il muso si mette subito all'angolo che serve alle gomme per la curva chiesta (correzione sull'angolo di deriva, con il valore di regime calcolato dalla curva delle gomme), invece di arrivarci girando al passo della curva.
+  Rotazione al 90% in 0,13 s; accelerazione di lato piena in 0,25-0,3 s; smorzato (uno slalom resta entro ±6° di deriva).
+- **Più tenuta in presa** (`presa` 1,55 GT / 1,65 Furetto fino a 60 km/h, `presaAlta` 1,2 / 1,25 oltre i 190): circa 1,5 g di lato a piede alzato, 1,3 col gas. Raggio minimo più stretto (`raggio` 5,4 / 4,6 m).
+- **La curva si stringe da sola** (`strisciata`): le gomme sterzate frenano (fino a ~3 m/s² a tutto sterzo); **cerchio di aderenza** (`cerchio`): a gomme tutte impegnate di lato la spinta cala (resta il 20-25%).
+  Così: tutto sterzo col gas = l'auto perde un po' di velocità e chiude (da fermi finisce in tondo a 29 km/h su 5,5 m di raggio, non più a 130 km/h su 150 m); alzando il piede chiude di più; frenando ancora di più (`frenoGiro` 0,2: si entra in curva frenando).
+- **Numeri adesso** (GT, `node strumenti/presa.js`): gomito da 90 km/h a piede alzato 31 m in avanti (prima 55), col gas 48 m (prima 142), frenando si ferma in 21 m girando; da 50 km/h col gas 17 m (prima 67), alzato 11 m (prima 19);
+  di lato dopo 0,5 s 0,8 m (prima 0,2), dopo 1 s 4,3 m (prima 1,8); cambio di corsia 1,2 s (prima 1,6). Il Furetto un po' più svelto.
+- **A vista** (demo.js, mondo3d.js): la carrozzeria si corica in curva e beccheggia in frenata e accelerazione dalle accelerazioni vere (`car.rollio`, `car.becco`); le ruote davanti ad andatura sterzano di quanto serve alla curva (poco, in velocità);
+  gli stop si accendono frenando (tasto, leva tirata o freno a mano), se no stanno a luce di posizione.
+- **Suggerimento**: le prime tre volte che si allarga in curva a gas giù compare «CURVA LARGA? ALZA IL GAS O FRENA» (`isola_larga` nel telefono).
+- **Prove**: banco (presa.js, banco.js), fondi che tengono meno e passaggi asfalto/erba (niente scatti né derapate involontarie), nel gioco: pilota automatico su tutte le 70 strade nei due versi con le due auto (GT 139/140, Furetto 140/140, zero botte; la sola fuori è il sentiero del parco)
+  e con curve tirate a 11 m/s² di lato (prima impossibile: tutte le strade d'asfalto pulite), scorribanda in città, urti, giro a caso, menu/tocco/garage, traffico: nessun errore. NON provato: il telefono vero e soprattutto la sensazione al pollice.
+- **Se l'utente la vuole diversa**, i numeri sono nelle due righe di AUTO in demo_auto.js: più/meno agile = `presa`; più/meno nervosa = `pronta`; rallenta troppo/poco in curva = `strisciata` e `cerchio`; gira troppo poco frenando = `frenoGiro`.
 
 ## Auto del traffico (chiesto il 6 dicembre, ore 12:13: «sono delle saponette colorate… vanno marcia indietro… arrivano alla fine della strada e si invertono con un movimento strano»)
 

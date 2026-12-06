@@ -317,10 +317,13 @@ function base() {
   if (d < 3.4 && car.sp < 2.2) entraInGarage();
 }
 let dritta = LS('isola_dritte', 0);   // le prime volte si ricorda come si derapa
+let larga = LS('isola_larga', 0), largaT = 0, largaFino = 0;   // e, quando si allarga in curva a gas giù, come la si stringe
 function passo(dt) {
   traffico(dt); base();
   time += dt; G.tempo += dt;
   if (dritta < 3 && dritta >= 0 && time > 5 && car.sp > 9 && !msg && !window.__pilota) { dici('MANO + STERZO: PARTE LA DERAPATA', '#ffd23f'); salva('isola_dritte', dritta + 1); dritta = -1; }
+  if (larga < 3 && !window.__pilota && car.sp > 19 && car.gas && !car.mano && Math.abs(car.st) > 0.9 && (car.der || 0) < 0.1 && G.tempo > largaFino) { largaT += dt;
+    if (largaT > 1.2 && !msg) { dici(opt.gasAuto ? 'CURVA LARGA? FRENA UN ATTIMO' : 'CURVA LARGA? ALZA IL GAS O FRENA', '#ffd23f'); salva('isola_larga', ++larga); largaFino = G.tempo + 40; largaT = 0; } } else largaT = 0;
   if (msg && (msg.l += dt) > 1.6) msg = null;
   if (banner && (banner.l += dt) > 3) banner = null;
   const P = car.P, m = car.m;
@@ -355,8 +358,13 @@ function passo(dt) {
   if (car.gasPrima && !car.gasFinto && car.rpm > 0.72 && time - (car.sfiatoT || -9) > 1.3) { car.sfiatoT = time; PD.suoni.sfiato(P.turbo);   // al rilascio, su di giri: sfiato e scoppiettii (non a raffica)
     for (let k = 0; k < 2; k++) nuvola(car.x - ca * (P.mezzaL + 0.2), car.y - sa * (P.mezzaL + 0.2), car.vx * 0.9 - ca * 2, car.vy * 0.9 - sa * 2, k ? '#ffd76a' : '#ff9a3c', 0.95, 0.1 + k * 0.04, 1.2, 0.16 + k * 0.08); }
   car.gasPrima = car.gasFinto;
-  const der = sstep(0.1, 0.35, Math.abs(car.beta)), sv = clamp(lerp(car.st * 0.5, car.beta * 0.85 + car.st * 0.22, der), -0.72, 0.72);
+  const der = sstep(0.1, 0.35, Math.abs(car.beta)), svPresa = lerp(car.st * 0.5, clamp(2.7 * car.w / Math.max(Math.abs(car.u), 3) * (car.u < 0 ? -1 : 1) + car.st * 0.13, -0.5, 0.5), sstep(3, 9, Math.abs(car.u)));   // (in presa, ad andatura, le ruote girano di quanto serve alla curva: poco, in velocità)
+  const sv = clamp(lerp(svPresa, car.beta * 0.85 + car.st * 0.22, der), -0.72, 0.72);
   car.sterzoVis += (sv - car.sterzoVis) * Math.min(1, dt * 14);
+  // il peso dell'auto, a vista: la carrozzeria si corica in curva, si siede in accelerazione e affonda il muso in frenata (le accelerazioni vere dell'ultimo passo, un po' addolcite)
+  { const pv = car.velPrima || [car.vx, car.vy], ax = (car.vx - pv[0]) / dt, ay = (car.vy - pv[1]) / dt, aLon = clamp(ax * ca + ay * sa, -20, 20), aLat = clamp(-ax * sa + ay * ca, -20, 20); car.velPrima = [car.vx, car.vy];
+    car.rollio = (car.rollio || 0) + (clamp(aLat * 0.0052, -0.085, 0.085) - (car.rollio || 0)) * Math.min(1, dt * 7);
+    car.becco = (car.becco || 0) + (clamp(-aLon * 0.0034, -0.026, 0.04) - (car.becco || 0)) * Math.min(1, dt * 6); }
   // segni delle gomme e fumo (o terra, o spruzzi d'acqua)
   let suTerra = 0;
   for (let k = 0; k < 4; k++) {

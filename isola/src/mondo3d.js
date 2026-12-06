@@ -354,6 +354,8 @@ function creaMondo(M, canvas) {
 
   // ----- l'auto -----
   const auto3 = {}, mats = [], vern = { tipo: 0, col: [0.5, 0.5, 0.5], par: [0.5, 0.6, 1, 0], linee: true }; mats[K.VERNICE] = vern;
+  // gli stop: di solito a luce di posizione, forti quando si frena (col tasto, tirando indietro la leva o col freno a mano)
+  const stopM = { tipo: 5, col: MATERIALI[K.STOP].col, par: Array.from(MATERIALI[K.STOP].par) }, stopPieno = stopM.par[3]; mats[K.STOP] = stopM; let stopL = 0;
   const corpi3 = [];
   // l'auto q coi pezzi scelti (ala: quale alettone; cer: quale disegno di cerchi, -1 quello di serie). La carrozzeria si fa una volta per modello, i pezzi una volta per scelta.
   function prep(q, ala = 1, cer = -1) {
@@ -453,9 +455,10 @@ function creaMondo(M, canvas) {
     gl.enable(gl.CULL_FACE);
     // l'auto: carrozzeria (che si corica un po' in curva), pezzi e ruote che girano
     const v = VERNICI[S.vernice % VERNICI.length]; vern.col = v[1]; vern.par[1] = v[2];
+    stopL += ((car.freno || car.mano ? 1 : 0) - stopL) * Math.min(1, (S.dt || 0) * 20 + (S.dt ? 0 : 1)); stopM.par[3] = stopPieno * (0.34 + 0.9 * stopL);
     R.vp = VPm; R.cam = eye; R.sole = [SOLE[0], SOLE[1], SOLE[2], 1]; R.esp = 1.0;
     giroA += car.u * S.dt / D.rr; giroP += (car.mano ? 0 : car.u * (1 + 0.6 * Math.min(1, Math.abs(car.slip || 0)))) * S.dt / D.rr;
-    const Mc = M4.mul(M4.tras(car.x, -car.y, 0), M4.rotZ(-car.a)), Mb = M4.mul(Mc, M4.rotX(-clamp(car.w * car.u * 0.0032, -0.055, 0.055)));
+    const Mc = M4.mul(M4.tras(car.x, -car.y, 0), M4.rotZ(-car.a)), Mb = M4.di(Mc, M4.rotX(-(car.rollio === undefined ? clamp(car.w * car.u * 0.0032, -0.055, 0.055) : car.rollio)), M4.rotY(car.becco || 0));   // la carrozzeria si corica in curva e beccheggia (le ruote restano a terra)
     R.disegna(A.geo, Mb, mats, A.extra, false); R.disegna(A.pezzi, Mb, mats, null, false);
     D.assi.forEach((xa, i) => [1, -1].forEach(lato => { const Mr = M4.di(Mc, M4.tras(xa, lato * D.carr, D.rr), M4.rotZ((i ? -(car.sterzoVis || 0) : 0) + (lato < 0 ? PI : 0)), M4.rotX(-0.035));
       R.disegna(A.gira, M4.mul(Mr, M4.rotY((i ? giroA : giroP) * lato)), mats, A.exR, false); R.disegna(A.ferma, M4.mul(Mr, M4.rotY(lato < 0 ? (i ? 0.25 : PI - 0.25) : (i ? PI - 0.25 : 0.25))), mats, null, false); }));
