@@ -270,6 +270,7 @@ function pila(NX, NY, NZ, riempi, pal, passo) {
 }
 const pal = (...cols) => [null, ...cols.map(c => typeof c === 'string' ? [...hex(c), 1.05, 0.78] : c)];
 let MOD = null;
+const modelloDi = (O, o) => { if (o.t === 'auto') return O.autoM(o.k || 0); const m = O[o.t]; return Array.isArray(m) ? m[((o.k || 0) % m.length + m.length) % m.length] : m; };   // il modello di una cosa (quelle con più varianti scelgono con k)
 function modelli() {   // tutti i modelli delle cose della mappa, fatti una volta sola
   if (MOD) return MOD;
   MOD = {};
@@ -298,6 +299,15 @@ function modelli() {   // tutti i modelli delle cose della mappa, fatti una volt
   MOD.lettino = pila(19, 7, 4, M => { M.box(0, 18, 0, 6, 2, 2, 1); M.box(0, 5, 0, 6, 3, 3, 1); for (const x of [1, 17]) for (const y of [0, 6]) M.box(x, x, y, y, 0, 1, 2); for (let x = 0; x < 19; x += 2) M.set(x, 3, 2, 3); }, pal('#f4f0e6', '#9a9a9a', '#5fb0e0'));
   MOD.masso = [0, 1, 2].map(k => pila(14, 14, 9, M => { const r = rng(70 + k); for (let z = 0; z < 9; z++) for (let y = 0; y < 14; y++) for (let x = 0; x < 14; x++) if (Math.hypot(x - 6.5, (y - 6.5) * 1.2) <= 6.4 * Math.sqrt(1 - Math.pow(z / 9, 1.6)) - r() * 1.1) M.set(x, y, z, z > 5 ? 2 : 1); }, pal('#8a8478', '#a09a8d'), 1));
   MOD.cassonetto = pila(18, 11, 13, M => { M.box(0, 17, 0, 10, 1, 11, 1); M.box(0, 17, 0, 10, 12, 12, 2); for (const x of [1, 16]) for (const y of [1, 9]) M.set(x, y, 0, 3); }, pal('#3f7d4e', '#2f5f3a', '#222222'));
+  // la bancarella del mercato: banco con la merce, quattro pali e il tendone a righe (vola via intera, e ruzzola)
+  MOD.bancarella = [['#e8483c', '#f4f0e6'], ['#2f7fd8', '#f4f0e6'], ['#f2c230', '#f4f0e6'], ['#3fae5a', '#f4f0e6'], ['#f07a28', '#f4f0e6']].map(([a, b], q) => pila(26, 16, 23, M => {
+    M.box(2, 23, 3, 12, 7, 8, 3); for (const x of [2, 22]) for (const y of [3, 11]) M.box(x, x + 1, y, y + 1, 0, 6, 4);
+    for (let i = 0; i < 5; i++) { M.box(3 + i * 4, 5 + i * 4, 4, 7, 9, 10, 5 + (i + q) % 3); M.box(3 + i * 4, 5 + i * 4, 8, 11, 9, 9, 5 + (i + q + 1) % 3); }
+    for (const x of [0, 24]) for (const y of [0, 14]) M.box(x, x + 1, y, y + 1, 0, 19, 4);
+    for (let x = 0; x < 26; x++) { const c = Math.floor(x / 3) % 2 ? 1 : 2; M.box(x, x, 0, 15, 20, 21, c); M.box(x, x, 0, 1, 17, 19, c); }
+  }, pal(a, b, '#b88a52', '#5d636b', '#e05a2b', '#7fc24a', '#f2d23a')));
+  // un pezzo di steccato di legno, per i campi
+  MOD.steccato = pila(20, 2, 10, M => { M.box(0, 19, 0, 0, 3, 4, 1); M.box(0, 19, 0, 0, 7, 8, 1); for (const x of [1, 9, 10, 18]) M.box(x, x, 0, 1, 0, 9, 2); }, pal('#b08a5a', '#8a6238'));
   MOD.cassaFrutta = pila(6, 4, 3, M => { M.box(0, 5, 0, 3, 0, 2, 1); M.box(1, 4, 1, 2, 2, 2, 2); }, pal('#b88a52', '#e05a2b'));
   MOD.balla = pila(13, 13, 12, M => { for (let z = 0; z < 12; z++) for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) { const d = Math.hypot(x - 6, z - 5.5); if (d <= 6 && y > 0 && y < 12) M.set(x, y, z, d > 5 ? 1 : (y === 1 || y === 11) ? 2 : 1); } }, pal('#d9b860', '#b8963c'), 1);
   MOD.boa = pila(7, 7, 6, M => { for (let z = 0; z < 6; z++) M.disco(z, z < 4 ? 3.2 : 2, z < 3 ? 1 : 2, 3, 3); }, pal('#e8483c', '#f4f0e6'));
@@ -355,6 +365,7 @@ const COSE = {
   albero: { r: 0.45, come: 'fisso', alto: true }, pino: { r: 0.4, come: 'fisso', alto: true }, palma: { r: 0.3, come: 'fisso', alto: true },
   cesp: { r: 0, come: 'nessuno' }, fiori: { r: 0, come: 'nessuno' },
   tavolino: { r: 0.42, come: 'vola', m: 9 }, sedia: { r: 0.26, come: 'vola', m: 4 }, bici: { r: 0.5, come: 'vola', m: 12 }, posta: { r: 0.22, come: 'abbatti', m: 50 }, fioriera: { r: 0.6, come: 'spinge', m: 160 }, vaso: { r: 0.36, come: 'vola', m: 14 },
+  bancarella: { r: 1.05, come: 'vola', m: 45 }, steccato: { r: 0.9, come: 'vola', m: 14 }, lanterna: { r: 0.1, come: 'abbatti', m: 30, alto: true, palo: true },
   stop: { r: 0.1, come: 'abbatti', m: 20, alto: true, palo: true },
   lampione: { r: 0.14, come: 'abbatti', m: 120, alto: true, palo: true }, semaforo: { r: 0.14, come: 'abbatti', m: 120, alto: true, palo: true },
   cartello: { r: 0.1, come: 'abbatti', m: 20, alto: true, palo: true }, bandiera: { r: 0.12, come: 'fisso', alto: true, palo: true }, manica: { r: 0.12, come: 'fisso', alto: true, palo: true }
@@ -819,7 +830,7 @@ function disegnaCose(M, c, V, extra) {
   c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'medium';
   for (const o of lista) {
     if (o.disegna) { o.disegna(c, V, o.sx, o.sy); continue; }
-    const m = o.t === 'auto' ? O.autoM(o.k || 0) : o.t === 'masso' ? O.masso[o.k || 0] : o.t === 'ombrellone' ? O.ombrellone[o.k || 0] : o.t === 'cesp' ? O.cesp[o.k || 0] : O[o.t];
+    const m = modelloDi(O, o);
     if (!m) continue;
     pilaSu(c, m, o.sx, o.sy, o.a + V.phi + (o.t === 'auto' ? 0 : 0), zz, o.z > 0 ? o.z * 6 * zz : 0);
   }
@@ -1044,6 +1055,6 @@ function carta(M, ppm = 0.5) {   // ppm: punti per metro
 }
 
 return { PXM, TS, TM, GM, MU, FRENA, FONDI, COSE, MURI, STILI, stile, contorno, via, clamp, lerp, sstep, angd, rng, hash, rumore, fbm, liscia, ricampiona, tartaruga, linea, puntoA, scosta, rett, tondo, arrotondato, dentro, scatola,
-  nuovoMondo, fondoIn, muroVicino, coseVicine, spostaCosa, rifaiGrigliaCose, altiVicini, luogoIn, segna, vista, preparaRiquadri, sistemaPali, riquadro, dipingi, maschera, RQ, BD, disegnaTerra, disegnaCose, disegnaAlti, pilaSu, pila, modelli, proietta, pianoA, carta, trame, tono, mescola, tela };
+  nuovoMondo, fondoIn, muroVicino, coseVicine, spostaCosa, rifaiGrigliaCose, altiVicini, luogoIn, segna, vista, preparaRiquadri, sistemaPali, riquadro, dipingi, maschera, RQ, BD, disegnaTerra, disegnaCose, disegnaAlti, pilaSu, pila, modelli, modelloDi, proietta, pianoA, carta, trame, tono, mescola, tela };
 })();
 if (typeof module !== 'undefined') module.exports = MAPPA;

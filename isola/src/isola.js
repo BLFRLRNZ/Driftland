@@ -654,10 +654,12 @@ function creaIsola() {
       condomini(1118, 1528, 1232, 1602, r); condomini(1248, 1528, 1330, 1602, r);
       // la piazza del mercato: banchi colorati e cassette (che volano)
       { const x0 = 968, y0 = 1528, x1 = 1100, y1 = 1602; B.poli([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], 'pave', 3.2);
-        for (let fila = 0; fila < 2; fila++) for (let k = 0; k < 7; k++) { const x = x0 + 14 + k * 16, y = y0 + 22 + fila * 30, c = pick(r, ['#e8483c', '#2f7fd8', '#f2c230', '#3fae5a', '#f07a28', '#e8e6e0']);
-          const e = B.edificio(rett(x, y, 7, 4.4), 2.8, { muro: '#9a8a70', fin: 'nessuna', coltetto: c, nudo: true }, { senzaMuri: true }); e.parti[0].z0 = 2.2;
-          for (const [dx, dy] of [[-3.2, -2], [3.2, -2], [-3.2, 2], [3.2, 2]]) B.parte(e, rett(x + dx, y + dy, 0.2, 0.2), 0, 2.2, { muro: '#5d636b', fin: 'nessuna', nudo: true, senzaMuri: true });
-          for (let q = 0; q < 4; q++) B.cosa('cassaFrutta', x - 2.4 + q * 1.6, y + 3.4, { a: tra(r, -0.3, 0.3) }); }
+        // due file doppie di bancarelle (si travolgono: volano via intere), con le cassette davanti e qualche cassa e bancale dietro
+        for (let fila = 0; fila < 4; fila++) for (let k = 0; k < 8; k++) { const x = x0 + 12 + k * 15.4 + (fila % 2) * 2, y = y0 + 15 + fila * 14.5 + (fila > 1 ? 4 : 0), davanti = fila % 2 ? -1 : 1;
+          if (r() < 0.12) continue;   // qualche posto vuoto
+          B.cosa('bancarella', x, y, { a: davanti > 0 ? 0 : PI, k: Math.floor(r() * 5) });
+          for (let q = 0; q < 3; q++) if (r() < 0.75) B.cosa('cassaFrutta', x - 1.4 + q * 1.4 + tra(r, -0.2, 0.2), y + davanti * 1.5, { a: tra(r, -0.4, 0.4) });
+          if (r() < 0.3) B.cosa(pick(r, ['cassa', 'bancale', 'cestino', 'vaso']), x + tra(r, -3.5, 3.5), y - davanti * 1.6, { a: r() * 3 }); }
         B.luogo('PIAZZA DEL MERCATO', [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], { liv: 2 }); }
       // gli alberghi sul lungomare, con la piscina sul tetto e le palme davanti
       for (let k = 0; k < 5; k++) { const x = 925 + k * 84, yl = sulLit(x, 1700)[1], y = Math.min(yl - 30, 1660);
@@ -799,6 +801,15 @@ function creaIsola() {
           B.luogo('LA BASE', rett(cx + ex * 5, cy + ey * 5, LB + 8, DB + 16, q.h), { liv: 2 });
           B.partenzaIn('LA BASE', zx + ex * (fondo / 2 + Rs.hw * 0.5), zy + ey * (fondo / 2 + Rs.hw * 0.5), Math.atan2(ny, nx)); }
       }
+      // il borgo: lanterne lungo i vicoli, a ridosso dei muri, una di qua e una di là
+      for (const Rs of M.strade) { if (Rs.tipo !== 'vicolo') continue; let k = 0;
+        for (let s = 7; s < Rs.Ln.L - 5; s += 18) { const q = puntoA(Rs.Ln, s), lato = (k++ % 2) ? 1 : -1, d = lato * (Rs.hw - 0.35), x = q.x - Math.sin(q.h) * d, y = q.y + Math.cos(q.h) * d; if (B.libero([x, y, 0.3], 2 | 8)) B.cosa('lanterna', x, y, { a: q.h }); } }
+      // la campagna: steccati di legno attorno all'aia e lungo i campi (dove non passano strade); si sfondano
+      { const steccato = (p0, p1) => { const L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), n = Math.floor(L / 2.08), a = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
+          for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = p0[0] + (p1[0] - p0[0]) * t, y = p0[1] + (p1[1] - p0[1]) * t; if (B.libero([x, y, 1.0], 1 | 2 | 16) && !terraNo(x, y)) B.cosa('steccato', x, y, { a }); } };
+        const terraNo = (x, y) => !dentro(x, y, COSTA), giro = (f, salta) => f.forEach((a, i) => { if (!(salta || []).includes(i)) steccato(a, f[(i + 1) % f.length]); });
+        giro(rett(800, 1080, 47, 37, 0.05)); giro([[338, 1156], [652, 1148], [642, 1234], [343, 1240]]); giro([[778, 1138], [828, 1138], [828, 1292], [762, 1302], [768, 1220]]);
+        steccato([666, 1012], [662, 1196]); steccato([760, 1012], [750, 1196]); }
       for (const Rs of M.strade) {
         if (!Rs.marc || Rs.fondo === 'pave') continue;
         const liberi = B.liberi(Rs), passoL = Rs.tipo === 'viale' ? 26 : 30;
@@ -815,7 +826,7 @@ function creaIsola() {
               if (B.occ(x, y) & 2) continue; B.cosa('albero', x, y, { k: 2, s: 0.8, raggio: 1.8 }); }
             for (let s = a + 10; s < b - 10; s += 17) { const k = r(); if (k > 0.35) continue;
               const q = puntoA(Rs.Ln, s), d = lato * (Rs.hw + Rs.marc - 0.6), x = q.x - Math.sin(q.h) * d, y = q.y + Math.cos(q.h) * d; if (!B.libero([x, y, 0.8], 2 | 8)) continue;
-              B.cosa(k < 0.12 ? 'panchina' : k < 0.22 ? 'cestino' : k < 0.29 ? 'idrante' : 'cassaFrutta', x, y, { a: q.h }); }
+              B.cosa(k < 0.12 ? 'panchina' : k < 0.22 ? 'cestino' : k < 0.28 ? 'idrante' : k < 0.32 ? (Rs.marc >= 2.4 ? 'cassonetto' : 'bidone') : 'cassaFrutta', x, y, { a: q.h }); }
           }
         }
       }

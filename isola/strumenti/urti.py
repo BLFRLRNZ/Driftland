@@ -36,6 +36,7 @@ SCENE = {
   'catena':       (0, 90, 0, [['auto', 0, 30, 1.5708, 2], ['auto', 0.3, 37, 1.5708, 9], ['lampione', 0.2, 47], ['cono', 1.5, 34], ['barile', -1.4, 41]], {'gy': 46}, 420, [2, 14, 30, 60, 120, 300], 'a 90 km/h contro due auto in fila, un lampione dietro, un cono e un barile ai lati'),
   'barile50':     (0, 50, 0, [['barile', 0.3, 25], ['bidone', -0.6, 28], ['gomme', 0.9, 31]], {'gy': 40}, 420, [4, 20, 45, 90, 160, 300], 'barile, bidone e gomme a 50 km/h'),
   'jersey50':     (0, 50, 0, [['newjersey', 0, 25, 0], ['cassonetto', 2.6, 27, 0.4], ['balla', -2.4, 27], ['fioriera', 0.9, 31, 0.2]], {'gy': 36}, 360, [4, 20, 45, 90, 160, 250], 'new jersey, cassonetto, balla e fioriera a 50 km/h'),
+  'mercato':      (0, 60, 0, [['bancarella', 0.4, 28, 0, 1], ['bancarella', -3.2, 33, 3.14, 3], ['cassaFrutta', 1.2, 26], ['steccato', 0, 40, 0], ['steccato', 2.08, 40, 0], ['steccato', -2.08, 40, 0], ['lanterna', 0.9, 46]], {'gy': 36}, 360, [3, 12, 24, 40, 70, 200], 'bancarelle, steccato e lanterna a 60 km/h'),
   'idrante':      (0, 55, 0, [['idrante', 0.3, 25], ['posta', -0.6, 30]], {'gy': 32}, 400, [4, 20, 45, 90, 160, 280], 'idrante e cassetta della posta a 55 km/h'),
 }
 async def main():

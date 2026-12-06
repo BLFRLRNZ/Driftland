@@ -11,7 +11,7 @@
 // Usa le variabili del gioco (M, car, G, fumo, scosse, time) e nuvola(), PD.suoni: si chiama solo a gioco avviato.
 const FG = 13;   // gravità «da gioco» (m/s²): un po' più della vera, i voli durano il giusto
 const inMovimento = [], cadenti = [], getti = [], VICF = [], VIC = [];
-const ALT_PALI = { lampione: 7, semaforo: 5.05, cartello: 2.8, stop: 2.67 };
+const ALT_PALI = { lampione: 7, semaforo: 5.05, cartello: 2.8, stop: 2.67, lanterna: 3.3 };
 
 // ---------- forma, massa e carattere di ogni tipo di cosa ----------
 const FORME = new Map();
@@ -19,9 +19,10 @@ function forma(o) {
   if (o.F) return o.F;
   let F = FORME.get(o.t);
   if (!F) {
-    const C = o.C || MAPPA.COSE[o.t] || {}, O = MAPPA.modelli(), md = o.t === 'auto' ? O.autoM(0) : Array.isArray(O[o.t]) ? O[o.t][0] : O[o.t];
+    const C = o.C || MAPPA.COSE[o.t] || {}, O = MAPPA.modelli(), md = MAPPA.modelloDi(O, { t: o.t, k: 0 });
     const lx = md && md.NX ? md.NX * 0.1 : 2 * (C.r || 0.3), ly = md && md.NY ? md.NY * 0.1 : 2 * (C.r || 0.3), h = md && md.NZ ? md.NZ * (md.passo || 1) * 0.1 : 1, m = C.m || 30, auto = o.t === 'auto';
-    const scatola = auto || (C.come === 'spinge' && lx > 1.2 && lx > ly * 1.45), hl = auto ? 2.12 : lx / 2, hw = auto ? 0.9 : ly / 2, r = C.r || 0.3;
+    const scatola = auto || ((C.come === 'spinge' || C.come === 'vola') && lx > 1.2 && lx > ly * 1.45),   // le cose lunghe (auto, new jersey, panchine, steccati…) sono rettangoli, le altre cerchi
+      hl = auto ? 2.12 : lx / 2, hw = auto ? 0.9 : ly / 2, r = C.r || 0.3;
     F = { scatola, hl, hw, r, h, larg: Math.max(0.25, Math.min(lx, ly)), m, im: 1 / m, iI: 1 / (m * (scatola ? (hl * hl + hw * hw) / 3 : r * r / 2 + 0.03)), rag: scatola ? Math.hypot(hl, hw) : r, auto,
       e: auto ? 0.1 : m >= 150 ? 0.14 : m >= 35 ? 0.18 : 0.3,   // quanto rimbalza negli urti
       att: auto ? 8 : m >= 150 ? 8 : 5.5,             // quanto frena strisciando (m/s²)
@@ -107,7 +108,7 @@ function abbatti(o, vx, vy, px, py) {   // un palo si spezza al piede e cade; (v
   o.giu = true; o.giuA = dir; o.pende = null;
   // il piede parte in avanti e di lato (fuori dalla strada di chi l'ha preso); om è la spinta iniziale, poi la gravità fa cadere il palo sempre più in fretta
   o.cade = { dir, th: 0.04, om: clamp(0.3 + sp * (leggero ? 0.2 : 0.07), 0.6, leggero ? 5 : 2.4), max, L, n: 0, fermo: false, r0, r1: Math.round((r0 - sfas) / scatto) * scatto + sfas,
-    vx: max < 1.5 ? 0 : vx * (leggero ? 0.8 : 0.3) - vy / sp * Math.sign(lat) * clamp(sp * 0.2, 2.5, 7), vy: max < 1.5 ? 0 : vy * (leggero ? 0.8 : 0.3) + vx / sp * Math.sign(lat) * clamp(sp * 0.2, 2.5, 7), spin: max < 1.5 ? 0 : clamp(lat, -1, 1) * (leggero ? 2.6 : 0.9) * Math.min(1, sp / 12) };
+    vx: max < 1.5 ? 0 : vx * (leggero ? 0.55 : 0.3) - vy / sp * Math.sign(lat) * clamp(sp * 0.2, 2.5, 7), vy: max < 1.5 ? 0 : vy * (leggero ? 0.55 : 0.3) + vx / sp * Math.sign(lat) * clamp(sp * 0.2, 2.5, 7), spin: max < 1.5 ? 0 : clamp(lat, -1, 1) * (leggero ? 2.6 : 0.9) * Math.min(1, sp / 12) };
   cadenti.push(o);
   if (!leggero) { scintille(o.x, o.y, 0.3, 9); if (o.t === 'lampione' || o.t === 'semaforo') scintille(o.x + dc * 0.5, o.y + ds * 0.5, L - 0.4, 6); }
 }
@@ -155,7 +156,7 @@ function urti() {
     if (o.come === 'vola') {   // leggeri: volano via, l'auto quasi non se ne accorge
       if (!(o.z > 0.05) && vn > 0.5) {   // schizza di lato e in alto, più piano dell'auto: così l'auto gli passa sotto invece di portarselo davanti
         const ca = Math.cos(car.a), sa = Math.sin(car.a), ly = -(o.x - car.x) * sa + (o.y - car.y) * ca, lato = Math.abs(ly) > 0.25 ? Math.sign(ly) : (Math.random() < 0.5 ? -1 : 1), sp = car.sp;
-        const av = 0.5 + Math.random() * 0.3, fuori = (0.2 + Math.random() * 0.22) * sp + 1.5;
+        const av = (0.5 + Math.random() * 0.3) * (F.m > 20 ? 0.75 : 1), fuori = (0.2 + Math.random() * 0.22) * sp + 1.5;
         lancia(o, car.vx * av - sa * lato * fuori + (Math.random() - 0.5) * 2, car.vy * av + ca * lato * fuori + (Math.random() - 0.5) * 2, clamp(2.2 + sp * 0.22, 2.5, 8.5) * (F.m > 20 ? 0.75 : 1));
         const perde = Math.min(0.04, F.m * cim * 1.2); car.vx *= 1 - perde; car.vy *= 1 - perde; if (!o.toccata) { rotto(o, 1); o.toccata = true; } PD.suoni.cono(); }
       continue;
@@ -256,7 +257,7 @@ function passoPali(dt) {
         if (forte > 5) { PD.suoni.botta(Math.min(3.5, forte * 0.18)); for (let q = 0; q < 4; q++) nuvola(tx + (Math.random() - 0.5), ty + (Math.random() - 0.5), 0, 0, '#d8d2c4', 0.5, 0.5, 1.8, 0.3); if (o.t === 'lampione' && c.n === 0) scintille(tx, ty, aTerra ? 0.15 : c.L * Math.cos(c.max), 8); }
         if (c.om > 1.5 && c.n < (aTerra ? 2 : 1)) { c.om = -c.om * (aTerra ? 0.3 : 0.18); c.n++; c.th = c.max - 0.002; } else { c.om = 0; c.th = c.max; } } }
     const v = Math.hypot(c.vx, c.vy);   // il piede trascinato via
-    if (v > 0.05) { const k = Math.max(0, v - (c.th >= c.max ? 8.5 : 5) * dt) / v; c.vx *= k; c.vy *= k; o.x += c.vx * dt; o.y += c.vy * dt; c.dir += c.spin * dt; c.spin *= Math.max(0, 1 - 2.5 * dt);
+    if (v > 0.05) { const k = Math.max(0, v - (c.th >= c.max ? 10 : 5) * dt) / v; c.vx *= k; c.vy *= k; o.x += c.vx * dt; o.y += c.vy * dt; c.dir += c.spin * dt; c.spin *= Math.max(0, 1 - 2.5 * dt);
       const mv = MAPPA.muroVicino(M, o.x, o.y); if (mv && mv.d < 0.12) { o.x += mv.nx * (0.12 - mv.d); o.y += mv.ny * (0.12 - mv.d); const vn = c.vx * mv.nx + c.vy * mv.ny; if (vn < 0) { c.vx -= 1.25 * vn * mv.nx; c.vy -= 1.25 * vn * mv.ny; } } }
     else { c.vx = 0; c.vy = 0; if (c.th >= c.max && c.om === 0) { c.fermo = true; o.giuA = c.dir; cadenti.splice(i, 1); } }
   }

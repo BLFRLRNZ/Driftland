@@ -264,6 +264,9 @@ function creaMondo(M, canvas) {
     PALI.semaforo = PALI.sem[0];
     K = cantiere(); K.tronco(0, 0, 0.05, 0, 2.6, col3('#7c8088'), 4); K.scatola(-0.03, 0, 0.03, 0, 0.9, 1.9, 2.8, col3('#2f6fd8'), col3('#2f6fd8')); PALI.cartello = maglia(K.v, K.i);
     K = cantiere(); K.tronco(0, 0, 0.045, 0, 2.0, col3('#8a8e96'), 4); K.scatola(-0.03, 0, 0.03, 0, 0.72, 1.95, 2.67, col3('#d2342c'), col3('#d2342c')); K.scatola(-0.04, 0, 0.04, 0, 0.5, 2.24, 2.38, col3('#f4f0e6'), col3('#f4f0e6')); PALI.stop = maglia(K.v, K.i);
+    K = cantiere(); K.tronco(0, 0, 0.05, 0, 2.9, col3('#2c2e33'), 4); K.scatola(-0.13, 0, 0.13, 0, 0.26, 2.9, 3.24, col3('#3a3c42'), col3('#2c2e33')); K.scatola(-0.19, 0, 0.19, 0, 0.38, 3.24, 3.31, col3('#2c2e33'), col3('#2c2e33'));
+    for (const [nx, ny] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const tx = -ny, ty = nx, c = 0.136, w = 0.1; K.quad([nx * c - tx * w, ny * c - ty * w, 2.95], [nx * c + tx * w, ny * c + ty * w, 2.95], [nx * c + tx * w, ny * c + ty * w, 3.2], [nx * c - tx * w, ny * c - ty * w, 3.2], [nx, ny, 0], col3('#ffd98a'), 128); }
+    PALI.lanterna = maglia(K.v, K.i);   // la lanterna dei vicoli del borgo
     K = cantiere(); K.tronco(0, 0, 0.06, 0, 9, col3('#cfd3d8'), 4); [['#3a9a4a', 0.1], ['#f4f0e6', 0.7], ['#d83a34', 1.3]].forEach(([c, x]) => K.scatola(x, 0, x + 0.6, 0, 0.04, 7.6, 8.6, col3(c), col3(c))); PALI.bandiera = maglia(K.v, K.i);
     K = cantiere(); K.tronco(0, 0, 0.05, 0, 6, col3('#cfd3d8'), 4); for (let q = 0; q < 5; q++) K.scatola(0.2 + q * 0.5, 0, 0.7 + q * 0.5, 0, 0.5 - q * 0.07, 5.45 + q * 0.035, 5.95 - q * 0.035, col3(q % 2 ? '#f4f0e6' : '#f07a28'), col3(q % 2 ? '#e4e0d6' : '#e06a18')); PALI.manica = maglia(K.v, K.i); }
 
@@ -399,7 +402,7 @@ function creaMondo(M, canvas) {
     // le cose piccole
     const O = MAPPA.modelli(); stat.cose = 0;
     for (const o of MAPPA.coseVicine(M, ex + fx * 70, ey + fy * 70, 86, LISTA)) { if (!vede(o.x, o.y, 3)) continue;
-      const m = o.t === 'auto' ? O.autoM(o.k || 0) : o.t === 'masso' ? O.masso[o.k || 0] : o.t === 'ombrellone' ? O.ombrellone[o.k || 0] : o.t === 'cesp' ? O.cesp[o.k || 0] : O[o.t], g = magliaCubetti(m); if (!g) continue; stat.cose++;
+      const m = MAPPA.modelloDi(O, o), g = magliaCubetti(m); if (!g) continue; stat.cose++;
       let mat;   // in piedi; oppure in volo, a ruzzolare, sdraiato su un fianco, a rotolare (i barili)
       if (o.rib) { const F = o.F, h = F ? F.h : 1, lg = F ? F.larg : 0.5, zc = (o.z || 0) + Math.abs(Math.cos(o.rib)) * h / 2 + Math.abs(Math.sin(o.rib)) * lg / 2;
         mat = M4.di(M4.tras(o.x, -o.y, zc), M4.rotZ(-o.ribA), M4.rotY(o.rib), M4.rotZ(o.ribA - (o.a || 0) + (o.psi || 0)), M4.tras(0, 0, -h / 2)); }

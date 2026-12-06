@@ -322,6 +322,7 @@ function pila(NX, NY, NZ, riempi, pal, passo) {
 }
 const pal = (...cols) => [null, ...cols.map(c => typeof c === 'string' ? [...hex(c), 1.05, 0.78] : c)];
 let MOD = null;
+const modelloDi = (O, o) => { if (o.t === 'auto') return O.autoM(o.k || 0); const m = O[o.t]; return Array.isArray(m) ? m[((o.k || 0) % m.length + m.length) % m.length] : m; };   // il modello di una cosa (quelle con più varianti scelgono con k)
 function modelli() {   // tutti i modelli delle cose della mappa, fatti una volta sola
   if (MOD) return MOD;
   MOD = {};
@@ -350,6 +351,15 @@ function modelli() {   // tutti i modelli delle cose della mappa, fatti una volt
   MOD.lettino = pila(19, 7, 4, M => { M.box(0, 18, 0, 6, 2, 2, 1); M.box(0, 5, 0, 6, 3, 3, 1); for (const x of [1, 17]) for (const y of [0, 6]) M.box(x, x, y, y, 0, 1, 2); for (let x = 0; x < 19; x += 2) M.set(x, 3, 2, 3); }, pal('#f4f0e6', '#9a9a9a', '#5fb0e0'));
   MOD.masso = [0, 1, 2].map(k => pila(14, 14, 9, M => { const r = rng(70 + k); for (let z = 0; z < 9; z++) for (let y = 0; y < 14; y++) for (let x = 0; x < 14; x++) if (Math.hypot(x - 6.5, (y - 6.5) * 1.2) <= 6.4 * Math.sqrt(1 - Math.pow(z / 9, 1.6)) - r() * 1.1) M.set(x, y, z, z > 5 ? 2 : 1); }, pal('#8a8478', '#a09a8d'), 1));
   MOD.cassonetto = pila(18, 11, 13, M => { M.box(0, 17, 0, 10, 1, 11, 1); M.box(0, 17, 0, 10, 12, 12, 2); for (const x of [1, 16]) for (const y of [1, 9]) M.set(x, y, 0, 3); }, pal('#3f7d4e', '#2f5f3a', '#222222'));
+  // la bancarella del mercato: banco con la merce, quattro pali e il tendone a righe (vola via intera, e ruzzola)
+  MOD.bancarella = [['#e8483c', '#f4f0e6'], ['#2f7fd8', '#f4f0e6'], ['#f2c230', '#f4f0e6'], ['#3fae5a', '#f4f0e6'], ['#f07a28', '#f4f0e6']].map(([a, b], q) => pila(26, 16, 23, M => {
+    M.box(2, 23, 3, 12, 7, 8, 3); for (const x of [2, 22]) for (const y of [3, 11]) M.box(x, x + 1, y, y + 1, 0, 6, 4);
+    for (let i = 0; i < 5; i++) { M.box(3 + i * 4, 5 + i * 4, 4, 7, 9, 10, 5 + (i + q) % 3); M.box(3 + i * 4, 5 + i * 4, 8, 11, 9, 9, 5 + (i + q + 1) % 3); }
+    for (const x of [0, 24]) for (const y of [0, 14]) M.box(x, x + 1, y, y + 1, 0, 19, 4);
+    for (let x = 0; x < 26; x++) { const c = Math.floor(x / 3) % 2 ? 1 : 2; M.box(x, x, 0, 15, 20, 21, c); M.box(x, x, 0, 1, 17, 19, c); }
+  }, pal(a, b, '#b88a52', '#5d636b', '#e05a2b', '#7fc24a', '#f2d23a')));
+  // un pezzo di steccato di legno, per i campi
+  MOD.steccato = pila(20, 2, 10, M => { M.box(0, 19, 0, 0, 3, 4, 1); M.box(0, 19, 0, 0, 7, 8, 1); for (const x of [1, 9, 10, 18]) M.box(x, x, 0, 1, 0, 9, 2); }, pal('#b08a5a', '#8a6238'));
   MOD.cassaFrutta = pila(6, 4, 3, M => { M.box(0, 5, 0, 3, 0, 2, 1); M.box(1, 4, 1, 2, 2, 2, 2); }, pal('#b88a52', '#e05a2b'));
   MOD.balla = pila(13, 13, 12, M => { for (let z = 0; z < 12; z++) for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) { const d = Math.hypot(x - 6, z - 5.5); if (d <= 6 && y > 0 && y < 12) M.set(x, y, z, d > 5 ? 1 : (y === 1 || y === 11) ? 2 : 1); } }, pal('#d9b860', '#b8963c'), 1);
   MOD.boa = pila(7, 7, 6, M => { for (let z = 0; z < 6; z++) M.disco(z, z < 4 ? 3.2 : 2, z < 3 ? 1 : 2, 3, 3); }, pal('#e8483c', '#f4f0e6'));
@@ -407,6 +417,7 @@ const COSE = {
   albero: { r: 0.45, come: 'fisso', alto: true }, pino: { r: 0.4, come: 'fisso', alto: true }, palma: { r: 0.3, come: 'fisso', alto: true },
   cesp: { r: 0, come: 'nessuno' }, fiori: { r: 0, come: 'nessuno' },
   tavolino: { r: 0.42, come: 'vola', m: 9 }, sedia: { r: 0.26, come: 'vola', m: 4 }, bici: { r: 0.5, come: 'vola', m: 12 }, posta: { r: 0.22, come: 'abbatti', m: 50 }, fioriera: { r: 0.6, come: 'spinge', m: 160 }, vaso: { r: 0.36, come: 'vola', m: 14 },
+  bancarella: { r: 1.05, come: 'vola', m: 45 }, steccato: { r: 0.9, come: 'vola', m: 14 }, lanterna: { r: 0.1, come: 'abbatti', m: 30, alto: true, palo: true },
   stop: { r: 0.1, come: 'abbatti', m: 20, alto: true, palo: true },
   lampione: { r: 0.14, come: 'abbatti', m: 120, alto: true, palo: true }, semaforo: { r: 0.14, come: 'abbatti', m: 120, alto: true, palo: true },
   cartello: { r: 0.1, come: 'abbatti', m: 20, alto: true, palo: true }, bandiera: { r: 0.12, come: 'fisso', alto: true, palo: true }, manica: { r: 0.12, come: 'fisso', alto: true, palo: true }
@@ -871,7 +882,7 @@ function disegnaCose(M, c, V, extra) {
   c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'medium';
   for (const o of lista) {
     if (o.disegna) { o.disegna(c, V, o.sx, o.sy); continue; }
-    const m = o.t === 'auto' ? O.autoM(o.k || 0) : o.t === 'masso' ? O.masso[o.k || 0] : o.t === 'ombrellone' ? O.ombrellone[o.k || 0] : o.t === 'cesp' ? O.cesp[o.k || 0] : O[o.t];
+    const m = modelloDi(O, o);
     if (!m) continue;
     pilaSu(c, m, o.sx, o.sy, o.a + V.phi + (o.t === 'auto' ? 0 : 0), zz, o.z > 0 ? o.z * 6 * zz : 0);
   }
@@ -1096,7 +1107,7 @@ function carta(M, ppm = 0.5) {   // ppm: punti per metro
 }
 
 return { PXM, TS, TM, GM, MU, FRENA, FONDI, COSE, MURI, STILI, stile, contorno, via, clamp, lerp, sstep, angd, rng, hash, rumore, fbm, liscia, ricampiona, tartaruga, linea, puntoA, scosta, rett, tondo, arrotondato, dentro, scatola,
-  nuovoMondo, fondoIn, muroVicino, coseVicine, spostaCosa, rifaiGrigliaCose, altiVicini, luogoIn, segna, vista, preparaRiquadri, sistemaPali, riquadro, dipingi, maschera, RQ, BD, disegnaTerra, disegnaCose, disegnaAlti, pilaSu, pila, modelli, proietta, pianoA, carta, trame, tono, mescola, tela };
+  nuovoMondo, fondoIn, muroVicino, coseVicine, spostaCosa, rifaiGrigliaCose, altiVicini, luogoIn, segna, vista, preparaRiquadri, sistemaPali, riquadro, dipingi, maschera, RQ, BD, disegnaTerra, disegnaCose, disegnaAlti, pilaSu, pila, modelli, modelloDi, proietta, pianoA, carta, trame, tono, mescola, tela };
 })();
 if (typeof module !== 'undefined') module.exports = MAPPA;
 </script>
@@ -1756,10 +1767,12 @@ function creaIsola() {
       condomini(1118, 1528, 1232, 1602, r); condomini(1248, 1528, 1330, 1602, r);
       // la piazza del mercato: banchi colorati e cassette (che volano)
       { const x0 = 968, y0 = 1528, x1 = 1100, y1 = 1602; B.poli([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], 'pave', 3.2);
-        for (let fila = 0; fila < 2; fila++) for (let k = 0; k < 7; k++) { const x = x0 + 14 + k * 16, y = y0 + 22 + fila * 30, c = pick(r, ['#e8483c', '#2f7fd8', '#f2c230', '#3fae5a', '#f07a28', '#e8e6e0']);
-          const e = B.edificio(rett(x, y, 7, 4.4), 2.8, { muro: '#9a8a70', fin: 'nessuna', coltetto: c, nudo: true }, { senzaMuri: true }); e.parti[0].z0 = 2.2;
-          for (const [dx, dy] of [[-3.2, -2], [3.2, -2], [-3.2, 2], [3.2, 2]]) B.parte(e, rett(x + dx, y + dy, 0.2, 0.2), 0, 2.2, { muro: '#5d636b', fin: 'nessuna', nudo: true, senzaMuri: true });
-          for (let q = 0; q < 4; q++) B.cosa('cassaFrutta', x - 2.4 + q * 1.6, y + 3.4, { a: tra(r, -0.3, 0.3) }); }
+        // due file doppie di bancarelle (si travolgono: volano via intere), con le cassette davanti e qualche cassa e bancale dietro
+        for (let fila = 0; fila < 4; fila++) for (let k = 0; k < 8; k++) { const x = x0 + 12 + k * 15.4 + (fila % 2) * 2, y = y0 + 15 + fila * 14.5 + (fila > 1 ? 4 : 0), davanti = fila % 2 ? -1 : 1;
+          if (r() < 0.12) continue;   // qualche posto vuoto
+          B.cosa('bancarella', x, y, { a: davanti > 0 ? 0 : PI, k: Math.floor(r() * 5) });
+          for (let q = 0; q < 3; q++) if (r() < 0.75) B.cosa('cassaFrutta', x - 1.4 + q * 1.4 + tra(r, -0.2, 0.2), y + davanti * 1.5, { a: tra(r, -0.4, 0.4) });
+          if (r() < 0.3) B.cosa(pick(r, ['cassa', 'bancale', 'cestino', 'vaso']), x + tra(r, -3.5, 3.5), y - davanti * 1.6, { a: r() * 3 }); }
         B.luogo('PIAZZA DEL MERCATO', [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], { liv: 2 }); }
       // gli alberghi sul lungomare, con la piscina sul tetto e le palme davanti
       for (let k = 0; k < 5; k++) { const x = 925 + k * 84, yl = sulLit(x, 1700)[1], y = Math.min(yl - 30, 1660);
@@ -1901,6 +1914,15 @@ function creaIsola() {
           B.luogo('LA BASE', rett(cx + ex * 5, cy + ey * 5, LB + 8, DB + 16, q.h), { liv: 2 });
           B.partenzaIn('LA BASE', zx + ex * (fondo / 2 + Rs.hw * 0.5), zy + ey * (fondo / 2 + Rs.hw * 0.5), Math.atan2(ny, nx)); }
       }
+      // il borgo: lanterne lungo i vicoli, a ridosso dei muri, una di qua e una di là
+      for (const Rs of M.strade) { if (Rs.tipo !== 'vicolo') continue; let k = 0;
+        for (let s = 7; s < Rs.Ln.L - 5; s += 18) { const q = puntoA(Rs.Ln, s), lato = (k++ % 2) ? 1 : -1, d = lato * (Rs.hw - 0.35), x = q.x - Math.sin(q.h) * d, y = q.y + Math.cos(q.h) * d; if (B.libero([x, y, 0.3], 2 | 8)) B.cosa('lanterna', x, y, { a: q.h }); } }
+      // la campagna: steccati di legno attorno all'aia e lungo i campi (dove non passano strade); si sfondano
+      { const steccato = (p0, p1) => { const L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), n = Math.floor(L / 2.08), a = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
+          for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = p0[0] + (p1[0] - p0[0]) * t, y = p0[1] + (p1[1] - p0[1]) * t; if (B.libero([x, y, 1.0], 1 | 2 | 16) && !terraNo(x, y)) B.cosa('steccato', x, y, { a }); } };
+        const terraNo = (x, y) => !dentro(x, y, COSTA), giro = (f, salta) => f.forEach((a, i) => { if (!(salta || []).includes(i)) steccato(a, f[(i + 1) % f.length]); });
+        giro(rett(800, 1080, 47, 37, 0.05)); giro([[338, 1156], [652, 1148], [642, 1234], [343, 1240]]); giro([[778, 1138], [828, 1138], [828, 1292], [762, 1302], [768, 1220]]);
+        steccato([666, 1012], [662, 1196]); steccato([760, 1012], [750, 1196]); }
       for (const Rs of M.strade) {
         if (!Rs.marc || Rs.fondo === 'pave') continue;
         const liberi = B.liberi(Rs), passoL = Rs.tipo === 'viale' ? 26 : 30;
@@ -1917,7 +1939,7 @@ function creaIsola() {
               if (B.occ(x, y) & 2) continue; B.cosa('albero', x, y, { k: 2, s: 0.8, raggio: 1.8 }); }
             for (let s = a + 10; s < b - 10; s += 17) { const k = r(); if (k > 0.35) continue;
               const q = puntoA(Rs.Ln, s), d = lato * (Rs.hw + Rs.marc - 0.6), x = q.x - Math.sin(q.h) * d, y = q.y + Math.cos(q.h) * d; if (!B.libero([x, y, 0.8], 2 | 8)) continue;
-              B.cosa(k < 0.12 ? 'panchina' : k < 0.22 ? 'cestino' : k < 0.29 ? 'idrante' : 'cassaFrutta', x, y, { a: q.h }); }
+              B.cosa(k < 0.12 ? 'panchina' : k < 0.22 ? 'cestino' : k < 0.28 ? 'idrante' : k < 0.32 ? (Rs.marc >= 2.4 ? 'cassonetto' : 'bidone') : 'cassaFrutta', x, y, { a: q.h }); }
           }
         }
       }
@@ -3458,6 +3480,9 @@ function creaMondo(M, canvas) {
     PALI.semaforo = PALI.sem[0];
     K = cantiere(); K.tronco(0, 0, 0.05, 0, 2.6, col3('#7c8088'), 4); K.scatola(-0.03, 0, 0.03, 0, 0.9, 1.9, 2.8, col3('#2f6fd8'), col3('#2f6fd8')); PALI.cartello = maglia(K.v, K.i);
     K = cantiere(); K.tronco(0, 0, 0.045, 0, 2.0, col3('#8a8e96'), 4); K.scatola(-0.03, 0, 0.03, 0, 0.72, 1.95, 2.67, col3('#d2342c'), col3('#d2342c')); K.scatola(-0.04, 0, 0.04, 0, 0.5, 2.24, 2.38, col3('#f4f0e6'), col3('#f4f0e6')); PALI.stop = maglia(K.v, K.i);
+    K = cantiere(); K.tronco(0, 0, 0.05, 0, 2.9, col3('#2c2e33'), 4); K.scatola(-0.13, 0, 0.13, 0, 0.26, 2.9, 3.24, col3('#3a3c42'), col3('#2c2e33')); K.scatola(-0.19, 0, 0.19, 0, 0.38, 3.24, 3.31, col3('#2c2e33'), col3('#2c2e33'));
+    for (const [nx, ny] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const tx = -ny, ty = nx, c = 0.136, w = 0.1; K.quad([nx * c - tx * w, ny * c - ty * w, 2.95], [nx * c + tx * w, ny * c + ty * w, 2.95], [nx * c + tx * w, ny * c + ty * w, 3.2], [nx * c - tx * w, ny * c - ty * w, 3.2], [nx, ny, 0], col3('#ffd98a'), 128); }
+    PALI.lanterna = maglia(K.v, K.i);   // la lanterna dei vicoli del borgo
     K = cantiere(); K.tronco(0, 0, 0.06, 0, 9, col3('#cfd3d8'), 4); [['#3a9a4a', 0.1], ['#f4f0e6', 0.7], ['#d83a34', 1.3]].forEach(([c, x]) => K.scatola(x, 0, x + 0.6, 0, 0.04, 7.6, 8.6, col3(c), col3(c))); PALI.bandiera = maglia(K.v, K.i);
     K = cantiere(); K.tronco(0, 0, 0.05, 0, 6, col3('#cfd3d8'), 4); for (let q = 0; q < 5; q++) K.scatola(0.2 + q * 0.5, 0, 0.7 + q * 0.5, 0, 0.5 - q * 0.07, 5.45 + q * 0.035, 5.95 - q * 0.035, col3(q % 2 ? '#f4f0e6' : '#f07a28'), col3(q % 2 ? '#e4e0d6' : '#e06a18')); PALI.manica = maglia(K.v, K.i); }
 
@@ -3593,7 +3618,7 @@ function creaMondo(M, canvas) {
     // le cose piccole
     const O = MAPPA.modelli(); stat.cose = 0;
     for (const o of MAPPA.coseVicine(M, ex + fx * 70, ey + fy * 70, 86, LISTA)) { if (!vede(o.x, o.y, 3)) continue;
-      const m = o.t === 'auto' ? O.autoM(o.k || 0) : o.t === 'masso' ? O.masso[o.k || 0] : o.t === 'ombrellone' ? O.ombrellone[o.k || 0] : o.t === 'cesp' ? O.cesp[o.k || 0] : O[o.t], g = magliaCubetti(m); if (!g) continue; stat.cose++;
+      const m = MAPPA.modelloDi(O, o), g = magliaCubetti(m); if (!g) continue; stat.cose++;
       let mat;   // in piedi; oppure in volo, a ruzzolare, sdraiato su un fianco, a rotolare (i barili)
       if (o.rib) { const F = o.F, h = F ? F.h : 1, lg = F ? F.larg : 0.5, zc = (o.z || 0) + Math.abs(Math.cos(o.rib)) * h / 2 + Math.abs(Math.sin(o.rib)) * lg / 2;
         mat = M4.di(M4.tras(o.x, -o.y, zc), M4.rotZ(-o.ribA), M4.rotY(o.rib), M4.rotZ(o.ribA - (o.a || 0) + (o.psi || 0)), M4.tras(0, 0, -h / 2)); }
@@ -3896,7 +3921,7 @@ function disegnaAuto(c, V, sx, sy) {
 // Usa le variabili del gioco (M, car, G, fumo, scosse, time) e nuvola(), PD.suoni: si chiama solo a gioco avviato.
 const FG = 13;   // gravità «da gioco» (m/s²): un po' più della vera, i voli durano il giusto
 const inMovimento = [], cadenti = [], getti = [], VICF = [], VIC = [];
-const ALT_PALI = { lampione: 7, semaforo: 5.05, cartello: 2.8, stop: 2.67 };
+const ALT_PALI = { lampione: 7, semaforo: 5.05, cartello: 2.8, stop: 2.67, lanterna: 3.3 };
 
 // ---------- forma, massa e carattere di ogni tipo di cosa ----------
 const FORME = new Map();
@@ -3904,9 +3929,10 @@ function forma(o) {
   if (o.F) return o.F;
   let F = FORME.get(o.t);
   if (!F) {
-    const C = o.C || MAPPA.COSE[o.t] || {}, O = MAPPA.modelli(), md = o.t === 'auto' ? O.autoM(0) : Array.isArray(O[o.t]) ? O[o.t][0] : O[o.t];
+    const C = o.C || MAPPA.COSE[o.t] || {}, O = MAPPA.modelli(), md = MAPPA.modelloDi(O, { t: o.t, k: 0 });
     const lx = md && md.NX ? md.NX * 0.1 : 2 * (C.r || 0.3), ly = md && md.NY ? md.NY * 0.1 : 2 * (C.r || 0.3), h = md && md.NZ ? md.NZ * (md.passo || 1) * 0.1 : 1, m = C.m || 30, auto = o.t === 'auto';
-    const scatola = auto || (C.come === 'spinge' && lx > 1.2 && lx > ly * 1.45), hl = auto ? 2.12 : lx / 2, hw = auto ? 0.9 : ly / 2, r = C.r || 0.3;
+    const scatola = auto || ((C.come === 'spinge' || C.come === 'vola') && lx > 1.2 && lx > ly * 1.45),   // le cose lunghe (auto, new jersey, panchine, steccati…) sono rettangoli, le altre cerchi
+      hl = auto ? 2.12 : lx / 2, hw = auto ? 0.9 : ly / 2, r = C.r || 0.3;
     F = { scatola, hl, hw, r, h, larg: Math.max(0.25, Math.min(lx, ly)), m, im: 1 / m, iI: 1 / (m * (scatola ? (hl * hl + hw * hw) / 3 : r * r / 2 + 0.03)), rag: scatola ? Math.hypot(hl, hw) : r, auto,
       e: auto ? 0.1 : m >= 150 ? 0.14 : m >= 35 ? 0.18 : 0.3,   // quanto rimbalza negli urti
       att: auto ? 8 : m >= 150 ? 8 : 5.5,             // quanto frena strisciando (m/s²)
@@ -3992,7 +4018,7 @@ function abbatti(o, vx, vy, px, py) {   // un palo si spezza al piede e cade; (v
   o.giu = true; o.giuA = dir; o.pende = null;
   // il piede parte in avanti e di lato (fuori dalla strada di chi l'ha preso); om è la spinta iniziale, poi la gravità fa cadere il palo sempre più in fretta
   o.cade = { dir, th: 0.04, om: clamp(0.3 + sp * (leggero ? 0.2 : 0.07), 0.6, leggero ? 5 : 2.4), max, L, n: 0, fermo: false, r0, r1: Math.round((r0 - sfas) / scatto) * scatto + sfas,
-    vx: max < 1.5 ? 0 : vx * (leggero ? 0.8 : 0.3) - vy / sp * Math.sign(lat) * clamp(sp * 0.2, 2.5, 7), vy: max < 1.5 ? 0 : vy * (leggero ? 0.8 : 0.3) + vx / sp * Math.sign(lat) * clamp(sp * 0.2, 2.5, 7), spin: max < 1.5 ? 0 : clamp(lat, -1, 1) * (leggero ? 2.6 : 0.9) * Math.min(1, sp / 12) };
+    vx: max < 1.5 ? 0 : vx * (leggero ? 0.55 : 0.3) - vy / sp * Math.sign(lat) * clamp(sp * 0.2, 2.5, 7), vy: max < 1.5 ? 0 : vy * (leggero ? 0.55 : 0.3) + vx / sp * Math.sign(lat) * clamp(sp * 0.2, 2.5, 7), spin: max < 1.5 ? 0 : clamp(lat, -1, 1) * (leggero ? 2.6 : 0.9) * Math.min(1, sp / 12) };
   cadenti.push(o);
   if (!leggero) { scintille(o.x, o.y, 0.3, 9); if (o.t === 'lampione' || o.t === 'semaforo') scintille(o.x + dc * 0.5, o.y + ds * 0.5, L - 0.4, 6); }
 }
@@ -4040,7 +4066,7 @@ function urti() {
     if (o.come === 'vola') {   // leggeri: volano via, l'auto quasi non se ne accorge
       if (!(o.z > 0.05) && vn > 0.5) {   // schizza di lato e in alto, più piano dell'auto: così l'auto gli passa sotto invece di portarselo davanti
         const ca = Math.cos(car.a), sa = Math.sin(car.a), ly = -(o.x - car.x) * sa + (o.y - car.y) * ca, lato = Math.abs(ly) > 0.25 ? Math.sign(ly) : (Math.random() < 0.5 ? -1 : 1), sp = car.sp;
-        const av = 0.5 + Math.random() * 0.3, fuori = (0.2 + Math.random() * 0.22) * sp + 1.5;
+        const av = (0.5 + Math.random() * 0.3) * (F.m > 20 ? 0.75 : 1), fuori = (0.2 + Math.random() * 0.22) * sp + 1.5;
         lancia(o, car.vx * av - sa * lato * fuori + (Math.random() - 0.5) * 2, car.vy * av + ca * lato * fuori + (Math.random() - 0.5) * 2, clamp(2.2 + sp * 0.22, 2.5, 8.5) * (F.m > 20 ? 0.75 : 1));
         const perde = Math.min(0.04, F.m * cim * 1.2); car.vx *= 1 - perde; car.vy *= 1 - perde; if (!o.toccata) { rotto(o, 1); o.toccata = true; } PD.suoni.cono(); }
       continue;
@@ -4141,7 +4167,7 @@ function passoPali(dt) {
         if (forte > 5) { PD.suoni.botta(Math.min(3.5, forte * 0.18)); for (let q = 0; q < 4; q++) nuvola(tx + (Math.random() - 0.5), ty + (Math.random() - 0.5), 0, 0, '#d8d2c4', 0.5, 0.5, 1.8, 0.3); if (o.t === 'lampione' && c.n === 0) scintille(tx, ty, aTerra ? 0.15 : c.L * Math.cos(c.max), 8); }
         if (c.om > 1.5 && c.n < (aTerra ? 2 : 1)) { c.om = -c.om * (aTerra ? 0.3 : 0.18); c.n++; c.th = c.max - 0.002; } else { c.om = 0; c.th = c.max; } } }
     const v = Math.hypot(c.vx, c.vy);   // il piede trascinato via
-    if (v > 0.05) { const k = Math.max(0, v - (c.th >= c.max ? 8.5 : 5) * dt) / v; c.vx *= k; c.vy *= k; o.x += c.vx * dt; o.y += c.vy * dt; c.dir += c.spin * dt; c.spin *= Math.max(0, 1 - 2.5 * dt);
+    if (v > 0.05) { const k = Math.max(0, v - (c.th >= c.max ? 10 : 5) * dt) / v; c.vx *= k; c.vy *= k; o.x += c.vx * dt; o.y += c.vy * dt; c.dir += c.spin * dt; c.spin *= Math.max(0, 1 - 2.5 * dt);
       const mv = MAPPA.muroVicino(M, o.x, o.y); if (mv && mv.d < 0.12) { o.x += mv.nx * (0.12 - mv.d); o.y += mv.ny * (0.12 - mv.d); const vn = c.vx * mv.nx + c.vy * mv.ny; if (vn < 0) { c.vx -= 1.25 * vn * mv.nx; c.vy -= 1.25 * vn * mv.ny; } } }
     else { c.vx = 0; c.vy = 0; if (c.th >= c.max && c.om === 0) { c.fermo = true; o.giuA = c.dir; cadenti.splice(i, 1); } }
   }
