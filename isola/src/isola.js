@@ -240,8 +240,12 @@ function creaIsola() {
       tetto.parti[0].z0 = 4.6; B.ombra(rett(cx, cy, 30, 16), 4.6, 5.6, 0.2);
       for (const [dx, dy] of [[-12, -5], [12, -5], [-12, 5], [12, 5]]) { const f = rett(cx + dx, cy + dy, 0.6, 0.6); B.parte(tetto, f, 0, 4.6, { muro: '#cfd3d8', fin: 'nessuna', nudo: true }); }
       for (const dx of [-7, 0, 7]) { const f = rett(cx + dx, cy, 1.2, 2.4); B.parte(tetto, f, 0, 1.6, { muro: '#e8e6e0', fin: 'nessuna', coltetto: '#d8443c', nudo: true }); }
-      palazzo(rett(cx, y1 - 9, 22, 10), 4.2, { muro: '#e8e6e0', fin: 'finestre', vetro: '#3f5168', negozi: true, coltetto: '#d8443c', trama: 'guaina' }, r, 0.5);
+      palazzo(rett(cx, y1 - 9, 22, 10), 4.2, { muro: '#e8e6e0', fin: 'finestre', vetro: '#3f5168', negozi: true, coltetto: '#d8443c', trama: 'guaina', cat: 'liscio', fronte: [cx, cy], botteghe: ['BAR', 'TABACCHI', 'RICAMBI', 'GOMMISTA', 'OFFICINA'], insegna: 'DISTRIBUTORE' }, r, 0.5);
       B.cosa('cartello', x0 + 3, y0 + 3, { h: 7, col: '#d8443c' });
+      // chi fa benzina (le auto ferme alle pompe), i coni, e di fianco al negozio le gomme, i bidoni dell'olio, il cassonetto
+      for (const dx of [-7, 0, 7]) for (const sg of [-1, 1]) if (r() < 0.5) B.cosa('auto', cx + dx + sg * 2.5, cy + tra(r, -1.5, 1.5), { k: Math.floor(r() * 48), a: sg > 0 ? PI / 2 : -PI / 2 });
+      for (const dx of [-3.5, 3.5]) for (const dy of [-4.5, 4.5]) if (r() < 0.6) posa('cono', cx + dx, cy + dy, {}, 0.5, 2 | 8);
+      for (let k = 0; k < 3; k++) posa('gomme', cx - 12.6, y1 - 12 + k * 1.2, {}, 0.6, 2 | 8); for (let k = 0; k < 3; k++) posa('barile', cx + 12.4 + (k % 2) * 0.95, y1 - 11.5 + k * 0.9, {}, 0.6, 2 | 8); posa('cassonetto', cx + 13.2, y1 - 5.5, { a: PI / 2 }, 1.1, 2 | 8);
       B.luogo('DISTRIBUTORE', [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], { liv: 2 });
     };
     const grandeMagazzino = (x0, y0, x1, y1, r) => {
@@ -350,7 +354,7 @@ function creaIsola() {
       const tc = lungo(150, tx + 120), torreC = B.edificio(rett(tc[0], tc[1], 8, 8, a), 20, { muro: '#e2dccf', fin: 'finestre', vetro: '#3f5168', passoF: 3, coltetto: '#cfc8b8', cat: 'liscio' });
       B.parte(torreC, rett(tc[0], tc[1], 11, 11, a), 20, 24, { muro: '#e2dccf', fin: 'vetrata', vetro: '#5aa0c8', passoF: 1.3, coltetto: '#7a7f88' });
       B.parte(torreC, rett(tc[0], tc[1], 2, 2, a), 24, 27, { muro: '#cfd3d8', fin: 'nessuna', nudo: true, senzaMuri: true });
-      const term = lungo(80, tx + 165); palazzo(rett(term[0], term[1], 40, 16, a), 8, { muro: '#e8e2d4', fin: 'finestre', vetro: '#3f6683', passoF: 2.4, largF: 2, trama: 'guaina', cat: 'liscio', insegna: 'AEROPORTO', negozi: true }, r, 1);
+      const term = lungo(80, tx + 165); palazzo(rett(term[0], term[1], 40, 16, a), 8, { muro: '#e8e2d4', fin: 'finestre', vetro: '#3f6683', passoF: 2.4, largF: 2, trama: 'guaina', cat: 'liscio', insegna: 'AEROPORTO', negozi: true, fronte: lungo(80, tx + 200), botteghe: ['BAR', 'TABACCHI', 'NOLEGGIO', 'EDICOLA', 'CAFFÈ'] }, r, 1);
       const aereo = (x, y, ang) => { const e = B.edificio(rett(x, y, 30, 3.4, ang), 3.4, { muro: '#e8e6e0', fin: 'finestre', vetro: '#3a4c60', passoF: 1.4, largF: 0.5, altoF: 0.6, primo: 1.8, coltetto: '#f2f0ea', cat: 'aereo' });
         const ca2 = Math.cos(ang), sa2 = Math.sin(ang); B.parte(e, rett(x + ca2 * 2, y + sa2 * 2, 4, 32, ang), 1.4, 2.0, { muro: '#cfd3d8', fin: 'nessuna', coltetto: '#e2e2dc', nudo: true });
         B.parte(e, rett(x - ca2 * 13, y - sa2 * 13, 3, 10, ang), 2.6, 3, { muro: '#cfd3d8', fin: 'nessuna', coltetto: '#e2e2dc', nudo: true });
@@ -530,7 +534,7 @@ function creaIsola() {
         const cy = 1756 + f * 9 + (x - 740) * 0.04; if (!terra(x, cy + 10)) continue; if (Math.abs(x - 1000) < 20 || Math.abs(x - 860) < 10 || Math.abs(x - 1169) < 10) continue;
         B.cosa('ombrellone', x, cy, { k: (Math.floor(x / 7) + f) % 5 }); if (r() < 0.6) B.cosa('lettino', x + 2, cy + 2.5, { a: 0.1 });
       }
-      for (let k = 0; k < 10; k++) { const x = 760 + k * 4.2; B.edificio(rett(x, 1747, 3.8, 3.4), 2.6, { muro: pick(r, ['#e8483c', '#2f7fd8', '#f2c230', '#3fae5a', '#f4f0e6']), fin: 'nessuna', coltetto: '#f4f0e6', nudo: true }); }
+      for (let k = 0; k < 10; k++) { const x = 760 + k * 4.2; B.edificio(rett(x, 1747, 3.4, 3.8, PI / 2), 2.4, { muro: pick(r, ['#e8483c', '#2f7fd8', '#f2c230', '#3fae5a', '#2f9f9a']), fin: 'nessuna', coltegole: '#f4f0e6', pendenza: 0.3, mat: 254, matTetto: 255, nudo: true }, { tetto: 'capanna' }); }   // le cabine: a righe, col tettuccio bianco
       const bg = B.edificio(rett(1000, 1795, 3, 3), 4, { muro: '#e8483c', fin: 'nessuna', coltetto: '#f4f0e6', nudo: true }, { senzaMuri: true }); bg.parti[0].z0 = 2.4;
       for (const [dx, dy] of [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]]) B.parte(bg, rett(1000 + dx, 1795 + dy, 0.3, 0.3), 0, 2.4, { muro: '#cfd3d8', fin: 'nessuna', nudo: true });
       B.poli([[1164, 1752], [1174, 1752], [1174, 1904], [1164, 1904]], 'legno', 3.5); SUL_MARE.push([[1164, 1752], [1174, 1752], [1174, 1904], [1164, 1904]]); B.muro([[1164, 1790], [1164, 1904], [1174, 1904], [1174, 1790]], 'ringhiera');
@@ -569,7 +573,7 @@ function creaIsola() {
       const sx = 330, sy = 1340;
       B.poli(rett(sx, sy, 64, 40, 0.2), 'campo', 3.2); B.occPoli(rett(sx, sy, 64, 40, 0.2), 16);
       B.segno(3.3, scatola(rett(sx, sy, 64, 40, 0.2)), g => { g.save(); g.translate(sx, sy); g.rotate(0.2); g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 0.15; g.strokeRect(-29, -17, 58, 34); g.beginPath(); g.moveTo(0, -17); g.lineTo(0, 17); g.stroke(); g.beginPath(); g.arc(0, 0, 5, 0, 7); g.stroke(); g.strokeRect(-29, -8, 8, 16); g.strokeRect(21, -8, 8, 16); g.restore(); });
-      B.edificio(rett(262, 1296, 40, 14, 0.2), 10, { muro: '#e8c39a', fin: 'finestre', vetro: '#3f6683', passoF: 3, largF: 2, trama: 'guaina', cat: 'liscio', insegna: 'SCUOLA', fronte: [300, 1340] });
+      B.edificio(rett(262, 1296, 40, 14, 0.2), 10, { muro: '#e8c39a', fin: 'finestre', vetro: '#3f6683', passoF: 3, largF: 2, trama: 'guaina', cat: 'liscio', insegna: 'SCUOLA', fronte: [256, 1326] });
       for (let k = 0; k < 5; k++) posa('bici', 286 + k * 0.8, 1316 + k * 0.16, { a: 0.2 + PI / 2 }, 0.5, 2 | 8); for (const [dx, dy] of [[-6, 18], [8, 21]]) posa('panchina', 262 + dx, 1296 + dy, { a: 0.2 }, 0.9, 2 | 8);
       B.luogo('LA SCUOLA', rett(300, 1320, 110, 80, 0.2), { liv: 2 });
       B.cosa('bandiera', 280, 1310, { h: 8 });
@@ -741,6 +745,14 @@ function creaIsola() {
         vasca(x + lato * 12, y + 24, 13, 6.5, 0, r); terrazza(x - lato * 12, y + 22.5, 15, 8.5, 0, r);
         for (const [dx, dy] of [[-21, 17], [21, 17], [-3.4, 20], [3.4, 20], [-3.4, 31], [3.4, 31], [-22, 31], [22, 31]]) { const px = x + dx, py = y + dy; if (py < yl - 6 && B.libero([px, py, 1.4], 1 | 2 | 8)) B.cosa('palma', px, py, { s: tra(r, 0.9, 1.15) }); }
         for (const dx of [-9, 9]) aiuola(x + dx * 2.2, y + 36, 2.2, r, null); }
+      // tra un albergo e l'altro: i campi da tennis in terra rossa (la rete è fatta di transenne: si porta via) e quelli da bocce
+      for (let k = 0; k < 4; k++) { const x = 925 + k * 84 + 42, yl = sulLit(x, 1700)[1], y = Math.min(yl - 30, 1660) + 6, campo = rett(x, y, 12, 25, 0);
+        if (!B.libero(rett(x, y, 15, 29, 0), 1 | 2 | 8) || y + 16 > yl - 6) continue;
+        B.poli(rett(x, y, 15, 29, 0), '#4f8f5a', 3.25); B.poli(campo, '#b9583f', 3.3); B.occPoli(rett(x, y, 15, 29, 0), 16);
+        B.segno(3.4, scatola(campo, 1), g => { g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 0.12; g.strokeRect(x - 5.5, y - 11.9, 11, 23.8); g.strokeRect(x - 4.1, y - 11.9, 8.2, 23.8); g.beginPath(); g.moveTo(x - 4.1, y - 6.4); g.lineTo(x + 4.1, y - 6.4); g.moveTo(x - 4.1, y + 6.4); g.lineTo(x + 4.1, y + 6.4); g.moveTo(x, y - 6.4); g.lineTo(x, y + 6.4); g.stroke(); });
+        for (let q = 0; q < 6; q++) B.cosa('transenna', x - 5.5 + q * 2.2, y, { a: 0 });
+        B.cosa('panchina', x + 8.6, y - 4, { a: PI / 2 }); B.cosa('panchina', x + 8.6, y + 4, { a: PI / 2 }); B.cosa('cestino', x + 8.6, y);
+        if (B.libero(rett(x, y + 22, 14, 5, 0), 1 | 2 | 8) && y + 26 < yl - 6) { B.poli(rett(x, y + 22, 14, 4, 0), 'sabbia', 3.25); B.segno(3.4, [x - 8, y + 19, x + 8, y + 25], g => { g.strokeStyle = '#8a6238'; g.lineWidth = 0.25; g.strokeRect(x - 7, y + 20, 14, 4); g.beginPath(); g.moveTo(x, y + 20); g.lineTo(x, y + 24); g.stroke(); }); posa('panchina', x - 4, y + 25.6, { a: 0 }, 0.9); posa('panchina', x + 4, y + 25.6, { a: 0 }, 0.9); } }
       B.luogo('QUARTIERE MARINA', [[860, 1330], [1380, 1330], [1420, 1450], [1330, 1650], [860, 1690]], { liv: 1 });
     }
 
@@ -886,6 +898,13 @@ function creaIsola() {
         steccato([666, 1012], [662, 1196]); steccato([760, 1012], [750, 1196]); }
       // i negozi al piano terra dei palazzi, con la loro roba sul marciapiede (prima del resto dell'arredo, che così le gira attorno)
       B.botteghe(rng(733));
+      // il borgo: davanti alle case, sull'orlo di pietra dei vicoli (fuori dalla carreggiata), vasi, sedie, biciclette appoggiate al muro, qualche botte
+      { const rb = rng(911); for (const e of M.edifici) { const P = e.parti[0]; if (!P || P.st.fin !== 'persiane' || P.z0 > 0.1) continue;
+          for (const l of P.lati) { if (l.L < 4 || l.neg) continue; const vs = B.versoStrada((l.ax + l.bx) / 2 + l.nx * 0.5, (l.ay + l.by) / 2 + l.ny * 0.5, l.nx, l.ny), lib = vs[1] + 0.5; if (lib > 7 || lib < 0.8) continue;
+            const tx = (l.bx - l.ax) / l.L, ty = (l.by - l.ay) / l.L, ang = Math.atan2(ty, tx);
+            for (let u = 0.7 + rb() * 1.5; u < l.L - 0.6; u += 1.7 + rb() * 2.8) { const k = rb(), t = k < 0.4 ? 'vaso' : k < 0.54 ? 'sedia' : k < 0.64 ? 'bici' : k < 0.72 ? 'cassaFrutta' : k < 0.78 ? 'botte' : k < 0.86 ? 'fiori' : null; if (!t) continue;
+              const rg = t === 'bici' ? 0.32 : Math.max(0.2, MAPPA.COSE[t].r || 0.25), o = Math.min(0.46, lib - rg - 0.06); if (o < 0.24) continue; const x = l.ax + tx * u + l.nx * o, y = l.ay + ty * u + l.ny * o;
+              if (B.occ(x, y) & (2 | 8)) continue; B.cosa(t, x, y, { a: t === 'sedia' ? Math.atan2(l.ny, l.nx) : ang + (t === 'bici' ? 0.12 : 0), k: Math.floor(rb() * 2) }); } } } }
       for (const Rs of M.strade) {
         if (!Rs.marc || Rs.fondo === 'pave') continue;
         const liberi = B.liberi(Rs), passoL = Rs.tipo === 'viale' ? 26 : 30;

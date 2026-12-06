@@ -15,7 +15,7 @@ async def main():
         pg.on('pageerror', lambda e: errs.append(str(e)[:400])); pg.on('console', lambda m: errs.append(m.text[:300]) if m.type == 'error' and 'ERR_' not in m.text and 'GL Driver' not in m.text else None)
         await pg.goto('file://' + pagina); await pg.wait_for_function('window.__demo && window.__demo.M', timeout=100000); await pg.wait_for_timeout(600)
         await pg.evaluate("window.__pilota = () => ({ st: 0, gas: 0, freno: 0, mano: 1 }); window.__fermo = true; window.__tutto = true; window.__noTraffico = true")
-        await pg.add_style_tag(content='#hud, .hud, #ui { display: none !important }')
+        await pg.add_style_tag(content='#cv { visibility: hidden !important }')   # senza le scritte e i tasti sopra
         for i, (x, y, a, dist, incl) in enumerate(punti):
             await pg.evaluate("(window.__guarda = [%f, %f, %f, %f], __demo.cam.a = %f, __demo.disegna(), __demo.disegna())" % (x, y, dist, incl, a)); await pg.wait_for_timeout(250)
             await pg.screenshot(path='%s_%d.png' % (pref, i))

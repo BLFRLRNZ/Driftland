@@ -1,10 +1,26 @@
 # Driftland (isola 3D) — a che punto siamo
 
-Il gioco si chiama **Driftland** (deciso dall'utente il 6 dicembre). Repository GitHub da creare a mano dall'utente (`BLFRLRNZ/Driftland`: da qui non si possono creare repository); poi: add_repo con accesso in scrittura, `git remote add origin …`, `git push -u origin main`, e GitHub Pages sul ramo main (cartella principale). Il sito si costruisce con `python3 sito.py` dalla cartella principale.
+Il gioco si chiama **Driftland** (deciso dall'utente il 6 dicembre). Repository GitHub: **BLFRLRNZ/Driftland** (creato dall'utente; `origin` di /home/claude/drift3d, ramo main: dopo ogni passo `git push origin main`). GitHub Pages lo deve accendere l'utente (Settings → Pages → ramo main, cartella principale); il sito si costruisce con `python3 sito.py` dalla cartella principale.
 
-Artifact «Drift · isola» (slug 189565bd-cfe2-493f-8793-5b0465700cf1; artifact rinominato «Driftland», ultima versione pubblicata 1796517185-2f32, la numero 10; il garage è «Driftland · garage», slug b5246aee-9603-477d-9abb-486022bc41f1, versione 1796516120-3ff4). Si costruisce con `python3 build.py index.html` da questa cartella.
-Strumenti di prova in /home/claude/isola/strumenti: vedi.py (foto in punti dati; angolo 9 = strada più vicina; `vis=N` sceglie la visuale),
-guida.py (guida a fasi), giro.py (guida a caso con disegno), prove3.py (menu, tocco, verticale), traffico.py, carta.py (pianta dall'alto), foglio.py.
+Artifact «Driftland» (slug 189565bd-cfe2-493f-8793-5b0465700cf1): l'ultima versione pubblicata è scritta in fondo alla sezione «Palazzi e case». Si costruisce con `python3 build.py index.html` da questa cartella (i pezzi possono includerne altri: `/*@nome.js@*/`). Il vecchio «Driftland · garage» (slug b5246aee-9603-477d-9abb-486022bc41f1) è superato: chiedere all'utente se cancellarlo.
+Strumenti di prova in /home/claude/isola/strumenti (copia in isola/strumenti): vedi.py (foto in punti dati; angolo 9 = strada più vicina; `vis=N` sceglie la visuale), **alto.py** (telecamera libera: "x,y,verso,distanza,inclinazione", senza scritte sopra),
+guida.py (guida a fasi), giro.py (guida a caso con disegno), prove3.py (menu, tocco, verticale), base.py (garage), traffico.py, urti.py, citta.py (scorribanda), pista.py (pilota su tutte le strade), carta.py, foglio.py, js.py.
+
+## Palazzi e case (chiesto il 6 dicembre, ore 9:58: «le case sono abbastanza spogli… prendi come esempio Smash Bandits, voglio quel tipo di pienezza nella mappa»)
+FATTO, provato e pubblicato (versione 16 dell'artifact). Dove sta il lavoro:
+- **src/palazzi.js** (nuovo, incluso in mondo3d.js): il costruttore 3D di tutti gli edifici. Famiglie: `pal` (fin 'finestre'), `casa`, `borgo` (fin 'persiane'), `capan` (fin 'nastro'), `torre` (fin 'vetrata'), `cont`, `nudo`.
+  Stili che la mappa può dare a un edificio: `mat`/`matTetto` (materiale), `cat: 'liscio'` (palazzo serio: niente balconi né panni), `cat: 'mon'` (monumento di pietra), `cat: 'aereo'`, `fronte: [x, y]` (da che parte sta la facciata),
+  `vialetto: [x, y]` (dove sta il garage delle villette), `facciata: [x, y]` (portali e rosone del duomo), `insegna: 'NOME'` (scritta in cima, sul muro e sul tetto), `botteghe: [...]` (mestieri tra cui scegliere), `chiosco`, `box: n`, `sopra` (eliporto, piscina).
+  I volumi vanno nel cantiere della cella, i dettagli in `cantD` (uniti dopo `nEd`: oltre 430 m non si disegnano).
+- **Materiali** (mondo3d.js, FS_M): il quarto numero del colore di ogni punto dice il materiale (tabella in cima allo shader): finestre, vetrine, porte, serrande, ringhiere (a bacchette, con lo scarto), insegne (atlante `uAtl`, 8 × 32 caselle da 256 × 64: `ATL` in palazzi.js), tetti, muri.
+- **Botteghe** (mappa.js: `NEGOZI`, `botteghe`, `versoStrada`, `latoVerso`; chiamata in isola.js con `B.botteghe`): circa 730 negozi sui lati che danno sulla strada (l.neg), ognuno col nome, la tenda e la sua roba sul marciapiede.
+  Oggetti nuovi: cavalletto, espositore, stender, botte, griglia, tavolo, piscinetta, altalena, cuccia, stendino, trampolino, pattumiera, cassetta; steccato in due colori. Gli oggetti sono passati da 3.200 a 10.000.
+- **isola.js**: lotti delle villette (steccati, vialetto, garage, giardino dietro), piazze dei grattacieli (chioschi, fontane, aiuole, rastrelliere, fioriere), condomini (posti auto, giardino), alberghi (terrazza, piscina, tennis, bocce),
+  capannoni (rimorchi, cataste), borgo (vasi, sedie, bici davanti alle case; qualche bottega), duomo col tetto a capanna, cabine a righe. Il posto della BASE è riservato con il bit 32 della griglia: la base ora è a (1092, 1179), 12 m più a sud di prima.
+- Numeri: triangoli fermi da 720.000 a 945.000; costruzione del mondo 3D circa 1,2 s su questo computer; un passo di fisica 0,18 ms.
+- Prove fatte (tutte senza errori): pilota su 70 strade nei due versi (138 su 140 pulite, zero urti; le 2 restanti sono il sentiero del parco, come prima), scorribanda in città 60 s, giro a caso, menù e comandi a tocco, garage, urti, traffico, foto prima/dopo in sei punti.
+- NON verificato: niente su telefono vero (velocità, come si legge sullo schermo piccolo); le ringhiere a bacchette da lontano diventano una retina (sul telefono, più fitto di qui, dovrebbe vedersi meglio).
+- Idee rimaste: camion e muletti veri nei piazzali, canestri e nani da giardino, fumo dai comignoli, insegne che si accendono.
 
 ## Controllo generale del 6 dicembre mattina (compito delle 4:01, rifatto da capo alle 9:17)
 Niente era rimasto a metà: deposito pulito, pagina costruita identica ai sorgenti, artifact «Driftland» alla versione 14 (1796545018-3ea6).
@@ -36,7 +52,7 @@ Restano aperti: terreno piatto; auto in sosta e del traffico semplici; cielo sen
 - «Vedi dove mancano cose che normalmente ci sono, metticele»: altri dettagli di città (fermate dell'autobus, edicole, insegne, tombini, parcheggi segnati, passaggi a livello…).
 - Più vita: pedoni?, fumo dai comignoli, barche che si muovono, polizia?
 - Prossimi passi già decisi: bancarelle del mercato con i tendoni in Piazza del Mercato, cassonetti vicino ai palazzi, parcheggi con le strisce, lampioni a muro nel borgo, staccionate in campagna; poi auto in sosta e del traffico meno «a blob».
-- Chiome ancora migliorabili; palazzi del centro poveri (facciate piatte, niente portoni e negozi visibili dall'alto).
+- Chiome ancora migliorabili.
 - Il terreno è piatto (il monte non sale). Le auto in sosta e del traffico sono figure semplici.
 - Mai provato su un telefono vero: velocità sconosciuta.
-- Domande aperte all'utente: repository GitHub nuovo per il gioco? nome del gioco?
+- Domande aperte all'utente: accendere GitHub Pages; cancellare il vecchio artifact «Driftland · garage»?

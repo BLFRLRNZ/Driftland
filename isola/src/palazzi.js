@@ -36,7 +36,7 @@
     const uffici = ['BANCA', 'HOTEL', 'UFFICI', 'ASSICURAZIONI', 'CLINICA', 'STUDIO LEGALE', 'NOTAIO', 'AGENZIA VIAGGI', 'CONGRESSI', 'GALLERIA', 'RADIO ISOLA', 'ISOLA TV'].map((t, i) => casella(() => { g.fillStyle = i % 2 ? '#1c222b' : '#2b2f36'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#c9a24a'; g.fillRect(0, 58, 256, 6); testo(t, '#e6e9ee', 34, 700, 128, 30, 226); }));
     // i manifesti (larghi il doppio dell'altezza: si disegnano in 128 × 64 e si allargano)
     const MAN = [['SALDI', '#e8483c', '#fff4dc'], ['ESTATE', '#2f9fd8', '#fff6c0'], ['CIRCO', '#f2c230', '#b8322a'], ['GRAN PREMIO', '#20262e', '#ffd23f'], ['CONCERTO', '#5e2f66', '#ffb0e0'], ['GELATO', '#f6c6d6', '#7a2f4a'], ['PIZZA 2×1', '#1f5c46', '#fff4dc'], ['FESTA DEL MARE', '#16324a', '#8fd6ff'],
-      ['MERCATO', '#f07a28', '#2a2218'], ['DRIFT NIGHT', '#141418', '#ff4a8a'], ['LUNA PARK', '#3a2f8a', '#ffe27a'], ['SAGRA', '#7a3b1e', '#f8e2b0'], ['VOTA TONNO', '#e9e6de', '#24456e'], ['TUTTO A 1', '#ffd23f', '#b8322a'], ['RADIO ISOLA', '#b8322a', '#ffffff'], ['TEATRO', '#2a2c30', '#f2c230']];
+      ['MERCATO', '#f07a28', '#2a2218'], ['DRIFT NIGHT', '#141418', '#ff4a8a'], ['LUNA PARK', '#3a2f8a', '#ffe27a'], ['SAGRA', '#7a3b1e', '#f8e2b0'], ['FIERA', '#e9e6de', '#24456e'], ['TUTTO A 1', '#ffd23f', '#b8322a'], ['RADIO ISOLA', '#b8322a', '#ffffff'], ['TEATRO', '#2a2c30', '#f2c230']];
     const man = MAN.map(([t, bg, fg], i) => casella(() => { g.scale(2, 1); g.fillStyle = bg; g.fillRect(0, 0, 128, 64); g.fillStyle = fg; g.globalAlpha = 0.22; g.beginPath(); g.arc(i % 2 ? 100 : 26, 30, 30, 0, 7); g.fill(); g.globalAlpha = 0.9; for (let q = 0; q < 3; q++) g.fillRect(8 + q * 5, 50, 3, 8);
       g.globalAlpha = 1; testo(t, fg, 22, 900, 64, 28, 112); g.fillRect(40, 44, 48, 2.5); }));
     // i numeri dei portoni, e le insegne a bandiera (tonde, con segni che si leggono uguali dai due lati)
@@ -47,7 +47,9 @@
     // i nomi che la mappa chiede per filo e per segno: [la tavola piena, le sole lettere]
     const nomi = {}, chiesti = []; for (const e of M.edifici) for (const P of e.parti) if (P.st.insegna && !chiesti.includes(P.st.insegna)) chiesti.push(P.st.insegna);
     chiesti.slice(0, 40).forEach((t, i) => { const rosso = t === 'SUPERMERCATO', albergo = /HOTEL/.test(t); nomi[t] = [rosso ? casella(() => { g.fillStyle = '#d8342c'; g.fillRect(0, 0, 256, 64); testo(t, '#ffffff', 38, 900, 128, 34, 232); }) : tavola(t, i + 1), ritaglio(t, rosso ? '#ff5a4a' : albergo ? ['#ffd23f', '#8fe0ff', '#fff6e0'][i % 3] : '#f4f1e8')]; });
-    return { tex: tess(cv, true), neg, tetto, torri, ditte, uffici, man, num, ico, nomi, ACC: ACC.map(col3), tela: cv };
+    const tex = tess(cv, true); if (window.__spiaAtl) window.__spiaAtl = cv.toDataURL('image/png');   // (per le prove: l'atlante com'è venuto)
+    cv.width = cv.height = 1;   // la tela non serve più: la memoria torna libera
+    return { tex, neg, tetto, torri, ditte, uffici, man, num, ico, nomi, ACC: ACC.map(col3) };
   })();
 
   const FIORI = ['#e8483c', '#f2c230', '#e86aa8', '#f4f0e6', '#b85ad8', '#f07a28'].map(col3), VERDE = col3('#4f8a3c'), COTTO = col3('#b5653f'), GRIGIO = col3('#c2c6cc'), SCURO = col3('#3a3d44'), LEGNO = col3('#8a6a4a');
@@ -101,7 +103,7 @@
     let latoFronte = -1; if (aTerra && st.fronte) latoFronte = MAPPA.latoVerso(P, st.fronte); else if (aTerra && cat === 'capan') { let b = 60; dStr.forEach((d, i) => { if (P.lati[i].L > 9 && d < b) { b = d; latoFronte = i; } }); }
     let latoGarage = -1, gs0 = 0, gs1 = 0; if (cat === 'casa' && aTerra && st.vialetto) { const k = MAPPA.latoVerso(P, st.vialetto), l = P.lati[k]; if (k !== latoPorta && l.L >= 4.6) { const s = clamp(((st.vialetto[0] - l.ax) * (l.bx - l.ax) + (st.vialetto[1] - l.ay) * (l.by - l.ay)) / l.L, 1.75, l.L - 1.75); latoGarage = k; gs0 = s - 1.35; gs1 = s + 1.35; } }
     // il lato più lungo sulla strada: lì vanno l'insegna grande e il cartellone
-    let latoInsegna = -1; if (cat === 'capan') latoInsegna = latoFronte; else { let b = 0; dStr.forEach((d, i) => { if (d < 12 && P.lati[i].L > b) { b = P.lati[i].L; latoInsegna = i; } }); }
+    let latoInsegna = -1; if (cat === 'capan' || (st.fronte && latoFronte >= 0)) latoInsegna = latoFronte; else { let b = 0; dStr.forEach((d, i) => { if (d < 12 && P.lati[i].L > b) { b = P.lati[i].L; latoInsegna = i; } }); }
     // la scala antincendio (soprattutto sui palazzi di mattoni): su un lato lungo, davanti a due colonne di finestre
     let latoScala = -1, colScala = -1; if (cat === 'pal' && !sobrio && aTerra && alto >= 9.5 && P.piani && P.piani.length >= 3 && (mm === 250 ? r5 < 0.6 : r5 < 0.16)) { let b = 0; P.lati.forEach((l, i) => { const nq = (l.col || []).length; if (nq < 3 || l.L < 8) return; const v = l.L * (dStr[i] < 10 ? 1.4 : 1); if (v > b) { b = v; latoScala = i; } }); if (latoScala >= 0) colScala = r6 < 0.5 ? 0 : P.lati[latoScala].col.length - 2; }
     const tendine = cat === 'pal' && !sobrio && r5 > 0.8 ? TENDE[Math.floor(r6 * TENDE.length)] : null;
