@@ -12,7 +12,10 @@ const LS = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'nu
 const salva = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 let MONDO = null, tempoDis = 0, scala3 = 1; const GLC = document.getElementById('gl');
 const opt = Object.assign({ auto: 0, colori: [0, 4], vernice: [0, 6], visuale: 0, fumo: 0, gasAuto: 0, suoni: 1, qualita: 1 }, LS('isola_opt', {}));
-const V2C = [0, 1, 1, 7, 3, 8, 4, 6, 2, 5, 9];   // la vernice nuova e il colore più vicino dell'auto vecchia (che resta di scorta)
+const V2C = [0, 1, 1, 7, 3, 8, 4, 6, 2, 5, 9];
+// le scelte fatte nel garage (modello, vernice, alettone, cerchi): si leggono quando garage e gioco stanno sullo stesso sito
+const GAR = LS('drift3d_garage', null), pezzoGar = (nome, serie) => GAR && Array.isArray(GAR[nome]) && GAR[nome][opt.auto] != null ? GAR[nome][opt.auto] : serie;
+if (GAR) { if (GAR.modello === 0 || GAR.modello === 1) opt.auto = GAR.modello; if (Array.isArray(GAR.colori)) opt.vernice = [GAR.colori[0] || 0, GAR.colori[1] || 0]; }   // la vernice nuova e il colore più vicino dell'auto vecchia (che resta di scorta)
 const scoperti = new Set(LS('isola_scoperti', []));
 const G = { punti: 0, best: 0, rotti: 0, der: { on: false, p: 0, m: 1, lato: 0, fine: 0, dur: 0 }, zonaT: 0, sfioraT: 0, tempo: 0 };
 let fumo = [], scosse = 0, msg = null, banner = null, luogo = null, pausa = false, sicuro = null, inAcqua = 0, inMovimento = [];
@@ -71,7 +74,7 @@ function comandi(dt) {
 // ---------- l'auto ----------
 function metti(x, y, a) {
   const P = PD.AUTO[opt.auto];
-  let m = PD.modelloAuto(opt.auto, opt.colori[opt.auto]); if (MONDO) m = Object.assign({}, m, { ruote: MONDO.ruote(opt.auto) });   // le ruote stanno dove le ha l'auto nuova: i segni a terra partono da lì
+  let m = PD.modelloAuto(opt.auto, opt.colori[opt.auto]); if (MONDO) m = Object.assign({}, m, { ruote: MONDO.ruote(opt.auto, pezzoGar('ala', 1), pezzoGar('cerchi', -1)) });   // le ruote stanno dove le ha l'auto nuova: i segni a terra partono da lì
   car = { P, m, x, y, vx: 0, vy: 0, a, w: 0, beta: 0, st: 0, gas: 0, freno: 0, mano: 0, sp: 0, u: 0, slip: 0, fuori: 0, zona: 0, fuoriT: 0,
     sterzoVis: 0, rpm: 0.15, marcia: 0, muroD: 9, prec: [null, null, null, null], accF: 0, gasPrima: 0, colpo: 0, gasFinto: 0, disegna: disegnaAuto };
   cam.x = x; cam.y = y; cam.a = a; cam.z = zBase() * 1.18; sicuro = { x, y, a }; inAcqua = 0;
@@ -344,7 +347,7 @@ function disegna() {
   if (MONDO) {   // il mondo in 3D, visto da dietro l'auto; sopra, su questa tela, solo le scritte e i tasti
     const ora = performance.now(), dt = Math.min(0.1, (ora - (tempoDis || ora)) / 1000); tempoDis = ora;
     const sc = Math.min(1, Math.sqrt(1.7e6 / (W * H))) * scala3, gw = Math.max(16, Math.round(W * sc)), gh = Math.max(16, Math.round(H * sc)); if (GLC.width !== gw || GLC.height !== gh) { GLC.width = gw; GLC.height = gh; }
-    MONDO.disegna({ car, camA: cam.a, fumo, dt: pausa ? 0 : dt, auto: opt.auto, vernice: opt.vernice[opt.auto], visuale: opt.visuale, t: G.tempo, tutto: !!window.__tutto, spia: !!window.__spia });
+    MONDO.disegna({ car, camA: cam.a, fumo, dt: pausa ? 0 : dt, auto: opt.auto, vernice: opt.vernice[opt.auto], ala: pezzoGar('ala', 1), cerchi: pezzoGar('cerchi', -1), visuale: opt.visuale, t: G.tempo, tutto: !!window.__tutto, spia: !!window.__spia });
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); hud({ phi: -cam.a - Math.PI / 2 }); return;
   }
   const ay = H * (H > W ? 0.63 : 0.6), sk = scosse > 0 ? Math.min(1, scosse / 0.3) * cam.z * 3 : 0;
@@ -440,6 +443,7 @@ function apriMenu() {
   const v = document.getElementById('voci'); v.innerHTML = '';
   const voce = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { PD.audioUnlock(); f(); }; v.appendChild(b); return b; };
   voce('RIPRENDI', chiudiTutto);
+  if (window.__SITO) voce('GARAGE: SCEGLI E MONTA I PEZZI', () => { location.href = 'garage.html'; });
   voce('AUTO: ' + PD.AUTO[opt.auto].nome, () => { opt.auto = 1 - opt.auto; salva('isola_opt', opt); cambiaAuto(); apriMenu(); });
   voce('COLORE: ' + AUTO3D.VERNICI[opt.vernice[opt.auto]][0].toUpperCase(), () => { opt.vernice[opt.auto] = (opt.vernice[opt.auto] + 1) % AUTO3D.VERNICI.length; opt.colori[opt.auto] = V2C[opt.vernice[opt.auto]]; salva('isola_opt', opt); cambiaAuto(); apriMenu(); });
   if (MONDO) voce('VISUALE: ' + MONDO.VISUALI[opt.visuale % MONDO.VISUALI.length].nome, () => { opt.visuale = (opt.visuale + 1) % MONDO.VISUALI.length; salva('isola_opt', opt); apriMenu(); });

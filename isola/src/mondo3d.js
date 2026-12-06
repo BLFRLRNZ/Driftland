@@ -306,12 +306,14 @@ function creaMondo(M, canvas) {
   const texOmbra = (() => { const c = tela(128, 64), g = c.getContext('2d'); g.shadowColor = '#000'; g.shadowBlur = 7; g.shadowOffsetX = 300; g.fillStyle = '#000'; g.beginPath(); g.roundRect(12 - 300, 10, 104, 44, 13); g.fill(); return tess(c, false); })();
 
   // ----- l'auto -----
-  const auto3 = [], mats = [], vern = { tipo: 0, col: [0.5, 0.5, 0.5], par: [0.5, 0.6, 1, 0], linee: true }; mats[K.VERNICE] = vern;
-  function prep(q) {
-    if (auto3[q]) return auto3[q];
-    const D = MOD3[q](), c = carrozzeria(D, 0.022), ru = ruota(D.rr, D.lg, D.rc, D.cerchio || 0);
-    return auto3[q] = { D, geo: R.carica(c.m), pezzi: R.carica(D.parti(c.ctx, { ala: 1 })), gira: R.carica(ru.gira), ferma: R.carica(ru.ferma),
-      extra: { linee: { S: tratti(D.linee.S, 28), T: tratti(D.linee.T, 16), F: tratti(D.linee.F, 12) }, perK: D.perK },
+  const auto3 = {}, mats = [], vern = { tipo: 0, col: [0.5, 0.5, 0.5], par: [0.5, 0.6, 1, 0], linee: true }; mats[K.VERNICE] = vern;
+  const corpi3 = [];
+  // l'auto q coi pezzi scelti (ala: quale alettone; cer: quale disegno di cerchi, -1 quello di serie). La carrozzeria si fa una volta per modello, i pezzi una volta per scelta.
+  function prep(q, ala = 1, cer = -1) {
+    const chiave = q + ':' + ala + ':' + cer; if (auto3[chiave]) return auto3[chiave];
+    let Cq = corpi3[q]; if (!Cq) { const D = MOD3[q](), c = carrozzeria(D, 0.022); Cq = corpi3[q] = { D, c, geo: R.carica(c.m), extra: { linee: { S: tratti(D.linee.S, 28), T: tratti(D.linee.T, 16), F: tratti(D.linee.F, 12) }, perK: D.perK } }; }
+    const D = Cq.D, na = D.ali ? D.ali.length : 3, ru = ruota(D.rr, D.lg, D.rc, cer >= 0 && cer < CERCHI.length ? cer : (D.cerchio || 0));
+    return auto3[chiave] = { D, geo: Cq.geo, pezzi: R.carica(D.parti(Cq.c.ctx, { ala: ((ala % na) + na) % na })), gira: R.carica(ru.gira), ferma: R.carica(ru.ferma), extra: Cq.extra,
       exR: { perK: { [K.GOMMA]: { el: [ru.R, ru.w / 2 - 0.03, 0, 0] }, [K.DISCO]: { el: [ru.rd[0] + 0.012, ru.rd[1] - 0.004, 0, 0] } } },
       ruote: [[D.assi[0], -D.carr, 0], [D.assi[0], D.carr, 0], [D.assi[1], -D.carr, 1], [D.assi[1], D.carr, 1]] };
   }
@@ -357,7 +359,7 @@ function creaMondo(M, canvas) {
       const Lv = LIV[q.li], la = Lv.lato, cvx = MAPPA.dipingi(M, q.tx * la, q.ty * la, la, PXL, la * MG / (PXL - 2 * MG)); Lv.t.set(q.key, { tex: tess(cvx, true), uso: tick }); cvx.width = cvx.height = 0;
       if (Lv.t.size > Lv.max) { let vk = -1, vu = 1e18; for (const [k, r] of Lv.t) if (r.uso < vu) { vu = r.uso; vk = k; } gl.deleteTexture(Lv.t.get(vk).tex); Lv.t.delete(vk); } }
     // l'ombra dell'auto, a terra
-    const A = prep(S.auto), D = A.D, ca = Math.cos(car.a), sa = Math.sin(car.a), fumi = (dx, su, tex, n) => { gl.useProgram(pF.p); gl.uniformMatrix4fv(pF.U.uVP, false, VPm); gl.uniform3fv(pF.U.uDx, dx); gl.uniform3fv(pF.U.uSu, su); gl.uniform3fv(pF.U.uCam, eye); gl.uniform4fv(pF.U.uNeb, NEB); gl.uniform1i(pF.U.uT, 0);
+    const A = prep(S.auto, S.ala, S.cerchi), D = A.D, ca = Math.cos(car.a), sa = Math.sin(car.a), fumi = (dx, su, tex, n) => { gl.useProgram(pF.p); gl.uniformMatrix4fv(pF.U.uVP, false, VPm); gl.uniform3fv(pF.U.uDx, dx); gl.uniform3fv(pF.U.uSu, su); gl.uniform3fv(pF.U.uCam, eye); gl.uniform4fv(pF.U.uNeb, NEB); gl.uniform1i(pF.U.uT, 0);
       gl.bindTexture(gl.TEXTURE_2D, tex); gl.bindVertexArray(qVao); gl.bindBuffer(gl.ARRAY_BUFFER, qVb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, qBuf.subarray(0, n * 44)); gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_SHORT, 0); };
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     const mx = (D.xF + D.xR) / 2; metti4(0, car.x + ca * mx + os[0] * 0.5, -(car.y + sa * mx + os[1] * 0.5), 0.02, (D.xF - D.xR) / 2 + 0.7, D.largMax + 0.55, [0, 0, 0], 0.7); fumi([ca, -sa, 0], [sa, ca, 0], texOmbra, 1);
@@ -400,5 +402,5 @@ function creaMondo(M, canvas) {
     gl.bindVertexArray(null); stat.liv = LIV.map(l => l.t.size); stat.riq = M.cache.size; stat.modelli = MV.size;
   }
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); setTimeout(() => location.reload(), 300); });
-  return { disegna, ruote: q => prep(q).ruote, VERNICI, stat, VISUALI, info: { triangoli: nTri, celle: celle.length, base: Math.round(tempoBase) } };
+  return { disegna, ruote: (q, ala, cer) => prep(q, ala, cer).ruote, VERNICI, stat, VISUALI, info: { triangoli: nTri, celle: celle.length, base: Math.round(tempoBase) } };
 }

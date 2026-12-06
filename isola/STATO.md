@@ -1,4 +1,6 @@
-# Isola 3D — a che punto siamo
+# Driftland (isola 3D) — a che punto siamo
+
+Il gioco si chiama **Driftland** (deciso dall'utente il 6 dicembre). Repository GitHub da creare a mano dall'utente (`BLFRLRNZ/Driftland`: da qui non si possono creare repository); poi: add_repo con accesso in scrittura, `git remote add origin …`, `git push -u origin main`, e GitHub Pages sul ramo main (cartella principale). Il sito si costruisce con `python3 sito.py` dalla cartella principale.
 
 Artifact «Drift · isola» (slug 189565bd-cfe2-493f-8793-5b0465700cf1; ultima versione pubblicata 1796515690-9056, la numero 8). Si costruisce con `python3 build.py index.html` da questa cartella.
 Strumenti di prova in /home/claude/isola/strumenti: vedi.py (foto in punti dati; angolo 9 = strada più vicina; `vis=N` sceglie la visuale),

@@ -1,14 +1,24 @@
-# Drift — garage (titolo provvisorio)
+# Driftland
 
-Un gioco di drift a tutto schermo, da giocare col telefono in orizzontale. Per ora c'è il **garage**: i primi due modelli (Kaminari GT e Furetto, disegni originali) in 3D, da girare col dito, con vernici, alettoni e cerchi da cambiare.
+Gioco di drift in 3D su un'isola da esplorare, da giocare sul telefono in orizzontale e a tutto schermo.
+Tutto è fatto a mano in JavaScript e WebGL 2, senza librerie e senza immagini: auto, isola e interfaccia sono disegnate dal codice.
 
-Una pagina sola, senza librerie e senza immagini: `python3 build.py` mette insieme `index.html` dai file in `src/`.
+- **Il gioco** (`index.html`): l'Isola del Traverso in 3D, con la telecamera dall'alto inclinata (nel menu ci sono anche una visuale media e una da dietro), traffico, oggetti da travolgere, punti per le derapate.
+- **Il garage** (`garage.html`): i modelli di auto (Kaminari GT e Furetto) con vernici, alettoni e cerchi da scegliere. L'auto montata qui è quella che si guida nel gioco.
 
-- `00_base.js` numeri, curve, matrici
-- `10_maglia.js` le maglie di triangoli e i modi per costruirle (superfici da funzioni, tornio, lastre, tagli netti fra materiali)
-- `20_gl.js` il disegno (WebGL 2): vernice, vetro, metallo, gomma, fari; pavimento lucido con riflesso e ombra
-- `30_carrozzeria.js` dal disegno dell'auto (fianco, alto, muso, coda) alla maglia
-- `35_ruote.js` gomma, cerchio (tre disegni), disco e pinza
-- `40_gt.js`, `41_furetto.js` i due modelli
-- `50_parti.js` specchietti, scarichi, lama, estrattore, alettoni
-- `90_garage.js` la scena, la telecamera, le scelte
+## Come è fatto
+
+| Cartella | Cosa c'è |
+| --- | --- |
+| `src/` | il motore delle auto (forme, maglie, materiali, garage) |
+| `isola/src/` | la mappa (`mappa.js`, `isola.js`), il mondo 3D (`mondo3d.js`), la guida e il traffico (`demo.js`) |
+| `icons/`, `manifest.webmanifest`, `sw.js` | quello che serve per installare il gioco sul telefono e usarlo senza rete |
+
+Per ricostruire il sito dopo una modifica: `python3 sito.py` (scrive `index.html` e `garage.html`).
+Le singole pagine si costruiscono anche da sole con `python3 build.py [uscita]` (garage) e `python3 isola/build.py [uscita]` (isola).
+Lo stato dei lavori e i prossimi passi sono in `isola/STATO.md`.
+
+## Installarlo sul telefono
+
+Con GitHub Pages attivo sul ramo `main`, il gioco sta all'indirizzo della pagina del repository.
+Su iPhone: aprirlo in Safari, poi Condividi → Aggiungi alla schermata Home. Si apre a tutto schermo; il telefono va girato in orizzontale.
