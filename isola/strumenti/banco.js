@@ -1,7 +1,7 @@
 // Banco di prova della guida: carica demo_auto.js e fa manovre a tavolino (niente mappa, asfalto ovunque).
 // uso: node banco.js [percorso di demo_auto.js]
-// Che cosa guardare: in presa l'auto deve rispondere svelta e restare composta (slalom, rilascio, frenata in curva); col gas a fondo in curva, a bassa e media velocità,
-// il retrotreno deve partire e, insistendo, l'auto si gira; col freno a mano la coda parte subito; lasciando la leva e alzando il gas si deve riprendere da sola.
+// Che cosa guardare: in presa l'auto deve rispondere svelta e restare composta (slalom, rilascio, frenata in curva); col gas a fondo e tanto sterzo, a bassa e media velocità,
+// il retrotreno deve partire e fermarsi a un angolo (non girarsi: per quello c'è tenuta.js); col freno a mano la coda parte subito; lasciando la leva o alzando il gas deve rientrare da sola.
 const fs = require('fs'), vm = require('vm');
 const ctx = { console, Math, Uint8Array, performance: { now: () => 0 } }; vm.createContext(ctx); vm.runInContext(fs.readFileSync(process.argv[2] || __dirname + '/../src/demo_auto.js', 'utf8') + '\nthis.PD = PD;', ctx);
 const PD = ctx.PD, DT = 1 / 120, f = (x, n = 5, d = 1) => x.toFixed(d).padStart(n), gr = x => String(Math.round(x * 57.3)).padStart(5) + '°';

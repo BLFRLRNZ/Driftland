@@ -2,16 +2,47 @@
 
 Il gioco si chiama **Driftland** (deciso dall'utente il 6 dicembre). Repository GitHub: **BLFRLRNZ/Driftland** (creato dall'utente; `origin` di /home/claude/drift3d, ramo main: dopo ogni passo `git push origin main`). GitHub Pages lo deve accendere l'utente (Settings → Pages → ramo main, cartella principale); il sito si costruisce con `python3 sito.py` dalla cartella principale.
 
-Artifact «Driftland» (slug 189565bd-cfe2-493f-8793-5b0465700cf1): ultima versione pubblicata la **19**, id `1796570962-7183` (da passare come base_version alla prossima pubblicazione, dopo `list_files`). Si costruisce con `python3 build.py index.html` da questa cartella (i pezzi possono includerne altri: `/*@nome.js@*/`). Il vecchio «Driftland · garage» (slug b5246aee-9603-477d-9abb-486022bc41f1) è superato: chiedere all'utente se cancellarlo.
+Artifact «Driftland» (slug 189565bd-cfe2-493f-8793-5b0465700cf1): ultima versione pubblicata la **20**, id `1796575566-22a5` (da passare come base_version alla prossima pubblicazione, dopo `list_files`). Si costruisce con `python3 build.py index.html` da questa cartella (i pezzi possono includerne altri: `/*@nome.js@*/`). Il vecchio «Driftland · garage» (slug b5246aee-9603-477d-9abb-486022bc41f1) è superato: chiedere all'utente se cancellarlo.
 Strumenti di prova in /home/claude/isola/strumenti (copia in isola/strumenti): vedi.py (foto in punti dati; angolo 9 = strada più vicina; `vis=N` sceglie la visuale), **alto.py** (telecamera libera: "x,y,verso,distanza,inclinazione", senza scritte sopra),
 guida.py (guida a fasi), giro.py (guida a caso con disegno), prove3.py (menu, tocco, verticale), base.py (garage), traffico.py, urti.py, citta.py (scorribanda), pista.py (pilota su tutte le strade), carta.py, foglio.py, js.py.
+**tenuta.js** (`node strumenti/tenuta.js [demo_auto.js] [breve]`: la «tenibilità» a tavolino: 418 prove tra gas e leva tenuti su tre fondi, uscite dal traverso, freno a mano, spintoni; conta le volte che l'auto è persa, cioè oltre i 60° di traverso),
 **banco.js** (`node strumenti/banco.js [demo_auto.js]`: la guida a tavolino: linea retta, colpo di sterzo, tutto sterzo a vari gas (dove parte la coda), curva a gomito, rilascio/frenata/gas a fondo in curva, la ripresa, slalom, freno a mano, passo d'uomo, fondi scivolosi),
 guida.py accetta fasi «passi|st|gas|mano|freno», `vis=N` e `lato=dist,incl[,angolo]` (telecamera libera sull'auto), pista.py [da:a] [auto] [alat] (il pilota dosa il gas in curva e sterza secondo la curva: è la guida «pulita»),
 prove3.py prova anche la leva del gas col tocco (gas, freno, retromarcia, scivolata sul tasto MANO),
 **giri.py** pagina [minuti] (il traffico da solo per N minuti di gioco, con un rottame seminato in corsia ogni 25 s: conta marce indietro, scatti di sterzo, salti, fuori asfalto, contromano, auto sovrapposte, auto bloccate, stalli, aggiramenti),
 **manovre.py** pagina prefisso "strada,s,verso,k;x,y,angolo,dist,incl;quante;passi[;strada,dx,dy][;strada,s,verso,k,rotazione]" (fa nascere un'auto del traffico e la fotografa dall'alto mentre fa la manovra; il quinto pezzo forza una svolta, il sesto mette un rottame).
 
-## Guida come una vera trazione posteriore + leva del gas (chiesto il 6 dicembre, ore 15:57)
+## Guida tenibile: il traverso si comanda, niente più testacoda (chiesto il 6 dicembre, ore 16:33)
+
+«Ma non c'è qualche pacchetto già con la fisica per la macchina da scaricare gratuitamente? Perché ora l'hai resa ingestibile praticamente. La macchina si gira del tutto.»
+FATTO, provato al banco e nel gioco, pubblicato (versione 20: l'id è in cima). Il modello a due assi della versione 19 resta (sezione sotto); cambia chi tiene il volante quando il retrotreno scivola, e come le ruote dietro perdono tenuta col gas.
+- **I pacchetti**: da questa chat npm si raggiunge e i repository pubblici di GitHub si clonano (con add_repo). Scaricato e letto `spacejack/carphysics2d` (licenza MIT; è il modello di Marco Monster, «Car Physics for Games», quello che usano in tanti):
+  sta in /home/claude/spacejack/carphysics2d, NON è nel gioco. È più semplice del nostro: gomme che arrivate al massimo non perdono più niente, il gas non toglie tenuta di lato (quindi niente sovrasterzo di potenza: la coda parte solo
+  col freno a mano), sterzata ridotta con la velocità. È «gestibile» proprio perché gli manca quello che l'utente aveva chiesto alle 15:57. Motori completi (Planck.js, cannon-es, Rapier, ammo.js) fanno la stessa fisica delle gomme
+  e vorrebbero rifare urti e mappa: non servono. La docilità viene da taratura e aiuti, non dal pacchetto: è quello che si è fatto qui.
+- **Che cosa non andava** (versione 19): col gas a fondo alle ruote dietro restava il 30% della tenuta di lato fino a 80 km/h, e se la leva restava dalla parte della curva l'aiuto al controsterzo spariva (`dentro`):
+  ogni sbandata diventava un testacoda (al banco: 81° di traverso in 1,8 s e auto quasi ferma). In 40 minuti di guida «da telefono» a caso (`node strumenti/teppista.js [demo_auto.js] [quello di prima]`): auto persa 459 volte con la GT, velocità media 40 km/h.
+- **Le mani sul volante** (`passetto` in src/demo_auto.js, parametri spiegati sopra AUTO): quando il retrotreno scivola (`scivR`) le ruote davanti seguono la direzione della corsa (`cas`) e in più tirano dentro o fuori
+  quel tanto (`aS`, al massimo `derivaS`) che porta il traverso all'angolo chiesto dalla leva: `traverso` 0,7 rad a fondo corsa (a regime sono 34°), metà leva metà angolo, leva al centro l'auto si raddrizza, leva dall'altra parte passa di là.
+  La rotazione è frenata rispetto a quella della corsa (`tieniD` su `r - c.wP`; `c.wP` è la velocità con cui gira la corsa, filtrata con `tauD`: derivare l'angolo di traverso direttamente faceva dondolare sotto i 50 km/h).
+  Col freno a mano l'angolo chiesto sale a `traversoM` (1,0 rad) e la frenata della rotazione cala (`tieniM`): la coda parte svelta e arriva a 50-60°; mollandolo l'angolo in più se ne va piano (`tauMano`), così il traverso continua nel gas senza buche.
+  Oltre `tag0` (0,95 rad) il motore taglia e oltre 0,7 rad mollano i freni davanti: sono le due cose che facevano girare l'auto del tutto.
+- **Le gomme dietro col gas**: finché tengono, il gas toglie tenuta di lato più dolcemente (`ell` 3 invece del cerchio netto); una gomma che sta già scivolando di lato ha meno da dare (`tieneS` 0,8) e slitta prima: per far partire il traverso
+  serve il gas quasi a fondo (da 0,9 in su con la GT sotto i 75 km/h circa), per tenerlo ne basta 0,7-0,8. `giroPieno` 0,35 (col volante in buone mani può essere basso: dà margine alle ruote davanti per tenere l'angolo).
+- **Che cosa fa** (tenuta.js e banco.js, GT): tutto gas e tutto sterzo → la coda esce in un secondo, si ferma a 34° e ci resta mentre l'auto accelera (da 50 a 92 km/h in 2,7 s); leva a 0,6 → 19°; gas fino a 0,85 → pulita, niente traverso;
+  oltre i 90 km/h il motore non ce la fa e l'auto sottosterza (giusto). Via il gas o leva al centro → dritta in 0,6-1 s, dall'altra parte al massimo 2-4°. Leva dall'altra parte → cambio di lato in 1,3 s senza girarsi.
+  Freno a mano 0,4-0,5 s → 40-48° e poi 34° tenuti col gas; tenuto 1,2 s → 55-60°, e mollandolo torna a 34° (col gas) o dritta (senza). Da fermi tutto gas e tutto sterzo → parte in traverso, non fa più il tondo.
+  Su bagnato ed erba tiene 29-36° a ogni gas. In presa non è cambiato niente (0-100 in 4,2 s, 1,1 g di lato, slalom, rilascio, frenata in curva: uguali alla 19). Furetto: col gas la coda parte solo sotto i 45 km/h; col freno a mano 35-55° che durano 1-3 s.
+  Conteggio: auto persa (oltre 60°) 4 prove su 418 (prima 217): sono gli spintoni da 170°/s presi mentre si è già in traverso a tutto gas. Guida a caso 40 minuti: persa 12 volte (prima 459), velocità media 108 km/h (prima 40).
+- **Nel gioco** (demo.js): coi tasti e in automatico il gas cala del 25% a tutto sterzo (prima 32%: così un traverso partito col freno a mano si tiene). Suggerimenti nuovi: «DI TRAVERSO: MENO GAS E RIENTRA» e «LO STERZO DECIDE L'ANGOLO, IL GAS LO TIENE»
+  (tre volte in tutto, chiave `isola_coda2`). I punti delle derapate non sono stati toccati: adesso un traverso lungo è facile, quindi i punti salgono più in fretta di prima.
+- **Prove**: tenuta.js, banco.js, robustezza (576 mila passi a caso: nessun numero impazzito), pilota su tutte le 70 strade nei due versi con le due auto (138/140 ciascuna, zero botte: fuori solo il sentiero del parco), scorribanda in città, urti,
+  giro a caso, menu e tocco con la leva, base, traffico; nel gioco il traverso tenuto, il freno a mano e il cambio di lato danno gli stessi angoli del banco. NON provato: il telefono vero e la sensazione al pollice.
+- **Se l'utente la vuole diversa** (numeri in AUTO): più o meno angolo a leva piena = `traverso` (0,6 → 28°, 0,8 → 39°); coda che parte già con meno gas = `ell` più basso o `spinta` più alta; che parta solo col gas proprio a fondo = `ell` più alto (provato 5: a 0,95 di gas non parte più, a 1 sì);
+  traverso che si tiene con meno gas = `tieneS` più basso (provato 0,7: si tiene da 0,6 di gas); freno a mano più o meno cattivo = `traversoM`, `tieniM`; rientro più lento e morbido = `tieniP` più basso; di nuovo il testacoda a leva piena = `traverso` 1,3 e `taglio` 0 (provato: persa 86 prove su 418);
+  un interruttore «AIUTI» nel menu non c'è: si può aggiungere.
+
+## (in parte superata dalla sezione qui sopra: sterzo in sbandata, `giroPieno`, testacoda) Guida come una vera trazione posteriore + leva del gas (chiesto il 6 dicembre, ore 15:57)
 
 «Quando giri adesso rallenta, frena molto la macchina. In una macchina vera a trazione posteriore, quando acceleri e giri troppo, vai in testacoda. Vorrei una fisica di guida più simile a una macchina vera.
 Come acceleratore, invece che un tasto, una leva: avanti accelera al massimo, tutta indietro prima frena, poi da fermi continua in retromarcia.»

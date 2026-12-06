@@ -85,7 +85,7 @@ function comandi(dt) {
   } else {
     const giu = (an && STICK.y > 0.72 && Math.abs(STICK.x) < 0.6) || BTN.giu || BTN.c;   // coi tasti si frena col tasto FRENO (anche sterzando) o tirando indietro la leva dello sterzo
     car.mano = (opt.comando === 2 ? BTN.a || BTN.b : BTN.b) ? 1 : 0; freno = giu ? 1 : 0; gas = giu ? 0 : opt.comando === 2 ? (car.mano ? 0 : 1) : (BTN.a || BTN.su) ? 1 : 0;
-    gas *= 1 - 0.32 * Math.abs(car.st);   // (un tasto non si può dosare: in curva il gas cala un po' da solo, se no a ogni svolta la coda partirebbe)
+    gas *= 1 - 0.25 * Math.abs(car.st);   // (un tasto non si può dosare: in curva il gas cala un po' da solo, se no a ogni svolta la coda partirebbe; ne resta abbastanza per tenere un traverso partito col freno a mano)
   }
   car.gas += clamp(gas - car.gas, -14 * dt, 10 * dt); car.freno += clamp(freno - car.freno, -14 * dt, 12 * dt);   // (un attimo per salire e scendere: niente strappi)
 }
@@ -335,12 +335,12 @@ function base() {
   if (d < 3.4 && car.sp < 2.2) entraInGarage();
 }
 let dritta = LS('isola_dritte', 0);   // le prime volte si ricorda come si derapa
-let coda = LS('isola_coda', 0), codaFino = 0;   // e, quando la coda parte per il troppo gas, come la si riprende
+let coda = LS('isola_coda2', 0), codaFino = 0;   // e, quando la coda parte per il troppo gas, come si tiene il traverso e come si rientra
 function passo(dt) {
   traffico(dt); base();
   time += dt; G.tempo += dt;
   if (dritta < 3 && dritta >= 0 && time > 5 && car.sp > 9 && !msg && !window.__pilota) { dici('MANO + STERZO: PARTE LA DERAPATA', '#ffd23f'); salva('isola_dritte', dritta + 1); dritta = -1; }
-  if (coda < 3 && !window.__pilota && !msg && G.tempo > codaFino && car.sp > 5 && car.gas > 0.8 && !car.mano && Math.abs(car.beta) > 0.6) { dici('CODA CHE PARTE? MENO GAS, LEVA AL CENTRO', '#ffd23f'); salva('isola_coda', ++coda); codaFino = G.tempo + 30; }
+  if (coda < 3 && !window.__pilota && !msg && G.tempo > codaFino && car.sp > 5 && car.gas > 0.8 && !car.mano && Math.abs(car.beta) > 0.4) { dici(coda === 1 ? 'LO STERZO DECIDE L\'ANGOLO, IL GAS LO TIENE' : 'DI TRAVERSO: MENO GAS E RIENTRA', '#ffd23f'); salva('isola_coda2', ++coda); codaFino = G.tempo + 30; }
   if (msg && (msg.l += dt) > 1.6) msg = null;
   if (banner && (banner.l += dt) > 3) banner = null;
   const P = car.P, m = car.m;
