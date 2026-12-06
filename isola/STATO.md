@@ -1,6 +1,6 @@
 # Isola 3D — a che punto siamo
 
-Artifact «Drift · isola» (slug 189565bd-cfe2-493f-8793-5b0465700cf1). Si costruisce con `python3 build.py index.html` da questa cartella.
+Artifact «Drift · isola» (slug 189565bd-cfe2-493f-8793-5b0465700cf1; ultima versione pubblicata 1796515690-9056, la numero 8). Si costruisce con `python3 build.py index.html` da questa cartella.
 Strumenti di prova in /home/claude/isola/strumenti: vedi.py (foto in punti dati; angolo 9 = strada più vicina; `vis=N` sceglie la visuale),
 guida.py (guida a fasi), giro.py (guida a caso con disegno), prove3.py (menu, tocco, verticale), traffico.py, carta.py (pianta dall'alto), foglio.py.
 
@@ -12,11 +12,13 @@ guida.py (guida a fasi), giro.py (guida a caso con disegno), prove3.py (menu, to
 - Oggetti nuovi: tavolino, sedia, bici, posta, fioriera, vaso; auto in sosta lungo i viali.
 - Traffico (demo.js: traffico): 16 auto che girano, frenano, svoltano; urtate diventano rottami.
 - Ombre delle nuvole; tetti con coppi, comignoli, macchine dell'aria.
+- Il traffico si ferma al rosso e svolta con una curva (demo.js: semaforoPer, nodi, T.curva). Facciate con portoni, marcapiano, cornicioni, balconi.
 - Semafori che cambiano colore (verde, giallo, rosso), gabbiani con l'ombra, pensiline ed edicole, tende sopra le vetrine, barche in mare, frecce a terra sui viali.
 
 ## Chiesto dall'utente, ancora da fare o da migliorare
 - «Vedi dove mancano cose che normalmente ci sono, metticele»: altri dettagli di città (fermate dell'autobus, edicole, insegne, tombini, parcheggi segnati, passaggi a livello…).
-- Più vita: il traffico non rispetta i semafori e svolta di scatto; pedoni?, fumo dai comignoli, barche che si muovono, polizia?
+- Più vita: pedoni?, fumo dai comignoli, barche che si muovono, polizia?
+- Prossimi passi già decisi: bancarelle del mercato con i tendoni in Piazza del Mercato, cassonetti vicino ai palazzi, parcheggi con le strisce, lampioni a muro nel borgo, staccionate in campagna; poi auto in sosta e del traffico meno «a blob».
 - Chiome ancora migliorabili; palazzi del centro poveri (facciate piatte, niente portoni e negozi visibili dall'alto).
 - Il terreno è piatto (il monte non sale). Le auto in sosta e del traffico sono figure semplici.
 - Mai provato su un telefono vero: velocità sconosciuta.
