@@ -33,8 +33,15 @@ function creaIsola() {
       B.opera(z, scatola(t, larg / 2 + 1), (g, m) => { g.save(); g.clip(pCosta); g.fillStyle = B.stile(g, m, st); g.fill(cp); g.restore(); }); return t; };
     // la costa spostata verso il mare di d metri (per i muri che chiudono l'isola)
     const versoMare = (pts, d) => pts.map((q, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], h = Math.atan2(b[1] - a[1], b[0] - a[0]); return [q[0] + Math.sin(h) * d, q[1] - Math.cos(h) * d]; });
-    // il bordo del mondo: un muro invisibile in mare, a 14 metri dalla costa (dove non c'è altro)
-    B.muro(versoMare(COSTA.concat([COSTA[0]]), 14), 'invisibile', false);
+    // il bordo del mondo: un muro invisibile in mare, a 14 metri dalla costa (dove non c'è altro). Si alza alla fine, e si interrompe
+    // dove c'è qualcosa di costruito sul mare (il piazzale del porto, il pontile): lì chiudono i loro muri, e ci si deve poter guidare
+    const SUL_MARE = [];
+    B.dopo(() => {
+      const giro = ricampiona(versoMare(COSTA.concat([COSTA[0]]), 14), 4, false), sopra = (x, y) => SUL_MARE.some(f => { if (dentro(x, y, f)) return true;
+        for (let i = 0; i < f.length; i++) { const a = f[i], b = f[(i + 1) % f.length], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); if (Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t) < 9) return true; } return false; });
+      let pezzo = []; for (const q of giro) { if (sopra(q[0], q[1])) { if (pezzo.length > 1) B.muro(pezzo, 'invisibile', false); pezzo = []; } else pezzo.push(q); }
+      if (pezzo.length > 1) B.muro(pezzo, 'invisibile', false);
+    });
 
     // il monte: un rilievo fatto di gobbe, ombreggiato con la luce da nord-ovest
     const GOBBE = [[1060, 300, 250, 170, 1], [820, 320, 170, 120, 0.7], [1280, 300, 170, 125, 0.75], [920, 210, 120, 85, 0.5], [1180, 200, 140, 90, 0.55], [660, 300, 120, 100, 0.42], [1440, 300, 130, 110, 0.42], [540, 340, 100, 90, 0.26]];
@@ -253,7 +260,7 @@ function creaIsola() {
       const v3 = B.strada({ tipo: 'sterrato', larg: 3.6, via: [[1184, 700], [1230, 690], [1290, 700], [1340, 740], [1352, 780]] });
       for (let i = 0; i < 260; i++) { const x = tra(r, 860, 1370), y = tra(r, 650, 782); if (!B.libero([x, y, 3.2], 1 | 2 | 4 | 8)) continue; B.cosa('albero', x, y, { k: Math.floor(r() * 4), s: tra(r, 0.8, 1.25) }); }
       for (const R2 of [v1, v2, v3]) for (let s = 10; s < R2.Ln.L - 5; s += 24) { const q = puntoA(R2.Ln, s), d = 3.2; B.cosa('panchina', q.x - Math.sin(q.h) * d, q.y + Math.cos(q.h) * d, { a: q.h }); }
-      const gz = B.edificio(tondo(1015, 772, 5, 12), 3.2, { muro: '#e8e2d4', fin: 'nessuna', nudo: true, colcupola: '#5d8a6a', alta: 0.6 }, { tetto: 'cupola' });
+      const gz = B.edificio(tondo(1015, 760, 5, 12), 3.2, { muro: '#e8e2d4', fin: 'nessuna', nudo: true, colcupola: '#5d8a6a', alta: 0.6 }, { tetto: 'cupola' });
       B.luogo('IL PARCO', [[850, 640], [1385, 640], [1385, 790], [836, 790]], { liv: 1 });
     }
 
@@ -399,7 +406,8 @@ function creaIsola() {
       const xl = [1470, 1610, 1750, 1874];   // l'ultima colonna si ferma prima della ferrovia
       for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) lotto(xl[i] + 8, ys[j] + 8, xl[i + 1] - (i === 2 ? 34 : 8), ys[j + 1] - 8, TIPI[j][i]);
       B.segno(3.5, [1840, 650, 1860, 1300], g => { g.fillStyle = '#7a6e60'; g.fillRect(1847.5, 660, 4.4, 640); g.fillStyle = '#5a5048'; for (let y = 660; y < 1300; y += 0.8) g.fillRect(1847.8, y, 3.8, 0.3); g.fillStyle = '#9aa0a8'; g.fillRect(1848.6, 660, 0.18, 640); g.fillRect(1850.8, 660, 0.18, 640); });
-      for (let k = 0; k < 7; k++) { const y = 760 + k * 15.5; B.edificio(rett(1849.7, y, 14, 2.9, PI / 2), 3.6, { muro: pick(r, ['#7a4a3a', '#5a6a7a', '#8a7a4a', '#6a7a5a']), fin: 'nessuna', coltetto: '#5d5048', nudo: true }); }
+      for (let k = 0; k < 6; k++) { const y = 750 + k * 15.5; B.edificio(rett(1849.7, y, 14, 2.9, PI / 2), 3.6,   // il treno merci, fermo prima del passaggio a livello (la strada a y = 850 resta libera)
+        { muro: pick(r, ['#7a4a3a', '#5a6a7a', '#8a7a4a', '#6a7a5a']), fin: 'nessuna', coltetto: '#5d5048', nudo: true }); }
       B.luogo('ZONA INDUSTRIALE', [[1440, 650], [1880, 650], [1880, 1320], [1440, 1320]], { liv: 1 });
     }
 
@@ -409,7 +417,7 @@ function creaIsola() {
     {
       const r = rng(71);
       const PT = [[1600, 1390], [1990, 1390], [1990, 1890], [1640, 1890], [1640, 1760], [1610, 1700]];
-      B.poli(PT, 'piazzale', 2.2); B.occPoli(PT, 64);
+      B.poli(PT, 'piazzale', 2.2); B.occPoli(PT, 64); SUL_MARE.push(PT);
       for (let i = 0; i < PT.length; i++) { const a = PT[i], b = PT[(i + 1) % PT.length], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, nx = (b[1] - a[1]), ny = -(b[0] - a[0]), nl = Math.hypot(nx, ny);
         if (!terra(mx + nx / nl * 6, my + ny / nl * 6)) B.muro([a, b], 'molo'); }
       B.strada({ tipo: 'servizio', larg: 12, p: [[1600, 1372], [1600, 1420], [1960, 1420]], righe: 'gialla', nome: 'IL PORTO' });
@@ -430,9 +438,9 @@ function creaIsola() {
         B.parte(sc, rett(x, y1 - 22, 24, 14), 9, 24, { muro: '#e8e6e0', fin: 'finestre', vetro: '#3f5168', passoF: 2.2, coltetto: '#d8d8d0', senzaMuri: true });
         B.parte(sc, tondo(x, y1 - 10, 2.4, 12), 24, 30, { muro: '#d8443c', fin: 'nessuna', coltetto: '#2a2c30', nudo: true, senzaMuri: true });
       }
-      for (let k = 0; k < 3; k++) { const x0 = 1690 + k * 92; const f = [[x0, 1815], [x0 + 80, 1815], [x0 + 80, 1848], [x0, 1848]];
+      for (let k = 0; k < 3; k++) { const x0 = 1684 + k * 88; const f = [[x0, 1815], [x0 + 76, 1815], [x0 + 76, 1848], [x0, 1848]];   // tra le due strade del porto, senza salirci sopra
         const e = B.edificio(f, 11, { muro: pick(r, ['#9aa3ab', '#b7aa92', '#8d99a3']), fin: 'nastro', vetro: '#3f5168', trama: 'lamiera', coltetto: '#7d8a96', velo: 0.4 });
-        const nn = 'ABC'[k]; e.parti[0].dettagli = c => { c.fillStyle = '#f2f2ea'; c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillText(nn, x0 + 40, 1838); }; }
+        const nn = 'ABC'[k]; e.parti[0].dettagli = c => { c.fillStyle = '#f2f2ea'; c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillText(nn, x0 + 38, 1838); }; }
       for (let y = 1440; y < 1860; y += 18) B.cosa('dissuasore', 1985, y);
       B.luogo('IL PORTO', PT, { liv: 1 });
     }
@@ -460,8 +468,8 @@ function creaIsola() {
       B.parte(duomo, tondo(1561, 1590, 7.5, 20), 17, 22, { muro: '#efe6d2', fin: 'finestre', vetro: '#4a3a5a', passoF: 2.5, largF: 0.8, altoF: 2, primo: 18 }, 'piano');
       B.parte(duomo, tondo(1561, 1590, 7.5, 20), 22, 22.01, { colcupola: '#9a8a6a', lanterna: true, costoloni: true, alta: 0.9, muro: '#efe6d2', fin: 'nessuna' }, 'cupola');
       B.edificio(rett(1536, 1572, 6, 6, -0.15), 34, { muro: '#e2d4b8', fin: 'finestre', vetro: '#2e3440', passoF: 2.5, largF: 1, altoF: 2.4, primo: 26, piano: 9, coltegole: '#a9492f', pendenza: 1.1 }, { tetto: 'falde' });
-      B.edificio(tondo(1514, 1606, 2.6, 18), 0.7, { muro: '#d9d2c2', fin: 'nessuna', coltetto: '#5aa6c9', nudo: true, senzaBordo: true });   // la fontana: la vasca con l'acqua e la colonna
-      B.edificio(tondo(1514, 1606, 0.5, 8), 2.3, { muro: '#e6dfd0', fin: 'nessuna', nudo: true, senzaBordo: true });
+      B.edificio(tondo(1528, 1601, 2.6, 18), 0.7, { muro: '#d9d2c2', fin: 'nessuna', coltetto: '#5aa6c9', nudo: true, senzaBordo: true });   // la fontana: la vasca con l'acqua e la colonna
+      B.edificio(tondo(1528, 1601, 0.5, 8), 2.3, { muro: '#e6dfd0', fin: 'nessuna', nudo: true, senzaBordo: true });
       B.luogo('PIAZZA DEL DUOMO', tondo(pz[0], pz[1], 26, 16), { liv: 2 });
       const COLB = ['#e3c08a', '#d99f6c', '#eedcb5', '#c98a62', '#f0e2c4', '#e8b88a', '#d4a373', '#f2d6a2', '#c97a5a'];
       for (let i = 0; i < 0; i++) {
@@ -489,7 +497,7 @@ function creaIsola() {
       for (let k = 0; k < 10; k++) { const x = 760 + k * 4.2; B.edificio(rett(x, 1747, 3.8, 3.4), 2.6, { muro: pick(r, ['#e8483c', '#2f7fd8', '#f2c230', '#3fae5a', '#f4f0e6']), fin: 'nessuna', coltetto: '#f4f0e6', nudo: true }); }
       const bg = B.edificio(rett(1000, 1795, 3, 3), 4, { muro: '#e8483c', fin: 'nessuna', coltetto: '#f4f0e6', nudo: true }, { senzaMuri: true }); bg.parti[0].z0 = 2.4;
       for (const [dx, dy] of [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]]) B.parte(bg, rett(1000 + dx, 1795 + dy, 0.3, 0.3), 0, 2.4, { muro: '#cfd3d8', fin: 'nessuna', nudo: true });
-      B.poli([[1164, 1752], [1174, 1752], [1174, 1904], [1164, 1904]], 'legno', 3.5); B.muro([[1164, 1790], [1164, 1904], [1174, 1904], [1174, 1790]], 'ringhiera');
+      B.poli([[1164, 1752], [1174, 1752], [1174, 1904], [1164, 1904]], 'legno', 3.5); SUL_MARE.push([[1164, 1752], [1174, 1752], [1174, 1904], [1164, 1904]]); B.muro([[1164, 1790], [1164, 1904], [1174, 1904], [1174, 1790]], 'ringhiera');
       B.edificio(rett(905, 1752, 12, 8), 3.4, { muro: '#f4f0e6', fin: 'finestre', vetro: '#3f6683', passoF: 2, negozi: true, coltegole: '#c9a87a', pendenza: 0.25 }, { tetto: 'falde' });
       B.zona([[1060, 1754], [1150, 1756], [1150, 1776], [1060, 1774]]);
       B.luogo('LA SPIAGGIA', [[700, 1742], [1260, 1742], [1260, 1860], [700, 1860]], { liv: 1 });

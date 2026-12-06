@@ -1,7 +1,7 @@
 // ===================== DEMO: un giro sull'Isola del Traverso =====================
 // La mappa (mappa.js + isola.js) con l'auto di Pixel Drift (demo_auto.js), per provarla sul telefono.
-// Comandi: leva a sinistra (sterzo proporzionale; tirata indietro frena e fa retromarcia), A gas, B freno a mano.
-// Sul computer: frecce, X gas, Z freno a mano, M carta, Esc menu.
+// Comandi: leva a sinistra (sterzo proporzionale; tirata indietro frena e fa retromarcia), a destra GAS, MANO (freno a mano) e FRENO.
+// Sul computer: frecce (giù frena), X gas, Z o spazio freno a mano, C freno, M carta, Esc menu.
 (() => {
 'use strict';
 const { PXM } = MAPPA, { clamp, lerp, sstep, angd, txt, kFit } = PD;
@@ -32,12 +32,13 @@ const zBase = () => Math.max(1.0, Math.min(W / 440, H / 600));
 const u = () => Math.max(1, Math.round(Math.min(W, H) / 230));   // un punto del carattere, in punti veri
 
 // ---------- comandi ----------
-const BTN = { su: false, giu: false, sx: false, dx: false, a: false, b: false };
+const BTN = { su: false, giu: false, sx: false, dx: false, a: false, b: false, c: false };
 const STICK = { on: false, id: -1, ox: 0, oy: 0, x: 0, y: 0 };
 const dita = new Map();   // dito → tasto che sta premendo
-const tasti = () => { const r = Math.min(W, H) * 0.115, m = Math.min(W, H) * 0.05; return { A: { x: W - m - r, y: H - m - r * 1.05, r }, B: { x: W - m - r * 3.1, y: H - m - r * 0.55, r: r * 0.86 } }; };
-function suTasto(x, y) { const T = tasti(); for (const k of ['A', 'B']) { const t = T[k]; if (Math.hypot(x - t.x, y - t.y) < t.r * 1.35) return k; } return null; }
-function aggiornaTasti() { BTN.a = false; BTN.b = false; for (const v of dita.values()) { if (v === 'A') BTN.a = true; if (v === 'B') BTN.b = true; } }
+// A in basso a destra (gas, o freno a mano col gas automatico), B alla sua sinistra (freno a mano), C sopra, tra i due (freno)
+const tasti = () => { const r = Math.min(W, H) * 0.115, m = Math.min(W, H) * 0.05; return { A: { x: W - m - r, y: H - m - r * 1.05, r }, B: { x: W - m - r * 3.1, y: H - m - r * 0.55, r: r * 0.86 }, C: { x: W - m - r * 2.2, y: H - m - r * 2.75, r: r * 0.8 } }; };
+function suTasto(x, y) { const T = tasti(); let best = null, bd = 1.35; for (const k of ['A', 'B', 'C']) { const t = T[k], d = Math.hypot(x - t.x, y - t.y) / t.r; if (d < bd) { bd = d; best = k; } } return best; }   // il tasto più vicino (le zone si toccano)
+function aggiornaTasti() { BTN.a = false; BTN.b = false; BTN.c = false; for (const v of dita.values()) { if (v === 'A') BTN.a = true; if (v === 'B') BTN.b = true; if (v === 'C') BTN.c = true; } }
 cv.addEventListener('pointerdown', e => {
   PD.audioUnlock(); e.preventDefault();
   const x = e.clientX * dpr, y = e.clientY * dpr;
@@ -55,7 +56,7 @@ cv.addEventListener('pointermove', e => {
 });
 const lascia = e => { if (STICK.on && e.pointerId === STICK.id) { STICK.on = false; STICK.x = STICK.y = 0; } if (dita.delete(e.pointerId)) aggiornaTasti(); };
 cv.addEventListener('pointerup', lascia); cv.addEventListener('pointercancel', lascia);
-const KEY = { ArrowLeft: 'sx', ArrowRight: 'dx', ArrowUp: 'su', ArrowDown: 'giu', KeyX: 'a', KeyZ: 'b', Space: 'b' };
+const KEY = { ArrowLeft: 'sx', ArrowRight: 'dx', ArrowUp: 'su', ArrowDown: 'giu', KeyX: 'a', KeyZ: 'b', Space: 'b', KeyC: 'c' };
 addEventListener('keydown', e => { PD.audioUnlock(); if (KEY[e.code]) { BTN[KEY[e.code]] = true; e.preventDefault(); } else if (e.code === 'KeyM') { if (document.getElementById('carta').hidden) apriCarta(); else chiudiCarta(); } else if (e.code === 'Escape' || e.code === 'Enter') { if (pausa) chiudiTutto(); else apriMenu(); } });
 addEventListener('keyup', e => { if (KEY[e.code]) BTN[KEY[e.code]] = false; });
 document.addEventListener('visibilitychange', () => { if (document.hidden && !pausa) apriMenu(); });
@@ -65,7 +66,7 @@ function comandi(dt) {
   const an = STICK.on, tgt = an ? clamp(STICK.x / 0.92, -1, 1) : (BTN.dx ? 1 : 0) - (BTN.sx ? 1 : 0);
   const rate = an ? 16 : (tgt === 0 || tgt * car.st < 0) ? 9 : 5.5;
   car.st += clamp(tgt - car.st, -rate * dt, rate * dt);
-  const giu = an ? STICK.y > 0.72 && Math.abs(STICK.x) < 0.6 : BTN.giu;
+  const giu = (an && STICK.y > 0.72 && Math.abs(STICK.x) < 0.6) || BTN.giu || BTN.c;   // si frena col tasto FRENO (anche sterzando) o tirando indietro la leva
   car.mano = (opt.gasAuto ? BTN.a || BTN.b : BTN.b) ? 1 : 0;
   car.freno = giu ? 1 : 0;
   car.gas = giu ? 0 : opt.gasAuto ? (car.mano ? 0 : 1) : (BTN.a || BTN.su) ? 1 : 0;
@@ -76,7 +77,7 @@ function metti(x, y, a) {
   const P = PD.AUTO[opt.auto];
   let m = PD.modelloAuto(opt.auto, opt.colori[opt.auto]); if (MONDO) m = Object.assign({}, m, { ruote: MONDO.ruote(opt.auto, pezzoGar('ala', 1), pezzoGar('cerchi', -1)) });   // le ruote stanno dove le ha l'auto nuova: i segni a terra partono da lì
   car = { P, m, x, y, vx: 0, vy: 0, a, w: 0, beta: 0, st: 0, gas: 0, freno: 0, mano: 0, sp: 0, u: 0, slip: 0, fuori: 0, zona: 0, fuoriT: 0,
-    sterzoVis: 0, rpm: 0.15, marcia: 0, muroD: 9, prec: [null, null, null, null], accF: 0, gasPrima: 0, colpo: 0, gasFinto: 0, disegna: disegnaAuto };
+    der: 0, scossa: 0, sterzoVis: 0, rpm: 0.15, marcia: 0, muroD: 9, prec: [null, null, null, null], accF: 0, gasPrima: 0, colpo: 0, gasFinto: 0, disegna: disegnaAuto };
   cam.x = x; cam.y = y; cam.a = a; cam.z = zBase() * 1.18; sicuro = { x, y, a }; inAcqua = 0;
 }
 function cambiaAuto() { const s = car; metti(s.x, s.y, s.a); car.vx = s.vx; car.vy = s.vy; }
@@ -184,7 +185,7 @@ function nasceAuto() {
     M.cose.push(o); TRAF.push(o); MAPPA.rifaiGrigliaCose(M); return; }
 }
 function traffico(dt) {
-  if (!M || !car) return;
+  if (!M || !car || window.__noTraffico) return;
   if (TRAF.length < 16 && Math.random() < dt * 2.5) nasceAuto();
   let tolte = false;
   for (let i = TRAF.length - 1; i >= 0; i--) { const o = TRAF[i], T = o.T;
@@ -238,9 +239,11 @@ function base() {
   if (d < 26 && !baseVista) { baseVista = true; dici('FERMATI DAVANTI ALLA SERRANDA PER ENTRARE', '#ffd23f'); } else if (d > 40) baseVista = false;
   if (d < 3.4 && car.sp < 2.2) entraInGarage();
 }
+let dritta = LS('isola_dritte', 0);   // le prime volte si ricorda come si derapa
 function passo(dt) {
   traffico(dt); base();
   time += dt; G.tempo += dt;
+  if (dritta < 3 && dritta >= 0 && time > 5 && car.sp > 9 && !msg && !window.__pilota) { dici('MANO + STERZO: PARTE LA DERAPATA', '#ffd23f'); salva('isola_dritte', dritta + 1); dritta = -1; }
   if (msg && (msg.l += dt) > 1.6) msg = null;
   if (banner && (banner.l += dt) > 3) banner = null;
   const P = car.P, m = car.m;
@@ -427,7 +430,7 @@ function hud(V) {
     c.globalAlpha = 1; }
   // i tasti e la leva
   const T = tasti();
-  for (const [kk2, lab, on] of [['A', opt.gasAuto ? 'MANO' : 'GAS', BTN.a], ['B', 'MANO', BTN.b]]) { const t = T[kk2];
+  for (const [kk2, lab, on] of [['A', opt.gasAuto ? 'MANO' : 'GAS', BTN.a], ['B', 'MANO', BTN.b], ['C', 'FRENO', BTN.c]]) { const t = T[kk2];
     c.globalAlpha = on ? 0.5 : 0.22; c.fillStyle = on ? '#ffd23f' : '#0c0f16'; c.beginPath(); c.arc(t.x, t.y, t.r, 0, 7); c.fill();
     c.globalAlpha = on ? 0.95 : 0.6; c.strokeStyle = '#ffffff'; c.lineWidth = q * 0.4; c.stroke(); c.globalAlpha = on ? 1 : 0.88; scr(lab, t.x, t.y + t.r * 0.125, t.r * 0.36, '#ffffff', 1, 800, 0.04); c.globalAlpha = 1; }
   if (STICK.on) { const R = Math.min(W, H) * 0.14; c.globalAlpha = 0.25; c.fillStyle = '#e8e6e0'; c.beginPath(); c.arc(STICK.ox, STICK.oy, R, 0, 7); c.fill(); c.globalAlpha = 0.6; c.beginPath(); c.arc(STICK.ox + STICK.x * R, STICK.oy + STICK.y * R, R * 0.42, 0, 7); c.fill(); c.globalAlpha = 1; }

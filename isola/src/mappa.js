@@ -656,9 +656,14 @@ function disegnaStrada(B, M, R) {
       else if (q.k < 0.8) { g.fillStyle = 'rgba(10,10,14,0.14)'; g.beginPath(); g.ellipse(0, 0, q.l * 0.3, q.ww * 0.35, 0.3, 0, 7); g.fill(); }
       g.restore(); } });
   }
-  // guardrail o altri muri ai lati, interrotti agli incroci
-  if (R.guard) for (const lato of [0, 1]) { const tipo = R.guard[lato]; if (!tipo) continue; const d = (lato ? 1 : -1) * (w / 2 + (R.spalla || 0) * 0.6 + 0.5);
-    for (const [a, c] of liberi) { if (c - a < 4) continue; const q = []; const n = Math.max(1, Math.ceil((c - a - 2) / 2)); for (let i = 0; i <= n; i++) { const P = puntoA(Ln, a + 1 + (c - a - 2) * i / n); q.push([P.x - Math.sin(P.h) * d, P.y + Math.cos(P.h) * d]); } B.muro(q, tipo); } }
+  // guardrail o altri muri ai lati, interrotti agli incroci e ovunque finirebbero sulla carreggiata di un'altra strada (i bivi stretti)
+  if (R.guard) { const altre = (M.strade || []).filter(Q => Q !== R).map(Q => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const q of Q.Ln.p) { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); } return { Q, x0, y0, x1, y1, m: Q.hw + 1.8 }; });
+    const suAltra = (x, y) => { for (const A of altre) { if (x < A.x0 - A.m || x > A.x1 + A.m || y < A.y0 - A.m || y > A.y1 + A.m) continue; const pp = A.Q.Ln.p, m2 = A.m * A.m;
+      for (let i = 0; i + 1 < pp.length; i++) { const ax = pp[i][0], ay = pp[i][1], dx = pp[i + 1][0] - ax, dy = pp[i + 1][1] - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1); if ((x - ax - dx * t) ** 2 + (y - ay - dy * t) ** 2 < m2) return true; } } return false; };
+    for (const lato of [0, 1]) { const tipo = R.guard[lato]; if (!tipo) continue; const d = (lato ? 1 : -1) * (w / 2 + (R.spalla || 0) * 0.6 + 0.5);
+      for (const [a, c] of liberi) { if (c - a < 4) continue; let q = []; const n = Math.max(1, Math.ceil((c - a - 2) / 2));
+        for (let i = 0; i <= n; i++) { const P = puntoA(Ln, a + 1 + (c - a - 2) * i / n), x = P.x - Math.sin(P.h) * d, y = P.y + Math.cos(P.h) * d; if (suAltra(x, y)) { if (q.length > 1) B.muro(q, tipo); q = []; } else q.push([x, y]); }
+        if (q.length > 1) B.muro(q, tipo); } } }
   // carta: la strada come una riga chiara
   B.opera(6.5, b, (g, m) => { if (m !== 2) return; g.strokeStyle = R.fondo === 'sterrato' ? '#b5966c' : R.fondo === 'pave' ? '#c9b89a' : R.larg >= 14 ? '#f3f1ea' : '#dcd9d0'; g.lineWidth = Math.max(R.larg, 5); g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(pp); });
 }

@@ -708,9 +708,14 @@ function disegnaStrada(B, M, R) {
       else if (q.k < 0.8) { g.fillStyle = 'rgba(10,10,14,0.14)'; g.beginPath(); g.ellipse(0, 0, q.l * 0.3, q.ww * 0.35, 0.3, 0, 7); g.fill(); }
       g.restore(); } });
   }
-  // guardrail o altri muri ai lati, interrotti agli incroci
-  if (R.guard) for (const lato of [0, 1]) { const tipo = R.guard[lato]; if (!tipo) continue; const d = (lato ? 1 : -1) * (w / 2 + (R.spalla || 0) * 0.6 + 0.5);
-    for (const [a, c] of liberi) { if (c - a < 4) continue; const q = []; const n = Math.max(1, Math.ceil((c - a - 2) / 2)); for (let i = 0; i <= n; i++) { const P = puntoA(Ln, a + 1 + (c - a - 2) * i / n); q.push([P.x - Math.sin(P.h) * d, P.y + Math.cos(P.h) * d]); } B.muro(q, tipo); } }
+  // guardrail o altri muri ai lati, interrotti agli incroci e ovunque finirebbero sulla carreggiata di un'altra strada (i bivi stretti)
+  if (R.guard) { const altre = (M.strade || []).filter(Q => Q !== R).map(Q => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const q of Q.Ln.p) { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); } return { Q, x0, y0, x1, y1, m: Q.hw + 1.8 }; });
+    const suAltra = (x, y) => { for (const A of altre) { if (x < A.x0 - A.m || x > A.x1 + A.m || y < A.y0 - A.m || y > A.y1 + A.m) continue; const pp = A.Q.Ln.p, m2 = A.m * A.m;
+      for (let i = 0; i + 1 < pp.length; i++) { const ax = pp[i][0], ay = pp[i][1], dx = pp[i + 1][0] - ax, dy = pp[i + 1][1] - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1); if ((x - ax - dx * t) ** 2 + (y - ay - dy * t) ** 2 < m2) return true; } } return false; };
+    for (const lato of [0, 1]) { const tipo = R.guard[lato]; if (!tipo) continue; const d = (lato ? 1 : -1) * (w / 2 + (R.spalla || 0) * 0.6 + 0.5);
+      for (const [a, c] of liberi) { if (c - a < 4) continue; let q = []; const n = Math.max(1, Math.ceil((c - a - 2) / 2));
+        for (let i = 0; i <= n; i++) { const P = puntoA(Ln, a + 1 + (c - a - 2) * i / n), x = P.x - Math.sin(P.h) * d, y = P.y + Math.cos(P.h) * d; if (suAltra(x, y)) { if (q.length > 1) B.muro(q, tipo); q = []; } else q.push([x, y]); }
+        if (q.length > 1) B.muro(q, tipo); } } }
   // carta: la strada come una riga chiara
   B.opera(6.5, b, (g, m) => { if (m !== 2) return; g.strokeStyle = R.fondo === 'sterrato' ? '#b5966c' : R.fondo === 'pave' ? '#c9b89a' : R.larg >= 14 ? '#f3f1ea' : '#dcd9d0'; g.lineWidth = Math.max(R.larg, 5); g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(pp); });
 }
@@ -1130,8 +1135,15 @@ function creaIsola() {
       B.opera(z, scatola(t, larg / 2 + 1), (g, m) => { g.save(); g.clip(pCosta); g.fillStyle = B.stile(g, m, st); g.fill(cp); g.restore(); }); return t; };
     // la costa spostata verso il mare di d metri (per i muri che chiudono l'isola)
     const versoMare = (pts, d) => pts.map((q, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], h = Math.atan2(b[1] - a[1], b[0] - a[0]); return [q[0] + Math.sin(h) * d, q[1] - Math.cos(h) * d]; });
-    // il bordo del mondo: un muro invisibile in mare, a 14 metri dalla costa (dove non c'è altro)
-    B.muro(versoMare(COSTA.concat([COSTA[0]]), 14), 'invisibile', false);
+    // il bordo del mondo: un muro invisibile in mare, a 14 metri dalla costa (dove non c'è altro). Si alza alla fine, e si interrompe
+    // dove c'è qualcosa di costruito sul mare (il piazzale del porto, il pontile): lì chiudono i loro muri, e ci si deve poter guidare
+    const SUL_MARE = [];
+    B.dopo(() => {
+      const giro = ricampiona(versoMare(COSTA.concat([COSTA[0]]), 14), 4, false), sopra = (x, y) => SUL_MARE.some(f => { if (dentro(x, y, f)) return true;
+        for (let i = 0; i < f.length; i++) { const a = f[i], b = f[(i + 1) % f.length], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); if (Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t) < 9) return true; } return false; });
+      let pezzo = []; for (const q of giro) { if (sopra(q[0], q[1])) { if (pezzo.length > 1) B.muro(pezzo, 'invisibile', false); pezzo = []; } else pezzo.push(q); }
+      if (pezzo.length > 1) B.muro(pezzo, 'invisibile', false);
+    });
 
     // il monte: un rilievo fatto di gobbe, ombreggiato con la luce da nord-ovest
     const GOBBE = [[1060, 300, 250, 170, 1], [820, 320, 170, 120, 0.7], [1280, 300, 170, 125, 0.75], [920, 210, 120, 85, 0.5], [1180, 200, 140, 90, 0.55], [660, 300, 120, 100, 0.42], [1440, 300, 130, 110, 0.42], [540, 340, 100, 90, 0.26]];
@@ -1350,7 +1362,7 @@ function creaIsola() {
       const v3 = B.strada({ tipo: 'sterrato', larg: 3.6, via: [[1184, 700], [1230, 690], [1290, 700], [1340, 740], [1352, 780]] });
       for (let i = 0; i < 260; i++) { const x = tra(r, 860, 1370), y = tra(r, 650, 782); if (!B.libero([x, y, 3.2], 1 | 2 | 4 | 8)) continue; B.cosa('albero', x, y, { k: Math.floor(r() * 4), s: tra(r, 0.8, 1.25) }); }
       for (const R2 of [v1, v2, v3]) for (let s = 10; s < R2.Ln.L - 5; s += 24) { const q = puntoA(R2.Ln, s), d = 3.2; B.cosa('panchina', q.x - Math.sin(q.h) * d, q.y + Math.cos(q.h) * d, { a: q.h }); }
-      const gz = B.edificio(tondo(1015, 772, 5, 12), 3.2, { muro: '#e8e2d4', fin: 'nessuna', nudo: true, colcupola: '#5d8a6a', alta: 0.6 }, { tetto: 'cupola' });
+      const gz = B.edificio(tondo(1015, 760, 5, 12), 3.2, { muro: '#e8e2d4', fin: 'nessuna', nudo: true, colcupola: '#5d8a6a', alta: 0.6 }, { tetto: 'cupola' });
       B.luogo('IL PARCO', [[850, 640], [1385, 640], [1385, 790], [836, 790]], { liv: 1 });
     }
 
@@ -1496,7 +1508,8 @@ function creaIsola() {
       const xl = [1470, 1610, 1750, 1874];   // l'ultima colonna si ferma prima della ferrovia
       for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) lotto(xl[i] + 8, ys[j] + 8, xl[i + 1] - (i === 2 ? 34 : 8), ys[j + 1] - 8, TIPI[j][i]);
       B.segno(3.5, [1840, 650, 1860, 1300], g => { g.fillStyle = '#7a6e60'; g.fillRect(1847.5, 660, 4.4, 640); g.fillStyle = '#5a5048'; for (let y = 660; y < 1300; y += 0.8) g.fillRect(1847.8, y, 3.8, 0.3); g.fillStyle = '#9aa0a8'; g.fillRect(1848.6, 660, 0.18, 640); g.fillRect(1850.8, 660, 0.18, 640); });
-      for (let k = 0; k < 7; k++) { const y = 760 + k * 15.5; B.edificio(rett(1849.7, y, 14, 2.9, PI / 2), 3.6, { muro: pick(r, ['#7a4a3a', '#5a6a7a', '#8a7a4a', '#6a7a5a']), fin: 'nessuna', coltetto: '#5d5048', nudo: true }); }
+      for (let k = 0; k < 6; k++) { const y = 750 + k * 15.5; B.edificio(rett(1849.7, y, 14, 2.9, PI / 2), 3.6,   // il treno merci, fermo prima del passaggio a livello (la strada a y = 850 resta libera)
+        { muro: pick(r, ['#7a4a3a', '#5a6a7a', '#8a7a4a', '#6a7a5a']), fin: 'nessuna', coltetto: '#5d5048', nudo: true }); }
       B.luogo('ZONA INDUSTRIALE', [[1440, 650], [1880, 650], [1880, 1320], [1440, 1320]], { liv: 1 });
     }
 
@@ -1506,7 +1519,7 @@ function creaIsola() {
     {
       const r = rng(71);
       const PT = [[1600, 1390], [1990, 1390], [1990, 1890], [1640, 1890], [1640, 1760], [1610, 1700]];
-      B.poli(PT, 'piazzale', 2.2); B.occPoli(PT, 64);
+      B.poli(PT, 'piazzale', 2.2); B.occPoli(PT, 64); SUL_MARE.push(PT);
       for (let i = 0; i < PT.length; i++) { const a = PT[i], b = PT[(i + 1) % PT.length], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, nx = (b[1] - a[1]), ny = -(b[0] - a[0]), nl = Math.hypot(nx, ny);
         if (!terra(mx + nx / nl * 6, my + ny / nl * 6)) B.muro([a, b], 'molo'); }
       B.strada({ tipo: 'servizio', larg: 12, p: [[1600, 1372], [1600, 1420], [1960, 1420]], righe: 'gialla', nome: 'IL PORTO' });
@@ -1527,9 +1540,9 @@ function creaIsola() {
         B.parte(sc, rett(x, y1 - 22, 24, 14), 9, 24, { muro: '#e8e6e0', fin: 'finestre', vetro: '#3f5168', passoF: 2.2, coltetto: '#d8d8d0', senzaMuri: true });
         B.parte(sc, tondo(x, y1 - 10, 2.4, 12), 24, 30, { muro: '#d8443c', fin: 'nessuna', coltetto: '#2a2c30', nudo: true, senzaMuri: true });
       }
-      for (let k = 0; k < 3; k++) { const x0 = 1690 + k * 92; const f = [[x0, 1815], [x0 + 80, 1815], [x0 + 80, 1848], [x0, 1848]];
+      for (let k = 0; k < 3; k++) { const x0 = 1684 + k * 88; const f = [[x0, 1815], [x0 + 76, 1815], [x0 + 76, 1848], [x0, 1848]];   // tra le due strade del porto, senza salirci sopra
         const e = B.edificio(f, 11, { muro: pick(r, ['#9aa3ab', '#b7aa92', '#8d99a3']), fin: 'nastro', vetro: '#3f5168', trama: 'lamiera', coltetto: '#7d8a96', velo: 0.4 });
-        const nn = 'ABC'[k]; e.parti[0].dettagli = c => { c.fillStyle = '#f2f2ea'; c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillText(nn, x0 + 40, 1838); }; }
+        const nn = 'ABC'[k]; e.parti[0].dettagli = c => { c.fillStyle = '#f2f2ea'; c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillText(nn, x0 + 38, 1838); }; }
       for (let y = 1440; y < 1860; y += 18) B.cosa('dissuasore', 1985, y);
       B.luogo('IL PORTO', PT, { liv: 1 });
     }
@@ -1557,8 +1570,8 @@ function creaIsola() {
       B.parte(duomo, tondo(1561, 1590, 7.5, 20), 17, 22, { muro: '#efe6d2', fin: 'finestre', vetro: '#4a3a5a', passoF: 2.5, largF: 0.8, altoF: 2, primo: 18 }, 'piano');
       B.parte(duomo, tondo(1561, 1590, 7.5, 20), 22, 22.01, { colcupola: '#9a8a6a', lanterna: true, costoloni: true, alta: 0.9, muro: '#efe6d2', fin: 'nessuna' }, 'cupola');
       B.edificio(rett(1536, 1572, 6, 6, -0.15), 34, { muro: '#e2d4b8', fin: 'finestre', vetro: '#2e3440', passoF: 2.5, largF: 1, altoF: 2.4, primo: 26, piano: 9, coltegole: '#a9492f', pendenza: 1.1 }, { tetto: 'falde' });
-      B.edificio(tondo(1514, 1606, 2.6, 18), 0.7, { muro: '#d9d2c2', fin: 'nessuna', coltetto: '#5aa6c9', nudo: true, senzaBordo: true });   // la fontana: la vasca con l'acqua e la colonna
-      B.edificio(tondo(1514, 1606, 0.5, 8), 2.3, { muro: '#e6dfd0', fin: 'nessuna', nudo: true, senzaBordo: true });
+      B.edificio(tondo(1528, 1601, 2.6, 18), 0.7, { muro: '#d9d2c2', fin: 'nessuna', coltetto: '#5aa6c9', nudo: true, senzaBordo: true });   // la fontana: la vasca con l'acqua e la colonna
+      B.edificio(tondo(1528, 1601, 0.5, 8), 2.3, { muro: '#e6dfd0', fin: 'nessuna', nudo: true, senzaBordo: true });
       B.luogo('PIAZZA DEL DUOMO', tondo(pz[0], pz[1], 26, 16), { liv: 2 });
       const COLB = ['#e3c08a', '#d99f6c', '#eedcb5', '#c98a62', '#f0e2c4', '#e8b88a', '#d4a373', '#f2d6a2', '#c97a5a'];
       for (let i = 0; i < 0; i++) {
@@ -1586,7 +1599,7 @@ function creaIsola() {
       for (let k = 0; k < 10; k++) { const x = 760 + k * 4.2; B.edificio(rett(x, 1747, 3.8, 3.4), 2.6, { muro: pick(r, ['#e8483c', '#2f7fd8', '#f2c230', '#3fae5a', '#f4f0e6']), fin: 'nessuna', coltetto: '#f4f0e6', nudo: true }); }
       const bg = B.edificio(rett(1000, 1795, 3, 3), 4, { muro: '#e8483c', fin: 'nessuna', coltetto: '#f4f0e6', nudo: true }, { senzaMuri: true }); bg.parti[0].z0 = 2.4;
       for (const [dx, dy] of [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]]) B.parte(bg, rett(1000 + dx, 1795 + dy, 0.3, 0.3), 0, 2.4, { muro: '#cfd3d8', fin: 'nessuna', nudo: true });
-      B.poli([[1164, 1752], [1174, 1752], [1174, 1904], [1164, 1904]], 'legno', 3.5); B.muro([[1164, 1790], [1164, 1904], [1174, 1904], [1174, 1790]], 'ringhiera');
+      B.poli([[1164, 1752], [1174, 1752], [1174, 1904], [1164, 1904]], 'legno', 3.5); SUL_MARE.push([[1164, 1752], [1174, 1752], [1174, 1904], [1164, 1904]]); B.muro([[1164, 1790], [1164, 1904], [1174, 1904], [1174, 1790]], 'ringhiera');
       B.edificio(rett(905, 1752, 12, 8), 3.4, { muro: '#f4f0e6', fin: 'finestre', vetro: '#3f6683', passoF: 2, negozi: true, coltegole: '#c9a87a', pendenza: 0.25 }, { tetto: 'falde' });
       B.zona([[1060, 1754], [1150, 1756], [1150, 1776], [1060, 1774]]);
       B.luogo('LA SPIAGGIA', [[700, 1742], [1260, 1742], [1260, 1860], [700, 1860]], { liv: 1 });
@@ -1960,10 +1973,9 @@ function creaIsola() {
 }
 if (typeof module !== 'undefined') module.exports = creaIsola;
 </script>
-<script>// ===================== L'AUTO DI PIXEL DRIFT (per provare la mappa) =====================
-// Questi pezzi sono copiati così come sono da Pixel Drift 2.45 (src/g_drift.js e src/sys_core.js del repository Pixel-Box):
-// il carattere a punti, le due auto con la loro fisica (passoAuto), i modelli a fette, i suoni.
-// Servono solo alla demo della mappa: il motore vero di drift lo cura l'altra chat.
+<script>// ===================== L'AUTO: guida, modelli a fette (per la vista di scorta in 2D), suoni =====================
+// Nati in Pixel Drift 2.45 (src/g_drift.js e src/sys_core.js del repository Pixel-Box); da Driftland in poi la guida (passoAuto) è cambiata:
+// l'auto tiene in curva e la derapata si cerca col freno a mano (vedi «COME SI GUIDA» più sotto).
 const PD = (() => {
 'use strict';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -1994,28 +2006,40 @@ const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), pars
 const mix = (a, t, b) => { const A = hex(a), B = hex(b); return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',') + ')'; };
 // ---------- FISICA ----------
 // Le due auto. Misure in metri e secondi.
-//  spinta: accelerazione massima (limite di trazione) · pot: potenza per chilo (oltre una certa velocità la spinta cala) · cx: resistenza dell'aria
+//  massa: chili (conta negli urti) · spinta: accelerazione massima (limite di trazione) · pot: potenza per chilo (oltre una certa velocità la spinta cala) · cx: resistenza dell'aria
 //  grip: tenuta di lato delle gomme · picco: angolo oltre il quale le gomme scivolano · scivola: quanta tenuta resta quando scivolano · gasGrip: quanta ne resta col gas giù
-//  gasDer: spinta in più a ruote che slittano. Gas e tenuta sono tarati perché, col gas giù, a ogni posizione della leva corrisponda una derapata stabile:
-//  leva a metà = poco angolo, veloce e larga; leva in fondo = tanto angolo, e l'auto rallenta e stringe
-//  raggio: raggio minimo di sterzata · k0: quanto il muso può girare oltre la tenuta, in presa · kGas, kMano: lo stesso col gas a fondo e col freno a mano
+//  gasDer: spinta in più a ruote che slittano
+//  raggio: raggio minimo di sterzata · k0: quanta della tenuta usa lo sterzo a fondo quando l'auto è in presa (sotto 1: il muso non gira mai più di quanto le gomme reggono)
+//  kGas, kMano: quanto il muso può girare oltre la tenuta quando il retrotreno è partito, col gas a fondo e col freno a mano
 //  giroMax: giri del muso al massimo (rad/s) · tau: prontezza della rotazione · ang: angolo di derapata che l'auto tiene da sola (a bassa e ad alta velocità)
-//  mezzaL, mezzaW: ingombro per gli urti
+//  allinea: quanto in fretta il muso torna sulla corsa quando il retrotreno riprende · mezzaL, mezzaW: ingombro per gli urti
+// COME SI GUIDA. In presa l'auto segue lo sterzo fin dove le gomme tengono: a sterzo tutto girato fa la curva più stretta possibile a quella velocità, senza scomporsi
+// (se si arriva troppo forte allarga: si frena o si alza il piede). La derapata si cerca: il freno a mano fa partire il retrotreno; da lì gas e sterzo la tengono,
+// e a ogni posizione della leva corrisponde il suo angolo (leva a metà = poco angolo, veloce e larga; leva in fondo = tanto angolo, e l'auto rallenta e stringe).
+// Si chiude alzando il piede, raddrizzando lo sterzo o controsterzando.
 const AUTO = [
-  { nome: 'KAMINARI GT', sotto: 'COUPÉ BITURBO: PESANTE E POTENTE', voti: [5, 2, 4],
+  { nome: 'KAMINARI GT', sotto: 'COUPÉ BITURBO: PESANTE E POTENTE', voti: [5, 2, 4], massa: 1480,
     spinta: 6.6, pot: 150, cx: 0.0012, rotol: 0.25, motore: 1.3, freno: 10.5, retro: 4, vRetro: 9, grip: 10.5, picco: 0.13, scivola: 0.86, gasGrip: 0.87, gasDer: 1.0, manoGrip: 0.5, manoFreno: 3.2,
-    raggio: 6.2, k0: 1.2, kGas: 2.3, kMano: 2.6, giroMax: 2.3, tau: 0.15, angBasso: 1.2, angAlto: 0.96, mezzaL: 2.3, mezzaW: 0.98, voce: [46, 150, 'sawtooth'], turbo: 1 },
-  { nome: 'FURETTO', sotto: 'LEGGERA E NERVOSA: GIRA IN UN FAZZOLETTO', voti: [3, 5, 5],
+    raggio: 6.2, k0: 0.92, kGas: 2.3, kMano: 2.6, giroMax: 2.3, tau: 0.15, angBasso: 1.2, angAlto: 0.96, allinea: 2.6, mezzaL: 2.3, mezzaW: 0.98, voce: [46, 150, 'sawtooth'], turbo: 1 },
+  { nome: 'FURETTO', sotto: 'LEGGERA E NERVOSA: GIRA IN UN FAZZOLETTO', voti: [3, 5, 5], massa: 1040,
     spinta: 5.3, pot: 88, cx: 0.00118, rotol: 0.25, motore: 1.1, freno: 10.5, retro: 4, vRetro: 9, grip: 10.0, picco: 0.14, scivola: 0.88, gasGrip: 0.87, gasDer: 1.15, manoGrip: 0.5, manoFreno: 3.0,
-    raggio: 5.2, k0: 1.25, kGas: 2.0, kMano: 2.8, giroMax: 2.8, tau: 0.1, angBasso: 1.3, angAlto: 1.08, mezzaL: 2.0, mezzaW: 0.86, voce: [68, 215, 'square'], turbo: 0 }
+    raggio: 5.2, k0: 0.93, kGas: 2.0, kMano: 2.8, giroMax: 2.8, tau: 0.1, angBasso: 1.3, angAlto: 1.08, allinea: 3.0, mezzaL: 2.0, mezzaW: 0.86, voce: [68, 215, 'square'], turbo: 0 }
 ];
-// Un passo dell'auto. c: { x, y, vx, vy, a, w } (a: direzione del muso, cresce girando a destra) · inp: { st, gas, freno, mano } · mu: tenuta del fondo (1 asfalto)
+const DER0 = 0.15, DER1 = 0.3;   // angoli di traverso (rad) tra i quali il gas «tiene» la derapata: sotto il primo l'auto è in presa
+// Un passo dell'auto. c: { x, y, vx, vy, a, w, der, scossa } (a: direzione del muso, cresce girando a destra) · inp: { st, gas, freno, mano } · mu: tenuta del fondo (1 asfalto)
+// c.der: quanto il retrotreno è partito (0 in presa, 1 del tutto) · c.scossa: dopo una botta, per un momento il muso gira per conto suo
 // Ritorna l'angolo di derapata: quanto la corsa è spostata rispetto al muso (negativo quando il muso punta a destra della corsa).
 function passoAuto(c, P, inp, mu, dt, erba) {
   const ca = Math.cos(c.a), sa = Math.sin(c.a);
   const u = c.vx * ca + c.vy * sa, w = -c.vx * sa + c.vy * ca, sp = Math.hypot(c.vx, c.vy);   // velocità in avanti e di lato (verso destra)
   const beta = sp > 0.8 ? Math.atan2(w, Math.abs(u) + 0.4) : 0;
   const gG = P.grip * mu;
+  // il retrotreno: parte col freno a mano (in velocità); col gas e con lo sterzo resta fuori finché l'auto è di traverso; senza gas riprende in un quarto di secondo
+  let der = c.der || 0;
+  const as = Math.abs(inp.st), vuole = Math.max(inp.mano ? sstep(2, 5, sp) : 0, u > 1 ? inp.gas * sstep(DER0, DER1, Math.abs(beta)) * sstep(0.15, 0.4, as) : 0);   // a leva quasi dritta il gas non la tiene più
+  if (vuole > der) der += (vuole - der) * (1 - Math.exp(-dt / 0.05));
+  else der = Math.max(vuole, der - dt * (inp.gas ? (1 - sstep(0.3, 0.6, as)) / 0.45 : 4));   // col gas e più di mezzo sterzo non riprende: così il cambio di direzione passa da una parte all'altra
+  c.der = der;
   // le gomme, di lato: fino all'angolo di picco tengono sempre di più, oltre scivolano
   const x = w / (P.picco * Math.max(sp, 6)), ax = Math.abs(x);
   const T = ax <= 1 ? Math.sin(ax * Math.PI / 2) : P.scivola + (1 - P.scivola) * Math.exp(-(ax - 1) * (ax - 1) / 2.2);
@@ -2029,24 +2053,27 @@ function passoAuto(c, P, inp, mu, dt, erba) {
   if (inp.mano && sp > 0.2) { const k = P.manoFreno * mu / sp; axw -= c.vx * k; ayw -= c.vy * k; }   // ruote dietro bloccate: frena lungo la corsa
   c.vx += axw * dt; c.vy += ayw * dt;
   if (!inp.gas && !inp.freno && Math.hypot(c.vx, c.vy) < 0.25) { c.vx = 0; c.vy = 0; }
-  // il muso: quanto in fretta può girare
-  const s = inp.st, as = Math.abs(s);
-  let wMax = Math.min(Math.abs(u) / P.raggio, P.k0 * gG / Math.max(sp, 1));
-  if (u > -1) {   // col gas a fondo o col freno a mano il retrotreno parte: il muso gira più in fretta di quanto la corsa possa seguirlo
+  // il muso: quanto in fretta può girare. In presa, quanto le gomme riescono a far girare la corsa (col gas un po' meno; frenando forte meno ancora)
+  const s = inp.st;
+  let wMax = Math.min(Math.abs(u) / P.raggio, P.k0 * (1 - (1 - P.gasGrip) * inp.gas) * (1 - 0.3 * inp.freno) * gG / Math.max(sp, 1));
+  if (u > -1 && der > 0) {   // a retrotreno partito il muso gira più in fretta di quanto la corsa possa seguirlo: col freno a mano, o col gas
     const forza = Math.max(inp.mano ? 1 : 0, inp.gas), wSl = Math.min(P.giroMax, (inp.mano ? P.kMano : P.kGas) * gG / Math.max(sp, 5));
-    if (wSl > wMax) wMax += (wSl - wMax) * forza * Math.max(sstep(0.45, 0.9, as), sstep(0.1, 0.25, Math.abs(beta)));
+    if (wSl > wMax) wMax += (wSl - wMax) * forza * der;
   }
   let wT = s * wMax * (u < -0.5 ? -1 : 1);
-  // l'auto tiene da sola un angolo massimo: più sterzo non la fa girare su se stessa (col freno a mano tirato sì)
   if (sp > 1 && !inp.mano) {
+    // l'auto tiene da sola un angolo massimo: più sterzo non la fa girare su se stessa (col freno a mano tirato sì)
     const oV = (c.vx * ayw - c.vy * axw) / (sp * sp), lim = lerp(P.angBasso, P.angAlto, sstep(5, 15, sp));
     if (s * beta < 0) {   // sterzo dalla parte della derapata: più è di traverso meno gira ancora, così ogni posizione della leva ha il suo angolo
       const r = Math.min(1, Math.abs(beta) / lim), tieni = sstep(0.8, 1, r);
       wT = wT * (1 - 0.55 * Math.pow(r, 1.3)) * (1 - tieni) + oV * tieni;
     }
     const fuori = beta - Math.max(-lim, Math.min(lim, beta)); if (fuori) wT += 4 * fuori;
+    // quando il retrotreno riprende, il muso torna da solo sulla corsa (oltre il piccolo angolo che le gomme usano in presa)
+    const ecc = beta - Math.max(-P.picco, Math.min(P.picco, beta)); if (ecc && u > 0) wT += P.allinea * ecc * (1 - der);
   }
-  c.w += (wT - c.w) * (1 - Math.exp(-dt / P.tau));
+  const sc = c.scossa || 0; if (sc > 0) c.scossa = Math.max(0, sc - dt * 2.2);
+  c.w += (wT - c.w) * (1 - Math.exp(-dt / (P.tau * (1 + 6 * sc))));
   c.a += c.w * dt;
   c.x += c.vx * dt; c.y += c.vy * dt;
   return beta;
@@ -3639,8 +3666,8 @@ return { mondo: creaMondo, VERNICI, garage: creaGarage };
 </script>
 <script>// ===================== DEMO: un giro sull'Isola del Traverso =====================
 // La mappa (mappa.js + isola.js) con l'auto di Pixel Drift (demo_auto.js), per provarla sul telefono.
-// Comandi: leva a sinistra (sterzo proporzionale; tirata indietro frena e fa retromarcia), A gas, B freno a mano.
-// Sul computer: frecce, X gas, Z freno a mano, M carta, Esc menu.
+// Comandi: leva a sinistra (sterzo proporzionale; tirata indietro frena e fa retromarcia), a destra GAS, MANO (freno a mano) e FRENO.
+// Sul computer: frecce (giù frena), X gas, Z o spazio freno a mano, C freno, M carta, Esc menu.
 (() => {
 'use strict';
 const { PXM } = MAPPA, { clamp, lerp, sstep, angd, txt, kFit } = PD;
@@ -3671,12 +3698,13 @@ const zBase = () => Math.max(1.0, Math.min(W / 440, H / 600));
 const u = () => Math.max(1, Math.round(Math.min(W, H) / 230));   // un punto del carattere, in punti veri
 
 // ---------- comandi ----------
-const BTN = { su: false, giu: false, sx: false, dx: false, a: false, b: false };
+const BTN = { su: false, giu: false, sx: false, dx: false, a: false, b: false, c: false };
 const STICK = { on: false, id: -1, ox: 0, oy: 0, x: 0, y: 0 };
 const dita = new Map();   // dito → tasto che sta premendo
-const tasti = () => { const r = Math.min(W, H) * 0.115, m = Math.min(W, H) * 0.05; return { A: { x: W - m - r, y: H - m - r * 1.05, r }, B: { x: W - m - r * 3.1, y: H - m - r * 0.55, r: r * 0.86 } }; };
-function suTasto(x, y) { const T = tasti(); for (const k of ['A', 'B']) { const t = T[k]; if (Math.hypot(x - t.x, y - t.y) < t.r * 1.35) return k; } return null; }
-function aggiornaTasti() { BTN.a = false; BTN.b = false; for (const v of dita.values()) { if (v === 'A') BTN.a = true; if (v === 'B') BTN.b = true; } }
+// A in basso a destra (gas, o freno a mano col gas automatico), B alla sua sinistra (freno a mano), C sopra, tra i due (freno)
+const tasti = () => { const r = Math.min(W, H) * 0.115, m = Math.min(W, H) * 0.05; return { A: { x: W - m - r, y: H - m - r * 1.05, r }, B: { x: W - m - r * 3.1, y: H - m - r * 0.55, r: r * 0.86 }, C: { x: W - m - r * 2.2, y: H - m - r * 2.75, r: r * 0.8 } }; };
+function suTasto(x, y) { const T = tasti(); let best = null, bd = 1.35; for (const k of ['A', 'B', 'C']) { const t = T[k], d = Math.hypot(x - t.x, y - t.y) / t.r; if (d < bd) { bd = d; best = k; } } return best; }   // il tasto più vicino (le zone si toccano)
+function aggiornaTasti() { BTN.a = false; BTN.b = false; BTN.c = false; for (const v of dita.values()) { if (v === 'A') BTN.a = true; if (v === 'B') BTN.b = true; if (v === 'C') BTN.c = true; } }
 cv.addEventListener('pointerdown', e => {
   PD.audioUnlock(); e.preventDefault();
   const x = e.clientX * dpr, y = e.clientY * dpr;
@@ -3694,7 +3722,7 @@ cv.addEventListener('pointermove', e => {
 });
 const lascia = e => { if (STICK.on && e.pointerId === STICK.id) { STICK.on = false; STICK.x = STICK.y = 0; } if (dita.delete(e.pointerId)) aggiornaTasti(); };
 cv.addEventListener('pointerup', lascia); cv.addEventListener('pointercancel', lascia);
-const KEY = { ArrowLeft: 'sx', ArrowRight: 'dx', ArrowUp: 'su', ArrowDown: 'giu', KeyX: 'a', KeyZ: 'b', Space: 'b' };
+const KEY = { ArrowLeft: 'sx', ArrowRight: 'dx', ArrowUp: 'su', ArrowDown: 'giu', KeyX: 'a', KeyZ: 'b', Space: 'b', KeyC: 'c' };
 addEventListener('keydown', e => { PD.audioUnlock(); if (KEY[e.code]) { BTN[KEY[e.code]] = true; e.preventDefault(); } else if (e.code === 'KeyM') { if (document.getElementById('carta').hidden) apriCarta(); else chiudiCarta(); } else if (e.code === 'Escape' || e.code === 'Enter') { if (pausa) chiudiTutto(); else apriMenu(); } });
 addEventListener('keyup', e => { if (KEY[e.code]) BTN[KEY[e.code]] = false; });
 document.addEventListener('visibilitychange', () => { if (document.hidden && !pausa) apriMenu(); });
@@ -3704,7 +3732,7 @@ function comandi(dt) {
   const an = STICK.on, tgt = an ? clamp(STICK.x / 0.92, -1, 1) : (BTN.dx ? 1 : 0) - (BTN.sx ? 1 : 0);
   const rate = an ? 16 : (tgt === 0 || tgt * car.st < 0) ? 9 : 5.5;
   car.st += clamp(tgt - car.st, -rate * dt, rate * dt);
-  const giu = an ? STICK.y > 0.72 && Math.abs(STICK.x) < 0.6 : BTN.giu;
+  const giu = (an && STICK.y > 0.72 && Math.abs(STICK.x) < 0.6) || BTN.giu || BTN.c;   // si frena col tasto FRENO (anche sterzando) o tirando indietro la leva
   car.mano = (opt.gasAuto ? BTN.a || BTN.b : BTN.b) ? 1 : 0;
   car.freno = giu ? 1 : 0;
   car.gas = giu ? 0 : opt.gasAuto ? (car.mano ? 0 : 1) : (BTN.a || BTN.su) ? 1 : 0;
@@ -3715,7 +3743,7 @@ function metti(x, y, a) {
   const P = PD.AUTO[opt.auto];
   let m = PD.modelloAuto(opt.auto, opt.colori[opt.auto]); if (MONDO) m = Object.assign({}, m, { ruote: MONDO.ruote(opt.auto, pezzoGar('ala', 1), pezzoGar('cerchi', -1)) });   // le ruote stanno dove le ha l'auto nuova: i segni a terra partono da lì
   car = { P, m, x, y, vx: 0, vy: 0, a, w: 0, beta: 0, st: 0, gas: 0, freno: 0, mano: 0, sp: 0, u: 0, slip: 0, fuori: 0, zona: 0, fuoriT: 0,
-    sterzoVis: 0, rpm: 0.15, marcia: 0, muroD: 9, prec: [null, null, null, null], accF: 0, gasPrima: 0, colpo: 0, gasFinto: 0, disegna: disegnaAuto };
+    der: 0, scossa: 0, sterzoVis: 0, rpm: 0.15, marcia: 0, muroD: 9, prec: [null, null, null, null], accF: 0, gasPrima: 0, colpo: 0, gasFinto: 0, disegna: disegnaAuto };
   cam.x = x; cam.y = y; cam.a = a; cam.z = zBase() * 1.18; sicuro = { x, y, a }; inAcqua = 0;
 }
 function cambiaAuto() { const s = car; metti(s.x, s.y, s.a); car.vx = s.vx; car.vy = s.vy; }
@@ -3823,7 +3851,7 @@ function nasceAuto() {
     M.cose.push(o); TRAF.push(o); MAPPA.rifaiGrigliaCose(M); return; }
 }
 function traffico(dt) {
-  if (!M || !car) return;
+  if (!M || !car || window.__noTraffico) return;
   if (TRAF.length < 16 && Math.random() < dt * 2.5) nasceAuto();
   let tolte = false;
   for (let i = TRAF.length - 1; i >= 0; i--) { const o = TRAF[i], T = o.T;
@@ -3877,9 +3905,11 @@ function base() {
   if (d < 26 && !baseVista) { baseVista = true; dici('FERMATI DAVANTI ALLA SERRANDA PER ENTRARE', '#ffd23f'); } else if (d > 40) baseVista = false;
   if (d < 3.4 && car.sp < 2.2) entraInGarage();
 }
+let dritta = LS('isola_dritte', 0);   // le prime volte si ricorda come si derapa
 function passo(dt) {
   traffico(dt); base();
   time += dt; G.tempo += dt;
+  if (dritta < 3 && dritta >= 0 && time > 5 && car.sp > 9 && !msg && !window.__pilota) { dici('MANO + STERZO: PARTE LA DERAPATA', '#ffd23f'); salva('isola_dritte', dritta + 1); dritta = -1; }
   if (msg && (msg.l += dt) > 1.6) msg = null;
   if (banner && (banner.l += dt) > 3) banner = null;
   const P = car.P, m = car.m;
@@ -4066,7 +4096,7 @@ function hud(V) {
     c.globalAlpha = 1; }
   // i tasti e la leva
   const T = tasti();
-  for (const [kk2, lab, on] of [['A', opt.gasAuto ? 'MANO' : 'GAS', BTN.a], ['B', 'MANO', BTN.b]]) { const t = T[kk2];
+  for (const [kk2, lab, on] of [['A', opt.gasAuto ? 'MANO' : 'GAS', BTN.a], ['B', 'MANO', BTN.b], ['C', 'FRENO', BTN.c]]) { const t = T[kk2];
     c.globalAlpha = on ? 0.5 : 0.22; c.fillStyle = on ? '#ffd23f' : '#0c0f16'; c.beginPath(); c.arc(t.x, t.y, t.r, 0, 7); c.fill();
     c.globalAlpha = on ? 0.95 : 0.6; c.strokeStyle = '#ffffff'; c.lineWidth = q * 0.4; c.stroke(); c.globalAlpha = on ? 1 : 0.88; scr(lab, t.x, t.y + t.r * 0.125, t.r * 0.36, '#ffffff', 1, 800, 0.04); c.globalAlpha = 1; }
   if (STICK.on) { const R = Math.min(W, H) * 0.14; c.globalAlpha = 0.25; c.fillStyle = '#e8e6e0'; c.beginPath(); c.arc(STICK.ox, STICK.oy, R, 0, 7); c.fill(); c.globalAlpha = 0.6; c.beginPath(); c.arc(STICK.ox + STICK.x * R, STICK.oy + STICK.y * R, R * 0.42, 0, 7); c.fill(); c.globalAlpha = 1; }

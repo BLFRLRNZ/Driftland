@@ -6,6 +6,12 @@ Artifact «Drift · isola» (slug 189565bd-cfe2-493f-8793-5b0465700cf1; artifact
 Strumenti di prova in /home/claude/isola/strumenti: vedi.py (foto in punti dati; angolo 9 = strada più vicina; `vis=N` sceglie la visuale),
 guida.py (guida a fasi), giro.py (guida a caso con disegno), prove3.py (menu, tocco, verticale), traffico.py, carta.py (pianta dall'alto), foglio.py.
 
+## IN CORSO (chiesto il 6 dicembre, ore 1:36 e 1:41): prima di abbellire ancora la mappa
+1. **Guida**: «è impossibile guidare senza driftare, e quindi è impossibile affrontare certe curve». L'auto deve tenere in curva; la derapata parte solo quando la si cerca (freno a mano), il gas la tiene. Modello in demo_auto.js (passoAuto).
+2. **Fisica degli oggetti**: «i pali della luce si schiacciano semplicemente a terra», «le macchine rimbalzano». Pali che cadono davvero, oggetti che volano e rotolano, auto urtate come corpi rigidi.
+3. **Suono**: «il rumore delle auto è pessimo, vorrei un vero rombo». Motore rifatto con cicli di scoppi generati.
+Ordine: guida, suono, oggetti; a ogni passo prova, commit, pubblicazione. Poi si torna alla mappa (lista qui sotto).
+
 ## Fatto (5-6 dicembre)
 - Garage e gioco uniti (chiesto dall'utente): sull'isola c'è LA BASE (M.base, costruita in isola.js vicino alla partenza); fermandosi sul piazzale davanti alla serranda si entra nel garage, che gira dentro la stessa pagina in un riquadro isolato (creaGarage in pagina.html, codice di ../src/90_garage.js); si esce in strada con l'auto montata. Il garage a parte (garage.html, artifact «Driftland · garage») non serve più.
 - Mondo 3D (mondo3d.js): terreno a più misure, palazzi con finestre e tetti, muretti, alberi a più ciuffi, pali, oggetti lisci dai cubetti, auto del garage.
