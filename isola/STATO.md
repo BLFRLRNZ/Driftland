@@ -7,7 +7,7 @@ Strumenti di prova in /home/claude/isola/strumenti (copia in isola/strumenti): v
 guida.py (guida a fasi), giro.py (guida a caso con disegno), prove3.py (menu, tocco, verticale), base.py (garage), traffico.py, urti.py, citta.py (scorribanda), pista.py (pilota su tutte le strade), carta.py, foglio.py, js.py.
 
 ## Palazzi e case (chiesto il 6 dicembre, ore 9:58: «le case sono abbastanza spogli… prendi come esempio Smash Bandits, voglio quel tipo di pienezza nella mappa»)
-FATTO, provato e pubblicato (versione 16 dell'artifact). Dove sta il lavoro:
+FATTO, provato e pubblicato: versione 16 dell'artifact, id `1796554069-db5f` (da passare come base_version alla prossima pubblicazione); su GitHub fino al commit «Palazzi e case: botteghe del borgo…». Dove sta il lavoro:
 - **src/palazzi.js** (nuovo, incluso in mondo3d.js): il costruttore 3D di tutti gli edifici. Famiglie: `pal` (fin 'finestre'), `casa`, `borgo` (fin 'persiane'), `capan` (fin 'nastro'), `torre` (fin 'vetrata'), `cont`, `nudo`.
   Stili che la mappa può dare a un edificio: `mat`/`matTetto` (materiale), `cat: 'liscio'` (palazzo serio: niente balconi né panni), `cat: 'mon'` (monumento di pietra), `cat: 'aereo'`, `fronte: [x, y]` (da che parte sta la facciata),
   `vialetto: [x, y]` (dove sta il garage delle villette), `facciata: [x, y]` (portali e rosone del duomo), `insegna: 'NOME'` (scritta in cima, sul muro e sul tetto), `botteghe: [...]` (mestieri tra cui scegliere), `chiosco`, `box: n`, `sopra` (eliporto, piscina).
