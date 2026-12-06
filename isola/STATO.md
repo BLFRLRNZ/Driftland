@@ -2,7 +2,7 @@
 
 Il gioco si chiama **Driftland** (deciso dall'utente il 6 dicembre). Repository GitHub da creare a mano dall'utente (`BLFRLRNZ/Driftland`: da qui non si possono creare repository); poi: add_repo con accesso in scrittura, `git remote add origin …`, `git push -u origin main`, e GitHub Pages sul ramo main (cartella principale). Il sito si costruisce con `python3 sito.py` dalla cartella principale.
 
-Artifact «Drift · isola» (slug 189565bd-cfe2-493f-8793-5b0465700cf1; ultima versione pubblicata 1796515690-9056, la numero 8). Si costruisce con `python3 build.py index.html` da questa cartella.
+Artifact «Drift · isola» (slug 189565bd-cfe2-493f-8793-5b0465700cf1; artifact rinominato «Driftland», ultima versione pubblicata 1796516118-f0dc, la numero 9; il garage è «Driftland · garage», slug b5246aee-9603-477d-9abb-486022bc41f1, versione 1796516120-3ff4). Si costruisce con `python3 build.py index.html` da questa cartella.
 Strumenti di prova in /home/claude/isola/strumenti: vedi.py (foto in punti dati; angolo 9 = strada più vicina; `vis=N` sceglie la visuale),
 guida.py (guida a fasi), giro.py (guida a caso con disegno), prove3.py (menu, tocco, verticale), traffico.py, carta.py (pianta dall'alto), foglio.py.
 
