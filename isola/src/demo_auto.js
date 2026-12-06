@@ -301,6 +301,7 @@ const suoni = {   // (i volumi sono tarati sul rombo del motore, che ora è più
   bonus(m) { tone(620 + m * 80, 0.07, 'square', 0.06); tone(930 + m * 120, 0.1, 'square', 0.055, null, 0.07); },
   incasso(tot) { seq(tot >= 3500 ? [784, 988, 1175, 1568] : [784, 1175], 0.06, 0.06, 0.06); },
   perso() { tone(300, 0.22, 'sawtooth', 0.07, 110); },
+  tuffo(grande) { soffio(900, grande ? 0.55 : 0.3, grande ? 0.3 : 0.16, 'lowpass'); tone(170, 0.2, 'sine', grande ? 0.14 : 0.08, 55); },
   conta(v) { tone(v ? 1318 : 659, v ? 0.35 : 0.12, 'square', 0.07); },
   fine(m) { seq(m >= 2 ? [784, 988, 1175, 1568, 1976] : m >= 0 ? [784, 988, 1175, 1568] : [523, 659, 784], 0.1, 0.1, 0.07); }
 };

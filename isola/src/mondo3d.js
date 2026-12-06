@@ -254,11 +254,13 @@ function creaMondo(M, canvas) {
 
   // ----- i pali: lampioni, semafori e gli altri -----
   const GR = col3('#4f545c'), PALI = {};
-  { let K = cantiere(); K.tronco(0, 0, 0.07, 0, 7, GR, 4); K.scatola(0, 0, 1.7, 0, 0.07, 6.92, 7.0, GR, GR); K.scatola(1.15, 0, 2.05, 0, 0.44, 6.86, 7.02, col3('#3c4048'), col3('#3c4048'));
-    K.quad([1.28, -0.14, 6.855], [1.92, -0.14, 6.855], [1.92, 0.14, 6.855], [1.28, 0.14, 6.855], [0, 0, -1], col3('#fff3c4'), 128); PALI.lampione = maglia(K.v, K.i);
-    PALI.sem = [0, 1, 2].map(acceso => { const K = cantiere(); K.tronco(0, 0, 0.07, 0, 4.0, GR, 4); K.scatola(-0.16, 0, 0.16, 0, 0.32, 4.0, 5.05, col3('#2a2c30'), col3('#2a2c30'));
+  { const lamp = acceso => { const K = cantiere(); K.tronco(0, 0, 0.07, 0, 7, GR, 4); K.scatola(0, 0, 1.7, 0, 0.07, 6.92, 7.0, GR, GR); K.scatola(1.15, 0, 2.05, 0, 0.44, 6.86, 7.02, col3('#3c4048'), col3('#3c4048'));
+      K.quad([1.28, -0.14, 6.855], [1.92, -0.14, 6.855], [1.92, 0.14, 6.855], [1.28, 0.14, 6.855], [0, 0, -1], col3(acceso ? '#fff3c4' : '#57534a'), acceso ? 128 : 255); return maglia(K.v, K.i); };
+    PALI.lampione = lamp(1); PALI.lampioneGiu = lamp(0);   // abbattuto, si spegne
+    let K;
+    PALI.sem = [0, 1, 2, 3].map(acceso => { const K = cantiere(); K.tronco(0, 0, 0.07, 0, 4.0, GR, 4); K.scatola(-0.16, 0, 0.16, 0, 0.32, 4.0, 5.05, col3('#2a2c30'), col3('#2a2c30'));
       for (const sx of [1, -1]) [['#ff4a3c', 4.75, '#4a1c18'], ['#ffd030', 4.5, '#4a3c12'], ['#4fe06a', 4.25, '#163a1e']].forEach(([c, z, spento], q) => K.quad([sx * 0.165, -0.1, z - 0.1], [sx * 0.165, 0.1, z - 0.1], [sx * 0.165, 0.1, z + 0.1], [sx * 0.165, -0.1, z + 0.1], [sx, 0, 0], col3(q === acceso ? c : spento), q === acceso ? 128 : 255));
-      return maglia(K.v, K.i); });   // 0 rosso, 1 giallo, 2 verde
+      return maglia(K.v, K.i); });   // 0 rosso, 1 giallo, 2 verde, 3 spento (abbattuto)
     PALI.semaforo = PALI.sem[0];
     K = cantiere(); K.tronco(0, 0, 0.05, 0, 2.6, col3('#7c8088'), 4); K.scatola(-0.03, 0, 0.03, 0, 0.9, 1.9, 2.8, col3('#2f6fd8'), col3('#2f6fd8')); PALI.cartello = maglia(K.v, K.i);
     K = cantiere(); K.tronco(0, 0, 0.045, 0, 2.0, col3('#8a8e96'), 4); K.scatola(-0.03, 0, 0.03, 0, 0.72, 1.95, 2.67, col3('#d2342c'), col3('#d2342c')); K.scatola(-0.04, 0, 0.04, 0, 0.5, 2.24, 2.38, col3('#f4f0e6'), col3('#f4f0e6')); PALI.stop = maglia(K.v, K.i);
@@ -334,9 +336,10 @@ function creaMondo(M, canvas) {
   let tick = 0, giroA = 0, giroP = 0, tempo = 0; const LISTA = [], stat = { celle: 0, cose: 0, pali: 0, dipinti: 0 };
   function disegna(S) {
     tick++; M.tick++;
-    const car = S.car, w = canvas.width, h = canvas.height, asp = w / h, fx = Math.cos(S.camA), fy = Math.sin(S.camA), CAM = VISUALI[S.visuale || 0] || VISUALI[0], inc = CAM.incl * PI / 180, dietro = CAM.dist * Math.sin(inc), ex = car.x - fx * dietro, ey = car.y - fy * dietro, eye = [ex, -ey, CAM.dist * Math.cos(inc)], av = CAM.avanti + CAM.corsa * sstep(8, 35, car.sp);
-    let fov = (CAM.campo + (CAM.corsa ? 3 : 7) * sstep(10, 40, car.sp)) * PI / 180; if (asp < 1.2) fov = Math.min(1.45, 2 * Math.atan(Math.tan(fov / 2) * 1.2 / asp));
-    const tgt = [car.x + fx * av, -(car.y + fy * av), CAM.mira], VPm = M4.mul(M4.prosp(fov, asp, 0.4, 3000), M4.guarda(eye, tgt, [0, 0, 1])), inv = M4.inv(VPm);
+    const car = S.car, w = canvas.width, h = canvas.height, asp = w / h, fx = Math.cos(S.camA), fy = Math.sin(S.camA), CAM = VISUALI[S.visuale || 0] || VISUALI[0], inc = CAM.incl * PI / 180, dietro = CAM.dist * Math.sin(inc), gx = S.guarda ? S.guarda[0] : car.x, gy = S.guarda ? S.guarda[1] : car.y, gsp = S.guarda ? 0 : car.sp,   // (nelle prove la telecamera può guardare un punto fisso)
+      ex = gx - fx * dietro, ey = gy - fy * dietro, eye = [ex, -ey, CAM.dist * Math.cos(inc)], av = CAM.avanti + CAM.corsa * sstep(8, 35, gsp);
+    let fov = (CAM.campo + (CAM.corsa ? 3 : 7) * sstep(10, 40, gsp)) * PI / 180; if (asp < 1.2) fov = Math.min(1.45, 2 * Math.atan(Math.tan(fov / 2) * 1.2 / asp));
+    const tgt = [gx + fx * av, -(gy + fy * av), CAM.mira], VPm = M4.mul(M4.prosp(fov, asp, 0.4, 3000), M4.guarda(eye, tgt, [0, 0, 1])), inv = M4.inv(VPm);
     // cosa si vede: una palla (centro x, y della mappa, a mezza altezza z, raggio r) contro i lati del campo visivo
     const piani = []; for (const [i, sg] of [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1]]) { const a = VPm[3] + sg * VPm[i], b = VPm[7] + sg * VPm[4 + i], c = VPm[11] + sg * VPm[8 + i], d = VPm[15] + sg * VPm[12 + i], l = Math.hypot(a, b, c) || 1; piani.push(a / l, b / l, c / l, d / l); }
     const vede = (x, y, r, z = 0) => { for (let k = 0; k < 20; k += 4) if (piani[k] * x - piani[k + 1] * y + piani[k + 2] * z + piani[k + 3] < -r) return false; return true; };
@@ -383,15 +386,25 @@ function creaMondo(M, canvas) {
     if (texBase3 && vede(M.base.cx, M.base.cy, 14, 6)) { const b = M.base, tb = (eye[2] - b.alt) / (eye[2] - 0.7), ix = ex + (car.x - ex) * tb, iy = ey + (car.y - ey) * tb;
       if (eye[2] > b.alt && Math.abs(ix - b.cx) < b.lato / 2 + 3 && Math.abs(iy - b.cy) < b.lato / 2 + 3) { /* la scritta coprirebbe l'auto: non si disegna, e il tetto sotto si apre da solo */ } else {
       gl.disable(gl.CULL_FACE); gl.useProgram(pT.p); gl.bindVertexArray(quadro.vao); pezzo(texBase3, b.cx - b.lato / 2, b.cy - b.lato / 2, b.lato, 0, 1, b.alt + 0.04); gl.enable(gl.CULL_FACE); gl.useProgram(pM.p); } }
-    // i pali, in piedi o stesi a terra
-    stat.pali = 0; for (const o of MAPPA.altiVicini(M, ex + fx * 120, ey + fy * 120, 150)) { if (!o.C || !o.C.palo || !vede(o.x, o.y, 5, 3.5)) continue; let g = PALI[o.t] || PALI.cartello; stat.pali++;
-      if (o.t === 'semaforo' && !o.giu) { const tq = ((S.t !== undefined ? S.t : tempo) + ((Math.round(((o.a || 0) - PI * 1.25) / (PI / 2)) & 1) ? 8 : 0)) % 16; g = PALI.sem[tq < 6.5 ? 2 : tq < 8 ? 1 : 0]; }   // verde, giallo, rosso: a turno le due direzioni dell'incrocio
-      gl.uniformMatrix4fv(pM.U.uM, false, o.giu ? M4.di(M4.tras(o.x, -o.y, 0.09), M4.rotZ(-o.giuA), M4.rotY(PI / 2)) : M4.mul(M4.tras(o.x, -o.y, 0), M4.rotZ(-(o.a || 0)))); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); }
+    // i pali: in piedi, storti dopo una botta leggera, mentre cadono (ruotano attorno al piede), a terra o appoggiati a un muro
+    stat.pali = 0; for (const o of MAPPA.altiVicini(M, ex + fx * 120, ey + fy * 120, 150)) { if (!o.C || !o.C.palo || !vede(o.x, o.y, o.giu ? 9 : 5, 3.5)) continue; let g = PALI[o.t] || PALI.cartello; stat.pali++;
+      if (o.giu) g = o.t === 'semaforo' ? PALI.sem[3] : o.t === 'lampione' ? PALI.lampioneGiu : g;
+      else if (o.t === 'semaforo') { const tq = ((S.t !== undefined ? S.t : tempo) + ((Math.round(((o.a || 0) - PI * 1.25) / (PI / 2)) & 1) ? 8 : 0)) % 16; g = PALI.sem[tq < 6.5 ? 2 : tq < 8 ? 1 : 0]; }   // verde, giallo, rosso: a turno le due direzioni dell'incrocio
+      const c = o.cade, pn = o.pende; let mat;
+      if (c) { let u = Math.min(1, Math.max(0, c.th / 1.5708)); u = u * u * (3 - 2 * u); mat = M4.di(M4.tras(o.x, -o.y, 0.02 + 0.07 * Math.sin(c.th)), M4.rotZ(-c.dir), M4.rotY(c.th), M4.rotZ(c.r0 + (c.r1 - c.r0) * u)); }
+      else if (o.giu) mat = M4.di(M4.tras(o.x, -o.y, 0.09), M4.rotZ(-o.giuA), M4.rotY(PI / 2));
+      else if (pn) mat = M4.di(M4.tras(o.x, -o.y, 0), M4.rotZ(-pn[0]), M4.rotY(pn[1]), M4.rotZ(pn[0] - (o.a || 0)));
+      else mat = M4.mul(M4.tras(o.x, -o.y, 0), M4.rotZ(-(o.a || 0)));
+      gl.uniformMatrix4fv(pM.U.uM, false, mat); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); }
     // le cose piccole
     const O = MAPPA.modelli(); stat.cose = 0;
     for (const o of MAPPA.coseVicine(M, ex + fx * 70, ey + fy * 70, 86, LISTA)) { if (!vede(o.x, o.y, 3)) continue;
       const m = o.t === 'auto' ? O.autoM(o.k || 0) : o.t === 'masso' ? O.masso[o.k || 0] : o.t === 'ombrellone' ? O.ombrellone[o.k || 0] : o.t === 'cesp' ? O.cesp[o.k || 0] : O[o.t], g = magliaCubetti(m); if (!g) continue; stat.cose++;
-      gl.uniformMatrix4fv(pM.U.uM, false, M4.mul(M4.tras(o.x, -o.y, o.volo > 0 ? Math.sin(o.volo * 6.28) * 0.5 : 0), M4.rotZ(-(o.a || 0)))); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); }
+      let mat;   // in piedi; oppure in volo, a ruzzolare, sdraiato su un fianco, a rotolare (i barili)
+      if (o.rib) { const F = o.F, h = F ? F.h : 1, lg = F ? F.larg : 0.5, zc = (o.z || 0) + Math.abs(Math.cos(o.rib)) * h / 2 + Math.abs(Math.sin(o.rib)) * lg / 2;
+        mat = M4.di(M4.tras(o.x, -o.y, zc), M4.rotZ(-o.ribA), M4.rotY(o.rib), M4.rotZ(o.ribA - (o.a || 0) + (o.psi || 0)), M4.tras(0, 0, -h / 2)); }
+      else mat = M4.mul(M4.tras(o.x, -o.y, o.z || 0), M4.rotZ(-(o.a || 0)));
+      gl.uniformMatrix4fv(pM.U.uM, false, mat); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); }
     // i gabbiani
     gl.disable(gl.CULL_FACE); stat.uccelli = 0;
     for (const u of UCC.lista) { if (!u.ok || Math.hypot(u.cx - car.x, u.cy - car.y) > 62) { const a = S.camA + ((u.f * 0.3636 % 1) * 2 - 1) * 0.7, d = (u.ok ? 24 : 2) + (u.f * 0.2247 % 1) * 16; u.cx = car.x + Math.cos(a) * d; u.cy = car.y + Math.sin(a) * d; u.ok = true; }
@@ -412,7 +425,7 @@ function creaMondo(M, canvas) {
     // il fumo delle gomme, la polvere
     const fu = S.fumo || [];
     if (fu.length) { const dx = tgt[0] - eye[0], dy = tgt[1] - eye[1], dz = tgt[2] - eye[2], dl = Math.hypot(dx, dy, dz), rl = Math.hypot(dx, dy) || 1, rx = dy / rl, ry = -dx / rl, su = [ry * dz / dl, -rx * dz / dl, (rx * dy - ry * dx) / dl]; let n = 0;
-      for (const p of fu) { if (n >= QMAX) break; const q = p.l / p.max; const rr = Math.min(1.7, p.r * 1.15); metti4(n++, p.x, -p.y, 0.12 + p.l * 0.55 + rr * 0.55, rr, rr, col3(p.col), (p.a || 0.45) * (1 - q * q) * 0.42); }
+      for (const p of fu) { if (n >= QMAX) break; const q = p.l / p.max; const rr = Math.min(1.7, p.r * 1.15); metti4(n++, p.x, -p.y, p.z !== undefined ? p.z : 0.12 + p.l * 0.55 + rr * 0.55, rr, rr, col3(p.col), Math.min(1, (p.a || 0.45) * (1 - q * q) * 0.42)); }
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.CULL_FACE); fumi([rx, ry, 0], su, texFumo, n); gl.depthMask(true); gl.disable(gl.BLEND); }
     gl.bindVertexArray(null); stat.liv = LIV.map(l => l.t.size); stat.riq = M.cache.size; stat.modelli = MV.size;
   }

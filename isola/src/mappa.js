@@ -821,7 +821,7 @@ function disegnaCose(M, c, V, extra) {
     if (o.disegna) { o.disegna(c, V, o.sx, o.sy); continue; }
     const m = o.t === 'auto' ? O.autoM(o.k || 0) : o.t === 'masso' ? O.masso[o.k || 0] : o.t === 'ombrellone' ? O.ombrellone[o.k || 0] : o.t === 'cesp' ? O.cesp[o.k || 0] : O[o.t];
     if (!m) continue;
-    pilaSu(c, m, o.sx, o.sy, o.a + V.phi + (o.t === 'auto' ? 0 : 0), zz, o.volo > 0 ? Math.sin(o.volo * 6.28) * 5 * zz : 0);
+    pilaSu(c, m, o.sx, o.sy, o.a + V.phi + (o.t === 'auto' ? 0 : 0), zz, o.z > 0 ? o.z * 6 * zz : 0);
   }
   c.setTransform(1, 0, 0, 1, 0, 0);
 }

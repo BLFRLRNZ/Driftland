@@ -18,7 +18,7 @@ let GAR = LS('drift3d_garage', null) || { modello: 0, colori: [4, 8], ala: [1, 1
 if (GAR) { if (GAR.modello === 0 || GAR.modello === 1) opt.auto = GAR.modello; if (Array.isArray(GAR.colori)) opt.vernice = [GAR.colori[0] || 0, GAR.colori[1] || 0]; }   // la vernice nuova e il colore più vicino dell'auto vecchia (che resta di scorta)
 const scoperti = new Set(LS('isola_scoperti', []));
 const G = { punti: 0, best: 0, rotti: 0, der: { on: false, p: 0, m: 1, lato: 0, fine: 0, dur: 0 }, zonaT: 0, sfioraT: 0, tempo: 0 };
-let fumo = [], scosse = 0, msg = null, banner = null, luogo = null, pausa = false, sicuro = null, inAcqua = 0, inMovimento = [];
+let fumo = [], scosse = 0, msg = null, banner = null, luogo = null, pausa = false, sicuro = null, inAcqua = 0;
 
 // ---------- misure dello schermo ----------
 function misura() {
@@ -89,74 +89,8 @@ function disegnaAuto(c, V, sx, sy) {
   MAPPA.pilaSu(c, m.corpo, sx, sy, rot, zz);
 }
 
-// ---------- urti ----------
-function contatto(px, py, nx, ny, prof, molla) {   // come in Pixel Drift: l'auto esce, perde la velocità verso l'ostacolo, striscia e ruota un po'
-  car.x += nx * prof; car.y += ny * prof;
-  const rx = px - car.x, ry = py - car.y, vn = (car.vx - car.w * ry) * nx + (car.vy + car.w * rx) * ny;
-  if (vn >= 0) return 0;
-  const k2 = 2.4, rn = rx * ny - ry * nx, j = -(1 + molla) * vn / (1 + rn * rn / k2);
-  car.vx += j * nx; car.vy += j * ny; car.w += j * rn / k2 * 0.5;
-  const tx = -ny, ty = nx, vt = car.vx * tx + car.vy * ty, jt = clamp(-vt * 0.22, -0.3 * j, 0.3 * j); car.vx += jt * tx; car.vy += jt * ty;
-  return -vn;
-}
-const ORLO = [[1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1], [0.5, 1], [0.5, -1], [-0.5, 1], [-0.5, -1]];
-const VIC = [];
-function urti() {
-  const P = car.P; let colpo = 0, cx = 0, cy = 0;
-  for (let it = 0; it < 3; it++) {
-    const ca = Math.cos(car.a), sa = Math.sin(car.a); let peggio = 0, bx = 0, by = 0, bnx = 0, bny = 0;
-    for (const [fx, fy] of ORLO) {
-      const lx = fx * P.mezzaL, ly = fy * P.mezzaW, px = car.x + ca * lx - sa * ly, py = car.y + sa * lx + ca * ly, mv = MAPPA.muroVicino(M, px, py);
-      if (!mv || mv.d >= 0) continue;
-      let pr = -mv.d, nx = mv.nx, ny = mv.ny;
-      if ((car.x - mv.px) * nx + (car.y - mv.py) * ny < 0) { nx = -nx; ny = -ny; pr = mv.d + 0.8; }
-      if (pr > peggio) { peggio = pr; bx = px; by = py; bnx = nx; bny = ny; }
-    }
-    if (!peggio) break;
-    const v = contatto(bx, by, bnx, bny, peggio, 0.22); if (v > colpo) { colpo = v; cx = bx; cy = by; }
-  }
-  // le cose della mappa: volano, si spostano, si abbattono, o fermano l'auto
-  const ca = Math.cos(car.a), sa = Math.sin(car.a);
-  MAPPA.coseVicine(M, car.x, car.y, 4.5, VIC);
-  for (const o of VIC) {
-    if (o.come === 'nessuno' || o.giu) continue;
-    const cerchi = o.t === 'auto' ? [[Math.cos(o.a) * 1.35, Math.sin(o.a) * 1.35], [-Math.cos(o.a) * 1.35, -Math.sin(o.a) * 1.35]] : [[0, 0]];
-    for (const [ex0, ey0] of cerchi) {
-      const dx = o.x + ex0 - car.x, dy = o.y + ey0 - car.y, lx = dx * ca + dy * sa, ly = -dx * sa + dy * ca, r = o.r;
-      const qx = clamp(lx, -P.mezzaL, P.mezzaL), qy = clamp(ly, -P.mezzaW, P.mezzaW), ex = lx - qx, ey = ly - qy, d = Math.hypot(ex, ey);
-      if (d >= r) continue;
-      let nx, ny; if (d > 1e-4) { nx = -(ex * ca - ey * sa) / d; ny = -(ex * sa + ey * ca) / d; } else { const m = Math.hypot(dx, dy) || 1; nx = -dx / m; ny = -dy / m; }
-      const px = car.x + ca * qx - sa * qy, py = car.y + sa * qx + ca * qy, vn = -(car.vx * nx + car.vy * ny);   // velocità contro la cosa
-      if (o.come === 'vola') {
-        if (!(o.volo > 0) && car.sp > 0.6) { o.vx = car.vx * 1.15 + (Math.random() - 0.5) * 3; o.vy = car.vy * 1.15 + (Math.random() - 0.5) * 3; o.volo = 0.5; o.gira = (Math.random() - 0.5) * 16; muovi(o); rotto(o, 1); PD.suoni.cono(); }
-        continue;
-      }
-      if (o.come === 'abbatti' && vn > 3.5 && !o.C.alto) { o.come = 'vola'; o.vx = car.vx * 1.1; o.vy = car.vy * 1.1; o.volo = 0.6; o.gira = (Math.random() - 0.5) * 12; muovi(o); rotto(o, 3); PD.suoni.botta(2);
-        for (let q = 0; q < 14; q++) nuvola(o.x, o.y, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, '#bfe6ff', 0.8, 0.9 + Math.random() * 0.6, 2.4, 0.3); continue; }
-      if (o.come === 'abbatti' && vn > 3.5) { o.giu = true; o.giuA = Math.atan2(car.vy, car.vx) + (Math.random() - 0.5) * 0.6; car.vx *= 0.9; car.vy *= 0.9; rotto(o, 3); scosse = Math.max(scosse, 0.1); PD.suoni.botta(3); continue; }
-      if (o.come === 'spinge') {
-        const mo = o.m || 100, mc = 1250, rvn = (o.vx - car.vx) * -nx + (o.vy - car.vy) * -ny;   // >0 se si avvicinano
-        o.x -= nx * (r - d) * 0.8; o.y -= ny * (r - d) * 0.8; car.x += nx * (r - d) * 0.2; car.y += ny * (r - d) * 0.2;
-        if (rvn < 0) { const j = -(1 + 0.25) * rvn / (1 / mc + 1 / mo); o.vx -= j / mo * nx; o.vy -= j / mo * ny; car.vx += j / mc * nx; car.vy += j / mc * ny; if (j / mo > 2) { muovi(o); if (!o.toccata) rotto(o, o.t === 'auto' ? 5 : 2); o.toccata = true; } if (-rvn > 4) { o.gira = (Math.random() - 0.5) * (o.t === 'auto' ? 2 : 6); PD.suoni.botta(Math.min(6, -rvn * 0.4)); } }
-        continue;
-      }
-      const v = contatto(px, py, nx, ny, r - d, 0.3); if (v > colpo) { colpo = v; cx = px; cy = py; }
-    }
-  }
-  if (colpo > 0.8) { car.colpo = Math.max(car.colpo || 0, colpo); car.colpoX = cx; car.colpoY = cy; }
-}
-function muovi(o) { if (!o.inMoto && M.cose.includes(o)) { o.inMoto = true; inMovimento.push(o); } }
-function rotto(o, p) { G.rotti += p; }
-function coseInMoto(dt) {
-  for (let i = inMovimento.length - 1; i >= 0; i--) {
-    const o = inMovimento[i];
-    o.x += o.vx * dt; o.y += o.vy * dt; o.a += (o.gira || 0) * dt; if (o.volo > 0) o.volo -= dt;
-    const att = o.come === 'vola' ? 7 : o.t === 'auto' ? 6 : 4.5, v = Math.hypot(o.vx, o.vy), k = Math.max(0, v - att * dt) / (v || 1); o.vx *= k; o.vy *= k; o.gira = (o.gira || 0) * Math.max(0, 1 - 2 * dt);
-    const mv = MAPPA.muroVicino(M, o.x, o.y), rr = o.r * 0.8; if (mv && mv.d < rr) { const vn = o.vx * mv.nx + o.vy * mv.ny; o.x += mv.nx * (rr - mv.d); o.y += mv.ny * (rr - mv.d); if (vn < 0) { o.vx -= 1.5 * vn * mv.nx; o.vy -= 1.5 * vn * mv.ny; } }
-    MAPPA.spostaCosa(M, o);
-    if (v < 0.25 && !(o.volo > 0)) { o.vx = o.vy = 0; o.gira = 0; o.inMoto = false; inMovimento.splice(i, 1); }
-  }
-}
+// ---------- urti e fisica delle cose: il file fisica.js, incluso qui dentro (usa M, car, G, fumo, scosse, time, nuvola) ----------
+/*@fisica.js@*/
 
 // ---------- fumo, segni, botte ----------
 function nuvola(x, y, vx, vy, col, a, vita, cresce, r0) { if (fumo.length > 170) fumo.shift(); fumo.push({ x, y, vx, vy, r: r0 || 0.3 + Math.random() * 0.2, cresce: cresce || 1.5 + Math.random() * 1.3, l: 0, max: vita || 0.7 + Math.random() * 0.6, a: a || 0.45, col }); }
@@ -218,6 +152,7 @@ function traffico(dt) {
       [tx, ty, ta] = T.curva ? [T.curva.p0[0], T.curva.p0[1], T.curva.p0[2]] : posaTraffico(T);
     }
     const k = 1 - Math.exp(-dt * 6); o.x += (tx - o.x) * k; o.y += (ty - o.y) * k; o.a += MAPPA.angd(ta - o.a) * k; MAPPA.spostaCosa(M, o);
+    o.vx = Math.cos(o.a) * T.v; o.vy = Math.sin(o.a) * T.v; o.w = 0;   // la sua velocità, per gli urti
   }
   if (tolte) MAPPA.rifaiGrigliaCose(M);
 }
@@ -257,7 +192,7 @@ function passo(dt) {
     car.beta = PD.passoAuto(car, P, car, mu / 4, dt / 2, attr / 4);
     urti();
   }
-  coseInMoto(dt);
+  passoCose(dt);
   const ca = Math.cos(car.a), sa = Math.sin(car.a), wl = -car.vx * sa + car.vy * ca;
   car.u = car.vx * ca + car.vy * sa; car.sp = Math.hypot(car.vx, car.vy);
   let slip = sstep(0.75, 1.5, Math.abs(wl) / (P.picco * Math.max(car.sp, 6)));
@@ -295,7 +230,8 @@ function passo(dt) {
     }
   }
   car.suTerra = suTerra / 4;
-  for (const p of fumo) { p.l += dt; p.x += p.vx * dt; p.y += p.vy * dt; const k = Math.max(0, 1 - 1.6 * dt); p.vx *= k; p.vy *= k; p.r += p.cresce * dt; }
+  for (const p of fumo) { p.l += dt; p.x += p.vx * dt; p.y += p.vy * dt; const k = Math.max(0, 1 - 1.6 * dt); p.vx *= k; p.vy *= k; p.r += p.cresce * dt;
+    if (p.vz !== undefined) { p.z += p.vz * dt; p.vz -= 13 * dt; if (p.z < 0.06) { p.z = 0.06; p.vz = 0; } } }   // scintille, schizzi, lettere: salgono e ricadono
   if (fumo.length && fumo[0].l >= fumo[0].max) fumo = fumo.filter(p => p.l < p.max);
   if (car.colpo > 1.2) {
     const forte = car.colpo > 5; PD.suoni.botta(car.colpo); scosse = Math.max(scosse, forte ? 0.3 : 0.12);
@@ -380,7 +316,7 @@ function disegna() {
   if (MONDO) {   // il mondo in 3D, visto da dietro l'auto; sopra, su questa tela, solo le scritte e i tasti
     const ora = performance.now(), dt = Math.min(0.1, (ora - (tempoDis || ora)) / 1000); tempoDis = ora;
     const sc = Math.min(1, Math.sqrt(1.7e6 / (W * H))) * scala3, gw = Math.max(16, Math.round(W * sc)), gh = Math.max(16, Math.round(H * sc)); if (GLC.width !== gw || GLC.height !== gh) { GLC.width = gw; GLC.height = gh; }
-    MONDO.disegna({ car, camA: cam.a, fumo, dt: pausa ? 0 : dt, auto: opt.auto, vernice: opt.vernice[opt.auto], ala: pezzoGar('ala', 1), cerchi: pezzoGar('cerchi', -1), visuale: opt.visuale, t: G.tempo, tutto: !!window.__tutto, spia: !!window.__spia });
+    MONDO.disegna({ car, camA: cam.a, fumo, dt: pausa ? 0 : dt, auto: opt.auto, vernice: opt.vernice[opt.auto], ala: pezzoGar('ala', 1), cerchi: pezzoGar('cerchi', -1), visuale: opt.visuale, t: G.tempo, tutto: !!window.__tutto, spia: !!window.__spia, guarda: window.__guarda || null });
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); hud({ phi: -cam.a - Math.PI / 2 }); return;
   }
   const ay = H * (H > W ? 0.63 : 0.6), sk = scosse > 0 ? Math.min(1, scosse / 0.3) * cam.z * 3 : 0;
