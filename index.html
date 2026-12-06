@@ -321,6 +321,10 @@ function pila(NX, NY, NZ, riempi, pal, passo) {
   return { NX, NY, NZ, fette, ombra, passo: passo || 1, liscio: 1, v, pal };   // v e pal: i cubetti e i loro colori, per farne una figura in 3D
 }
 const pal = (...cols) => [null, ...cols.map(c => typeof c === 'string' ? [...hex(c), 1.05, 0.78] : c)];
+// le auto degli altri: lunghezza, larghezza e altezza (metri) delle sei sagome, e i dodici colori; il numero k di un'auto dice sagoma e colore
+const AUTO_STILI = [{ nome: 'berlina', L: 4.5, W: 1.8, H: 1.44 }, { nome: 'utilitaria', L: 3.9, W: 1.74, H: 1.48 }, { nome: 'furgone', L: 4.9, W: 1.92, H: 2.0 }, { nome: 'pick-up', L: 5.15, W: 1.9, H: 1.76 }, { nome: 'familiare', L: 4.6, W: 1.86, H: 1.68 }, { nome: 'coupé', L: 4.35, W: 1.84, H: 1.28 }];
+const AUTO_COL = ['#e8eaee', '#5d6470', '#2f6fd8', '#d83a34', '#f2c230', '#3fae5a', '#2a2c33', '#8a4fd8', '#f07a28', '#6fc7e8', '#a8a8a0', '#7a2a2a'];
+const stileAuto = k => { const tot = AUTO_STILI.length * AUTO_COL.length; k = ((k | 0) % tot + tot) % tot; return Math.floor(k / AUTO_COL.length); };
 let MOD = null;
 const modelloDi = (O, o) => { if (o.t === 'auto') return O.autoM(o.k || 0); const m = O[o.t]; return Array.isArray(m) ? m[((o.k || 0) % m.length + m.length) % m.length] : m; };   // il modello di una cosa (quelle con più varianti scelgono con k)
 function modelli() {   // tutti i modelli delle cose della mappa, fatti una volta sola
@@ -378,28 +382,31 @@ function modelli() {   // tutti i modelli delle cose della mappa, fatti una volt
   MOD.cassaFrutta = pila(6, 4, 3, M => { M.box(0, 5, 0, 3, 0, 2, 1); M.box(1, 4, 1, 2, 2, 2, 2); }, pal('#b88a52', '#e05a2b'));
   MOD.balla = pila(13, 13, 12, M => { for (let z = 0; z < 12; z++) for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) { const d = Math.hypot(x - 6, z - 5.5); if (d <= 6 && y > 0 && y < 12) M.set(x, y, z, d > 5 ? 1 : (y === 1 || y === 11) ? 2 : 1); } }, pal('#d9b860', '#b8963c'), 1);
   MOD.boa = pila(7, 7, 6, M => { for (let z = 0; z < 6; z++) M.disco(z, z < 4 ? 3.2 : 2, z < 3 ? 1 : 2, 3, 3); }, pal('#e8483c', '#f4f0e6'));
-  // auto in sosta: quattro sagome semplici, otto colori
-  const SAGOME = [
-    { NX: 44, NY: 19, prof: x => x < 9 ? 7 : x < 14 ? 10 : x < 30 ? 12 : x < 34 ? 9 : 7, cab: [12, 31] },       // berlina
-    { NX: 38, NY: 18, prof: x => x < 7 ? 7 : x < 11 ? 10 : x < 32 ? 12 : 8, cab: [9, 32] },                       // utilitaria
-    { NX: 48, NY: 20, prof: x => x < 6 ? 8 : 18, cab: [3, 44], furgone: true },                                    // furgone
-    { NX: 50, NY: 20, prof: x => x < 9 ? 8 : x < 22 ? 14 : 9, cab: [9, 21], pickup: true }                         // pick-up
+  // le auto degli altri (in sosta e nel traffico): sei sagome, dodici colori. Il MUSO guarda verso le x che crescono (la direzione di marcia).
+  // (questi cubetti servono alla mappa disegnata in piano; nel mondo 3D le auto sono costruite a facce da auto_npc.js, con le stesse misure: AUTO_STILI)
+  const SAGOME = [   // disegnate col muso a sinistra, poi girate
+    { NX: 45, NY: 18, prof: x => x < 9 ? 7 : x < 14 ? 10 : x < 30 ? 12 : x < 34 ? 9 : 7, cab: [12, 31] },        // berlina
+    { NX: 39, NY: 17, prof: x => x < 7 ? 7 : x < 11 ? 10 : x < 34 ? 12 : 8, cab: [9, 34] },                        // utilitaria
+    { NX: 49, NY: 19, prof: x => x < 6 ? 8 : 18, cab: [3, 44], furgone: true },                                     // furgone
+    { NX: 51, NY: 19, prof: x => x < 9 ? 8 : x < 22 ? 14 : 9, cab: [9, 21], pickup: true },                         // pick-up
+    { NX: 46, NY: 19, prof: x => x < 9 ? 8 : x < 13 ? 11 : x < 42 ? 14 : 9, cab: [11, 42] },                        // familiare alta
+    { NX: 43, NY: 18, prof: x => x < 12 ? 6 : x < 17 ? 9 : x < 29 ? 10 : x < 36 ? 8 : 7, cab: [15, 34] }            // coupé
   ];
-  const COL = ['#e8eaee', '#5d6470', '#2f6fd8', '#d83a34', '#f2c230', '#3fae5a', '#2a2c33', '#8a4fd8', '#f07a28', '#6fc7e8', '#a8a8a0', '#7a2a2a'];
-  MOD.auto = []; MOD.autoM = k => { k = ((k | 0) % (SAGOME.length * COL.length) + SAGOME.length * COL.length) % (SAGOME.length * COL.length); if (MOD.auto[k]) return MOD.auto[k];
+  const COL = AUTO_COL;
+  MOD.auto = []; MOD.autoM = k => { const tot = SAGOME.length * COL.length; k = ((k | 0) % tot + tot) % tot; if (MOD.auto[k]) return MOD.auto[k];
     const s = Math.floor(k / COL.length), c = k % COL.length, S = SAGOME[s];
     return MOD.auto[k] = (pila(S.NX, S.NY, 19, M => {
       const cy = (S.NY - 1) / 2;
-      for (let x = 1; x < S.NX - 1; x++) { const top = S.prof(x); for (let z = 2; z <= top; z++) for (let y = 0; y < S.NY; y++) {
+      for (let x = 1; x < S.NX - 1; x++) { const top = S.prof(x), X = S.NX - 1 - x; for (let z = 2; z <= top; z++) for (let y = 0; y < S.NY; y++) {
         const d = Math.abs(y - cy), alto = z > 8, hw = alto ? cy - 1.5 : cy - (x < 3 || x > S.NX - 4 ? 1 : 0);
         if (d > hw) continue; let k = 1;
         if (alto && x >= S.cab[0] && x <= S.cab[1] && !S.furgone) k = (z < top || d > hw - 1.5) && !(x === S.cab[0] + 1 || x === S.cab[1] - 1) ? 2 : 1;
         if (S.furgone && z > 9 && z < 14 && x < 9) k = 2;
         if (S.pickup && x >= 24 && z > 6 && d < hw - 1) continue;
-        M.set(x, y, z, k);
+        M.set(X, y, z, k);
       } }
       for (const ax of [Math.round(S.NX * 0.2), Math.round(S.NX * 0.8)]) for (const y of [0, S.NY - 1]) for (let dx = -3; dx <= 3; dx++) for (let z = 0; z <= 5; z++) if (Math.hypot(dx, z - 2.5) <= 3) M.set(ax + dx, y, z, 3);
-      for (let y = 2; y < S.NY - 2; y++) { M.set(S.NX - 2, y, 5, Math.abs(y - cy) > cy - 4 ? 4 : 3); M.set(1, y, 6, Math.abs(y - cy) > cy - 4 ? 5 : 3); }
+      for (let y = 2; y < S.NY - 2; y++) { M.set(S.NX - 2, y, 5, Math.abs(y - cy) > cy - 4 ? 4 : 3); M.set(1, y, 6, Math.abs(y - cy) > cy - 4 ? 5 : 3); }   // i fari gialli davanti, i fanali rossi dietro
     }, [null, [...hex(COL[c]), 1.08, 0.74], [56, 78, 108, 1.25, 0.62], [30, 31, 35, 1.1, 0.85], [255, 226, 110, 1, 1], [220, 48, 44, 1, 0.95]]));
   };
   MOD.nAutoColori = COL.length;
@@ -1178,7 +1185,7 @@ function carta(M, ppm = 0.5) {   // ppm: punti per metro
 }
 
 return { PXM, TS, TM, GM, MU, FRENA, FONDI, COSE, MURI, STILI, stile, contorno, via, clamp, lerp, sstep, angd, rng, hash, rumore, fbm, liscia, ricampiona, tartaruga, linea, puntoA, scosta, rett, tondo, arrotondato, dentro, scatola,
-  nuovoMondo, fondoIn, muroVicino, coseVicine, spostaCosa, rifaiGrigliaCose, altiVicini, luogoIn, segna, vista, preparaRiquadri, sistemaPali, riquadro, dipingi, maschera, RQ, BD, disegnaTerra, disegnaCose, disegnaAlti, pilaSu, pila, modelli, modelloDi, versoStrada, latoVerso, NEGOZI, proietta, pianoA, carta, trame, tono, mescola, tela };
+  nuovoMondo, fondoIn, muroVicino, coseVicine, spostaCosa, rifaiGrigliaCose, altiVicini, luogoIn, segna, vista, preparaRiquadri, sistemaPali, riquadro, dipingi, maschera, RQ, BD, disegnaTerra, disegnaCose, disegnaAlti, pilaSu, pila, modelli, modelloDi, AUTO_STILI, AUTO_COL, stileAuto, versoStrada, latoVerso, NEGOZI, proietta, pianoA, carta, trame, tono, mescola, tela };
 })();
 if (typeof module !== 'undefined') module.exports = MAPPA;
 </script>
@@ -1374,7 +1381,7 @@ function creaIsola() {
         const k = r();
         B.poli([[cx0, cy0], [cx1, cy0], [cx1, cy1], [cx0, cy1]], k < 0.45 ? 'prato' : 'mattonelle', 3.2);
         for (let i = 0; i < (cx1 - cx0) * (cy1 - cy0) / 140; i++) { const x = tra(r, cx0 + 3, cx1 - 3), y = tra(r, cy0 + 3, cy1 - 3); if (B.libero([x, y, 3], 2 | 8)) B.cosa('albero', x, y, { k: Math.floor(r() * 3), s: tra(r, 0.7, 1) }); }
-        if (k >= 0.45 && cx1 - cx0 > 16) for (let x = cx0 + 3; x < cx1 - 3; x += 2.6) if (r() < 0.6) B.cosa('auto', x, cy0 + 3, { k: Math.floor(r() * 48), a: PI / 2 });
+        if (k >= 0.45 && cx1 - cx0 > 16) for (let x = cx0 + 3; x < cx1 - 3; x += 2.6) if (r() < 0.6) B.cosa('auto', x, cy0 + 3, { k: Math.floor(r() * 72), a: PI / 2 });
       }
     };
     const isolatoTorri = (x0, y0, x1, y1, r) => {
@@ -1403,7 +1410,7 @@ function creaIsola() {
       B.poli([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], 'asfaltoV', 3.3);
       const file = []; for (let y = y0 + 8; y + 5 < y1 - 2; y += 21) file.push(y);
       B.segno(7, [x0, y0, x1, y1], g => { g.strokeStyle = '#e6e6de'; g.lineWidth = 0.13; g.beginPath(); for (const y of file) for (let x = x0 + 4; x <= x1 - 4; x += 2.6) { g.moveTo(x, y - 5); g.lineTo(x, y); g.moveTo(x, y + 0.2); g.lineTo(x, y + 5.2); } g.stroke(); g.beginPath(); for (const y of file) { g.moveTo(x0 + 4, y + 0.1); g.lineTo(x1 - 4, y + 0.1); } g.stroke(); });
-      for (const y of file) for (let x = x0 + 5.3; x < x1 - 4; x += 2.6) { if (r() < 0.45) B.cosa('auto', x, y - 2.5, { k: Math.floor(r() * 48), a: PI / 2 + (r() - 0.5) * 0.08 }); if (r() < 0.4) B.cosa('auto', x, y + 2.7, { k: Math.floor(r() * 48), a: -PI / 2 + (r() - 0.5) * 0.08 }); }
+      for (const y of file) for (let x = x0 + 5.3; x < x1 - 4; x += 2.6) { if (r() < 0.45) B.cosa('auto', x, y - 2.5, { k: Math.floor(r() * 72), a: PI / 2 + (r() - 0.5) * 0.08 }); if (r() < 0.4) B.cosa('auto', x, y + 2.7, { k: Math.floor(r() * 72), a: -PI / 2 + (r() - 0.5) * 0.08 }); }
       for (let x = x0 + 3; x < x1; x += 26) for (const y of [y0 + 2, y1 - 2]) B.cosa('lampione', x, y, { a: y < (y0 + y1) / 2 ? PI / 2 : -PI / 2 });
       if (zona) B.zona(zona);
       if (nome) B.luogo(nome, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], { liv: 2 });
@@ -1427,7 +1434,7 @@ function creaIsola() {
       palazzo(rett(cx, y1 - 9, 22, 10), 4.2, { muro: '#e8e6e0', fin: 'finestre', vetro: '#3f5168', negozi: true, coltetto: '#d8443c', trama: 'guaina', cat: 'liscio', fronte: [cx, cy], botteghe: ['BAR', 'TABACCHI', 'RICAMBI', 'GOMMISTA', 'OFFICINA'], insegna: 'DISTRIBUTORE' }, r, 0.5);
       B.cosa('cartello', x0 + 3, y0 + 3, { h: 7, col: '#d8443c' });
       // chi fa benzina (le auto ferme alle pompe), i coni, e di fianco al negozio le gomme, i bidoni dell'olio, il cassonetto
-      for (const dx of [-7, 0, 7]) for (const sg of [-1, 1]) if (r() < 0.5) B.cosa('auto', cx + dx + sg * 2.5, cy + tra(r, -1.5, 1.5), { k: Math.floor(r() * 48), a: sg > 0 ? PI / 2 : -PI / 2 });
+      for (const dx of [-7, 0, 7]) for (const sg of [-1, 1]) if (r() < 0.5) B.cosa('auto', cx + dx + sg * 2.5, cy + tra(r, -1.5, 1.5), { k: Math.floor(r() * 72), a: sg > 0 ? PI / 2 : -PI / 2 });
       for (const dx of [-3.5, 3.5]) for (const dy of [-4.5, 4.5]) if (r() < 0.6) posa('cono', cx + dx, cy + dy, {}, 0.5, 2 | 8);
       for (let k = 0; k < 3; k++) posa('gomme', cx - 12.6, y1 - 12 + k * 1.2, {}, 0.6, 2 | 8); for (let k = 0; k < 3; k++) posa('barile', cx + 12.4 + (k % 2) * 0.95, y1 - 11.5 + k * 0.9, {}, 0.6, 2 | 8); posa('cassonetto', cx + 13.2, y1 - 5.5, { a: PI / 2 }, 1.1, 2 | 8);
       B.luogo('DISTRIBUTORE', [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], { liv: 2 });
@@ -1438,7 +1445,7 @@ function creaIsola() {
       const e = B.edificio(f, 16, { muro: '#e8e6e0', fin: 'nastro', vetro: '#3f6683', coltetto: '#b8bcc2', trama: 'ghiaiaTetto', negozi: true, fronte: [(x0 + x1) / 2, y1 - 10], insegna: 'SUPERMERCATO' });
       sulTetto(e, f, 16, r, 1.2);
       e.parti[0].dettagli = c => { c.fillStyle = '#e8483c'; c.fillRect(x0 + 12, y0 + 10, 26, 7); c.fillStyle = '#ffffff'; c.font = 'bold 5px sans-serif'; c.fillText('SUPER', x0 + 13.5, y0 + 15.5); };
-      for (let x = x0 + 8; x < x1 - 8; x += 2.7) for (const y of [y1 - 18, y1 - 8]) if (r() < 0.5) B.cosa('auto', x, y, { k: Math.floor(r() * 48), a: r() < 0.5 ? PI / 2 : -PI / 2 });
+      for (let x = x0 + 8; x < x1 - 8; x += 2.7) for (const y of [y1 - 18, y1 - 8]) if (r() < 0.5) B.cosa('auto', x, y, { k: Math.floor(r() * 72), a: r() < 0.5 ? PI / 2 : -PI / 2 });
       B.segno(7, [x0, y0, x1, y1], g => { g.strokeStyle = '#e6e6de'; g.lineWidth = 0.13; g.beginPath(); for (const y of [y1 - 18, y1 - 8]) for (let x = x0 + 6.65; x < x1 - 6; x += 2.7) { g.moveTo(x, y - 2.5); g.lineTo(x, y + 2.5); } g.stroke(); });
       for (let i = 0; i < 5; i++) B.cosa('cassonetto', x0 + 8 + i * 3, y0 + (y1 - y0) * 0.62 + 2.5, { a: 0 });
       B.luogo('IL SUPER', [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], { liv: 2 });
@@ -1775,7 +1782,7 @@ function creaIsola() {
         B.occPoli(lotto, 16);
         // il posto dell'auto di fianco alla casa (lì si apre il garage) e il vialetto di mattonelle fino alla porta
         B.poli(rett(pa[0], pa[1], 8.6, 3.0, q.h + PI / 2), 'cemento', 3.15);
-        if (r() < 0.6) { const c = pt(sd * (la + 1.75), 3 + r() * 2.2); B.cosa('auto', c[0], c[1], { k: Math.floor(r() * 48), a: Math.atan2(ny, nx) + (r() < 0.5 ? PI : 0) }); }
+        if (r() < 0.6) { const c = pt(sd * (la + 1.75), 3 + r() * 2.2); B.cosa('auto', c[0], c[1], { k: Math.floor(r() * 72), a: Math.atan2(ny, nx) + (r() < 0.5 ? PI : 0) }); }
         { const c = pt(0, 2.25); B.poli(rett(c[0], c[1], 4.6, 1.3, q.h + PI / 2), 'mattonelle', 3.16); }
         // lo steccato (bianco o di legno): davanti, aperto dove passano il vialetto e l'auto; sui fianchi e in fondo
         const kS = r() < 0.6 ? 1 : 0, posa = (a, d, ang) => { const c = pt(a, d); if (B.libero([c[0], c[1], 0.9], 1 | 2)) B.cosa('steccato', c[0], c[1], { a: ang, k: kS }); };
@@ -1893,7 +1900,7 @@ function creaIsola() {
             const P2 = (u, v) => lungoX ? [cx + u, cy + v] : [cx + v, cy + u], ang = lungoX ? 0 : PI / 2, sgP = rr() < 0.5 ? 1 : -1, hl = L / 2;
             // da una parte i posti auto: l'asfalto, le righe, le macchine
             const pk = P2(0, sgP * (sp / 2 + 6)), fpk = rett(pk[0], pk[1], L - 10, 5.4, ang);
-            if (B.libero(fpk, 1 | 2 | 8 | 16)) { B.poli(fpk, 'asfaltoV', 3.3); const strisce = []; for (let u = -hl + 6.3; u <= hl - 6.3; u += 2.6) { strisce.push(u); if (rr() < 0.55) { const c = P2(u + 1.3, sgP * (sp / 2 + 6)); if (u + 2.6 <= hl - 6.3) B.cosa('auto', c[0], c[1], { k: Math.floor(rr() * 48), a: ang + PI / 2 + (rr() < 0.5 ? PI : 0) }); } }
+            if (B.libero(fpk, 1 | 2 | 8 | 16)) { B.poli(fpk, 'asfaltoV', 3.3); const strisce = []; for (let u = -hl + 6.3; u <= hl - 6.3; u += 2.6) { strisce.push(u); if (rr() < 0.55) { const c = P2(u + 1.3, sgP * (sp / 2 + 6)); if (u + 2.6 <= hl - 6.3) B.cosa('auto', c[0], c[1], { k: Math.floor(rr() * 72), a: ang + PI / 2 + (rr() < 0.5 ? PI : 0) }); } }
               B.segno(7, scatola(fpk), g => { g.strokeStyle = '#e6e6de'; g.lineWidth = 0.13; g.beginPath(); for (const u of strisce) { const a0 = P2(u, sgP * (sp / 2 + 3.5)), a1 = P2(u, sgP * (sp / 2 + 8.5)); g.moveTo(a0[0], a0[1]); g.lineTo(a1[0], a1[1]); } g.stroke(); });
               for (const u of [-hl + 3.2, hl - 3.2]) { const c = P2(u, sgP * (sp / 2 + 6)); posa('cassonetto', c[0], c[1], { a: ang }, 1.1, 1 | 2 | 8); } }
             // dall'altra il giardino: il vialetto lungo il palazzo, le panchine, i giochi, gli stendini
@@ -2125,7 +2132,8 @@ function creaIsola() {
         for (const [a, b] of B.liberi(Rs)) { if (b - a < 40) continue;
           for (const lato of [-1, 1]) for (let s = a + 14 + r() * 6; s < b - 14; s += 5.6) { if (r() > 0.3) { if (r() < 0.3) s += 12; continue; }
             const q = puntoA(Rs.Ln, s), d = lato * (Rs.hw - 1.05), x = q.x - Math.sin(q.h) * d, y = q.y + Math.cos(q.h) * d; if (!B.libero([x, y, 1.2], 2 | 8)) continue;
-            B.cosa('auto', x, y, { a: q.h + (lato < 0 ? PI : 0) + (r() - 0.5) * 0.06, k: Math.floor(r() * 48) }); } } }
+            if (M.strade.some(Q => { if (Q === Rs) return false; const p = Q.Ln.p, n = p.length, m = Q.hw + 0.6; for (let i = 0; i < (Q.chiusa ? n : n - 1); i++) { const u = p[i], v = p[(i + 1) % n]; if (B.distSeg(x, y, u[0], u[1], v[0], v[1]) < m) return true; } return false; })) { r(); r(); continue; }   // non nella carreggiata di un'altra strada (dove due strade si affiancano prima di unirsi, come al porto); i due numeri a caso si consumano lo stesso, così il resto della mappa non cambia
+            B.cosa('auto', x, y, { a: q.h + (lato < 0 ? PI : 0) + (r() - 0.5) * 0.06, k: Math.floor(r() * 72) }); } } }
       // le barche in mare, tutt'intorno all'isola: stanno oltre il muro che chiude la costa, fanno solo scena
       { const r = rng(207), n = COSTA.length, COLH = ['#f4f1ea', '#f4f1ea', '#e9e4d6', '#d8443c', '#2f6fb8', '#2f7d5a'];
         for (let i = 0; i < n; i += Math.max(5, Math.floor(n / 52))) { if (r() < 0.2) continue; const a = COSTA[(i - 2 + n) % n], b = COSTA[(i + 2) % n], h = Math.atan2(b[1] - a[1], b[0] - a[0]), d = 22 + r() * 50, x = COSTA[i][0] + Math.sin(h) * d, y = COSTA[i][1] - Math.cos(h) * d;
@@ -2144,7 +2152,8 @@ function creaIsola() {
             else B.edificio(f, 2.5, { muro: '#aebdc9', fin: 'nessuna', coltetto: '#3c4048', nudo: true, senzaBordo: true }); } } }
       // i cartelli di stop agli incroci senza semaforo
       for (const X of M.incroci) { if ((X.urb && X.r >= 6) || (X.a.tipo === 'vicolo' && X.b.tipo === 'vicolo')) continue; for (const k of [0, 2]) { const ang = PI / 4 + k * PI / 2, x = X.x + Math.cos(ang) * (X.r + 1.4), y = X.y + Math.sin(ang) * (X.r + 1.4); if (B.occ(x, y) & 2) continue; B.cosa('stop', x, y, { a: ang + PI }); } }
-      for (const X of M.incroci) { if (!X.urb || X.r < 6) continue; for (let k = 0; k < 4; k++) { const ang = PI / 4 + k * PI / 2, x = X.x + Math.cos(ang) * (X.r + 1.2), y = X.y + Math.sin(ang) * (X.r + 1.2); if (B.occ(x, y) & 2) continue; B.cosa('semaforo', x, y, { a: ang + PI }); } }
+      for (const X of M.incroci) { if (!X.urb || X.r < 6 || X.a.tipo === 'rotonda' || X.b.tipo === 'rotonda') continue;   // (in rotonda niente semafori: si dà la precedenza a chi gira)
+        for (let k = 0; k < 4; k++) { const ang = PI / 4 + k * PI / 2, x = X.x + Math.cos(ang) * (X.r + 1.2), y = X.y + Math.sin(ang) * (X.r + 1.2); if (B.occ(x, y) & 2) continue; B.cosa('semaforo', x, y, { a: ang + PI }); } }
     });
 
     M.partenza = { x: 1110, y: 1250, a: -PI / 2 };
@@ -3384,6 +3393,138 @@ function labbro(bordo, alto, yMax, lungo, sale, k = K.VERNICE) {
 // La mappa resta quella di prima (x a est, y a sud, in metri): qui diventa un mondo con l'altezza (z), guardato da una telecamera che segue l'auto.
 // Nel 3D la y è capovolta (y = -y della mappa), così il mondo non esce allo specchio.
 const MOD3 = [disegnoGT, disegnoFuretto];
+// ===================== LE AUTO DEGLI ALTRI (in sosta e nel traffico): figure costruite a facce =====================
+// Prima erano «saponette»: una pelle liscia tirata sui cubetti della mappa. Ora ogni sagoma è un'auto vera, fatta di poche misure (disegni originali, nessuna marca):
+//  - il corpo è una fila di sezioni (fondo, fascia bassa nera, fianco, spalla, cofano e baule), chiuso da muso e coda;
+//  - l'abitacolo ha parabrezza, lunotto e finestrini scuri che specchiano il cielo, coi montanti e il tetto verniciati;
+//  - quattro ruote coi cerchi a razze dentro i loro passaruota; fari chiari davanti, fanali rossi dietro, calandra, targhe, specchietti, le righe delle porte;
+//  - il pick-up ha il cassone aperto, il furgone la fiancata chiusa, la familiare le barre sul tetto, la berlina gialla l'insegna del taxi.
+// Il MUSO guarda verso +x (la direzione di marcia), y è il fianco sinistro, z in su; misure in metri, ruote appoggiate a z = 0.
+// autoNpcGeom(k) restituisce i punti (dieci numeri l'uno: posizione, normale, colore, materiale) e i triangoli: non tocca la scheda grafica, così si prova anche a tavolino.
+const AUTO_NPC = (() => {
+  const VERN = 160, METAL = 176, LUCE = 128, VETRO = 0, OPACO = 255;
+  const NERO = [30, 31, 35], PLAST = [44, 46, 51], GOMMA = [26, 27, 30], CERCHIO = [198, 202, 208], CERCHIO2 = [92, 96, 104], VETROC = [34, 44, 58], FARO = [255, 246, 220], STOP = [236, 44, 38], TARGA = [240, 240, 232], CROMO = [205, 208, 214], FRECCIA = [255, 170, 40];
+  // le sei sagome. prof: il filo superiore del corpo (cofano, cintura, baule) da muso a coda; ab: l'abitacolo (base del parabrezza, inizio e fine del tetto, base del lunotto, altezza del tetto)
+  const SAG = [
+    { rw: 0.325, assi: [-1.37, 1.38], zs: 0.23, rf: 0.20, rr: 0.13, gobba: 0.022, prof: [[2.25, 0.70], [2.08, 0.775], [1.02, 0.915], [-1.28, 0.955], [-2.02, 0.945], [-2.25, 0.87]],
+      ab: { x0: 1.04, x1: 0.36, x2: -0.96, x3: -1.66, zr: 1.435, rientro: 0.17 }, vetri: [[0.08, 0.475], [0.525, 0.90]], porte: [0.80, -0.22, -1.18], calandra: [0.36, 0.16, 0.06] },
+    { rw: 0.305, assi: [-1.22, 1.20], zs: 0.23, rf: 0.20, rr: 0.10, gobba: 0.02, prof: [[1.95, 0.72], [1.80, 0.80], [0.96, 0.94], [-1.56, 0.99], [-1.95, 0.93]],
+      ab: { x0: 0.98, x1: 0.40, x2: -1.40, x3: -1.88, zr: 1.475, rientro: 0.16 }, vetri: [[0.08, 0.50], [0.55, 0.90]], porte: [0.76, -0.30], calandra: [0.30, 0.13, 0.07], portellone: true },
+    { rw: 0.34, assi: [-1.50, 1.62], zs: 0.27, rf: 0.14, rr: 0.05, gobba: 0.015, prof: [[2.45, 0.82], [2.31, 0.95], [1.78, 1.06], [-2.36, 1.10], [-2.45, 1.05]],
+      ab: { x0: 1.80, x1: 1.28, x2: -2.37, x3: -2.44, zr: 1.99, rientro: 0.09 }, vetri: [[0.035, 0.215]], porte: [1.24, 0.42, -0.72], calandra: [0.44, 0.17, 0.05], furgone: true, fascia: true },
+    { rw: 0.36, assi: [-1.62, 1.66], zs: 0.31, rf: 0.14, rr: 0.05, gobba: 0.02, prof: [[2.575, 0.88], [2.43, 0.98], [1.46, 1.09], [-0.36, 1.10], [-2.50, 1.08], [-2.575, 1.02]],
+      ab: { x0: 1.48, x1: 0.94, x2: -0.08, x3: -0.34, zr: 1.75, rientro: 0.13 }, vetri: [[0.10, 0.50], [0.55, 0.88]], porte: [1.20, 0.40, -0.30], calandra: [0.50, 0.26, 0.05], cassone: [-0.44, -2.49, 0.72], fascia: true },
+    { rw: 0.355, assi: [-1.36, 1.40], zs: 0.29, rf: 0.17, rr: 0.07, gobba: 0.02, prof: [[2.30, 0.83], [2.14, 0.93], [1.12, 1.05], [-1.92, 1.08], [-2.30, 1.01]],
+      ab: { x0: 1.14, x1: 0.52, x2: -1.76, x3: -2.20, zr: 1.665, rientro: 0.16 }, vetri: [[0.07, 0.40], [0.44, 0.70], [0.74, 0.93]], porte: [0.90, -0.10, -1.08], calandra: [0.46, 0.24, 0.05], barre: true, fascia: true, portellone: true },
+    { rw: 0.335, assi: [-1.30, 1.34], zs: 0.19, rf: 0.24, rr: 0.15, gobba: 0.03, prof: [[2.175, 0.60], [1.98, 0.685], [0.84, 0.835], [-1.18, 0.905], [-1.96, 0.90], [-2.175, 0.81]],
+      ab: { x0: 0.86, x1: 0.06, x2: -0.72, x3: -1.64, zr: 1.27, rientro: 0.19 }, vetri: [[0.10, 0.82]], porte: [0.62, -0.52], calandra: [0.33, 0.10, 0.03], alettone: true }
+  ];
+  const cl = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, mix = (A, B, t) => [lerp(A[0], B[0], t), lerp(A[1], B[1], t), lerp(A[2], B[2], t)], sc = (c, k) => [Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k)];
+  const hexC = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+
+  function geom(k, STILI, COL) {
+    const tot = STILI.length * COL.length; k = ((k | 0) % tot + tot) % tot;
+    const si = Math.floor(k / COL.length), ci = k % COL.length, S = SAG[si], L = STILI[si].L, W = STILI[si].W, Lh = L / 2, w = W / 2, vern = hexC(COL[ci]), scura = (vern[0] + vern[1] + vern[2]) < 200;
+    const T = [];   // i triangoli: [a, b, c, colore, materiale]
+    const tri = (a, b, c, col, mat, fu) => { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      if (nx * nx + ny * ny + nz * nz < 1e-13) return; if (nx * fu[0] + ny * fu[1] + nz * fu[2] < 0) T.push([a, c, b, col, mat]); else T.push([a, b, c, col, mat]); };
+    const quad = (a, b, c, d, col, mat, fu) => { tri(a, b, c, col, mat, fu); tri(a, c, d, col, mat, fu); };
+    // una scatola dritta (fari, targhe, specchietti, righe…)
+    const scat = (x0, x1, y0, y1, z0, z1, col, mat = OPACO, colSu = null) => { if (x0 > x1) [x0, x1] = [x1, x0]; if (y0 > y1) [y0, y1] = [y1, y0];
+      const P = (i, j, q) => [i ? x1 : x0, j ? y1 : y0, q ? z1 : z0];
+      quad(P(1, 0, 0), P(1, 1, 0), P(1, 1, 1), P(1, 0, 1), col, mat, [1, 0, 0]); quad(P(0, 0, 0), P(0, 1, 0), P(0, 1, 1), P(0, 0, 1), col, mat, [-1, 0, 0]);
+      quad(P(0, 1, 0), P(1, 1, 0), P(1, 1, 1), P(0, 1, 1), col, mat, [0, 1, 0]); quad(P(0, 0, 0), P(1, 0, 0), P(1, 0, 1), P(0, 0, 1), col, mat, [0, -1, 0]);
+      quad(P(0, 0, 1), P(1, 0, 1), P(1, 1, 1), P(0, 1, 1), colSu || col, mat, [0, 0, 1]); quad(P(0, 0, 0), P(1, 0, 0), P(1, 1, 0), P(0, 1, 0), col, mat, [0, 0, -1]); };
+
+    // ----- il corpo -----
+    const zt = x => { const p = S.prof; if (x >= p[0][0]) return p[0][1]; for (let i = 1; i < p.length; i++) if (x >= p[i][0]) return lerp(p[i][1], p[i - 1][1], (x - p[i][0]) / (p[i - 1][0] - p[i][0])); return p[p.length - 1][1]; };
+    const rast = x => { const uf = cl((x - (Lh - 0.62)) / 0.62, 0, 1), ur = cl((-x - (Lh - 0.62)) / 0.62, 0, 1); return 1 - S.rf * uf * uf - S.rr * ur * ur; };   // in pianta muso e coda si stringono
+    const zsx = x => S.zs + 0.07 * Math.pow(cl((Math.abs(x) - (Lh - 0.5)) / 0.5, 0, 1), 2);                                                             // e il fondo risale
+    const spalla = x => w * rast(x) - 0.105;
+    const sez = x => { const wy = w * rast(x), z1 = zt(x), z0 = zsx(x), zm = z0 + (z1 - z0) * 0.45, meta = [[wy - 0.07, z0], [wy, z0 + 0.09], [wy + 0.012, zm], [wy - 0.025, z1 - 0.075], [wy - 0.105, z1 - 0.006]];
+      const r = [[x, 0, z0]]; for (const [y, z] of meta) r.push([x, y, z]); r.push([x, 0, z1 + S.gobba]); for (let q = meta.length - 1; q >= 0; q--) r.push([x, -meta[q][0], meta[q][1]]); return r; };
+    let xs = [Lh, Lh - 0.13, Lh - 0.36, Lh - 0.62, -Lh + 0.62, -Lh + 0.36, -Lh + 0.13, -Lh, S.ab.x0, S.ab.x3, S.assi[0], S.assi[1], 0];
+    for (const q of S.prof) xs.push(q[0]); if (S.cassone) xs.push(S.cassone[0], S.cassone[1]);
+    xs = xs.filter(x => x <= Lh + 1e-6 && x >= -Lh - 1e-6).sort((a, b) => b - a).filter((x, i, a) => !i || a[i - 1] - x > 0.07 || (S.cassone && (Math.abs(x - S.cassone[0]) < 1e-6 || Math.abs(x - S.cassone[1]) < 1e-6)));
+    const anelli = xs.map(sez), NB = anelli[0].length, basso = S.fascia ? PLAST : NERO;
+    for (let i = 0; i + 1 < anelli.length; i++) { const A = anelli[i], B = anelli[i + 1], xm = (xs[i] + xs[i + 1]) / 2, nelCassone = S.cassone && xm < S.cassone[0] && xm > S.cassone[1];
+      for (let j = 0; j < NB; j++) { const j1 = (j + 1) % NB, sotto = j === 0 || j === NB - 1, fasciaB = j === 1 || j === NB - 2, sopra = j === 5 || j === 6; if (sopra && nelCassone) continue;
+        const cm = [(A[j][0] + B[j1][0]) / 2, (A[j][1] + A[j1][1]) / 2, (A[j][2] + A[j1][2]) / 2];
+        quad(A[j], A[j1], B[j1], B[j], sotto ? NERO : fasciaB ? basso : vern, sotto || fasciaB ? OPACO : VERN, sotto ? [0, 0, -1] : [0, cm[1], cm[2] - 0.55]); } }
+    for (const [A, fu] of [[anelli[0], [1, 0, 0]], [anelli[anelli.length - 1], [-1, 0, 0]]]) { const c = [A[0][0], 0, (A[0][2] + A[6][2]) / 2]; for (let j = 0; j < NB; j++) tri(c, A[j], A[(j + 1) % NB], vern, VERN, fu); }
+
+    // ----- il cassone del pick-up: il bordo, le sponde dentro, il pianale -----
+    if (S.cassone) { const [xa, xb, zf] = S.cassone, gr = [70, 72, 78], n = 4;
+      for (let i = 0; i < n; i++) { const x0 = lerp(xa, xb, i / n), x1 = lerp(xa, xb, (i + 1) / n);
+        for (const sg of [1, -1]) { const y0 = sg * spalla(x0), y1 = sg * spalla(x1), i0 = sg * (spalla(x0) - 0.07), i1 = sg * (spalla(x1) - 0.07), za = zt(x0) - 0.006, zb = zt(x1) - 0.006;
+          quad([x0, y0, za], [x1, y1, zb], [x1, i1, zb], [x0, i0, za], vern, VERN, [0, 0, 1]); quad([x0, i0, za], [x1, i1, zb], [x1, i1, zf], [x0, i0, zf], gr, OPACO, [0, -sg, 0]); }
+        quad([x0, spalla(x0) - 0.07, zf], [x1, spalla(x1) - 0.07, zf], [x1, -(spalla(x1) - 0.07), zf], [x0, -(spalla(x0) - 0.07), zf], sc(gr, 0.8), OPACO, [0, 0, 1]); }
+      const ya = spalla(xa) - 0.07, yb = spalla(xb) - 0.07; quad([xa, ya, zf], [xa, -ya, zf], [xa, -ya, zt(xa)], [xa, ya, zt(xa)], gr, OPACO, [-1, 0, 0]); quad([xb, yb, zf], [xb, -yb, zf], [xb, -yb, zt(xb)], [xb, yb, zt(xb)], gr, OPACO, [1, 0, 0]); }
+
+    // ----- l'abitacolo: i vetri davanti e dietro, i fianchi coi finestrini, il tetto -----
+    const ab = S.ab, zb0 = zt(ab.x0) - 0.012, zb3 = zt(ab.x3) - 0.012, ybm = Math.min(spalla(ab.x0), spalla(ab.x3)) - 0.004, yb0 = ybm, yb3 = ybm, yr = ybm - ab.rientro,   // (la base dell'abitacolo è larga uguale davanti e dietro: i fianchi restano piani)
+      zr = ab.zr, tetto = S.furgone ? vern : (si === 1 && ci % 3 === 1) ? (scura ? [236, 236, 230] : NERO) : vern;
+    const Fb = sg => [ab.x0, sg * yb0, zb0], Ft = sg => [ab.x1, sg * yr, zr], Rt = sg => [ab.x2, sg * yr, zr], Rb = sg => [ab.x3, sg * yb3, zb3], centro = [(ab.x0 + ab.x3) / 2, 0, (zb0 + zr) / 2];
+    const fuoriDa = (...P) => { let x = 0, y = 0, z = 0; for (const p of P) { x += p[0]; y += p[1]; z += p[2]; } return [x / P.length - centro[0], y / P.length - centro[1], z / P.length - centro[2]]; };
+    // una lastra (di vetro o altro) appoggiata sopra una faccia a quattro punti, tra le frazioni u0..u1 (lungo il lato a→b) e v0..v1 (da a verso d)
+    const lastra = (a, b, c, d, u0, u1, v0, v1, col, mat, fu, stacco = 0.011) => { const P = (u, v) => { const p = [0, 0, 0]; for (let q = 0; q < 3; q++) p[q] = lerp(lerp(a[q], b[q], u), lerp(d[q], c[q], u), v); return p; };
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; if (nx * fu[0] + ny * fu[1] + nz * fu[2] < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      const o = [nx / l * stacco, ny / l * stacco, nz / l * stacco], Q = (u, v) => { const p = P(u, v); return [p[0] + o[0], p[1] + o[1], p[2] + o[2]]; }; quad(Q(u0, v0), Q(u1, v0), Q(u1, v1), Q(u0, v1), col, mat, fu); };
+    { // il parabrezza e il lunotto
+      const fu = fuoriDa(Fb(1), Fb(-1), Ft(1), Ft(-1)); quad(Fb(1), Fb(-1), Ft(-1), Ft(1), vern, VERN, fu); lastra(Fb(1), Fb(-1), Ft(-1), Ft(1), 0.05, 0.95, 0.07, 0.93, VETROC, VETRO, fu);
+      const fr = fuoriDa(Rb(1), Rb(-1), Rt(1), Rt(-1)); quad(Rb(1), Rb(-1), Rt(-1), Rt(1), vern, VERN, fr);
+      if (S.furgone) { for (const [u0, u1] of [[0.10, 0.46], [0.54, 0.90]]) lastra(Rb(1), Rb(-1), Rt(-1), Rt(1), u0, u1, 0.40, 0.84, VETROC, VETRO, fr); lastra(Rb(1), Rb(-1), Rt(-1), Rt(1), 0.492, 0.508, 0.03, 0.97, NERO, OPACO, fr, 0.004); }
+      else lastra(Rb(1), Rb(-1), Rt(-1), Rt(1), 0.06, 0.94, S.cassone ? 0.2 : 0.09, 0.9, VETROC, VETRO, fr);
+      // i fianchi, coi finestrini (le frazioni vanno dal parabrezza al lunotto) e i montanti che restano del colore dell'auto
+      for (const sg of [1, -1]) { const fl = [0, sg, 0.25]; quad(Fb(sg), Rb(sg), Rt(sg), Ft(sg), vern, VERN, fl);
+        for (const [u0, u1] of S.vetri) lastra(Fb(sg), Rb(sg), Rt(sg), Ft(sg), u0, u1, S.furgone ? 0.42 : 0.13, S.furgone ? 0.86 : 0.87, VETROC, VETRO, fl); }
+      // il tetto, con un filo di gobba
+      const Fc = [ab.x1, 0, zr + 0.028], Rc = [ab.x2, 0, zr + 0.028]; for (const sg of [1, -1]) quad(Ft(sg), Fc, Rc, Rt(sg), tetto, VERN, [0, 0, 1]);
+      if (S.barre) for (const sg of [1, -1]) { scat(ab.x2 + 0.1, ab.x1 - 0.12, sg * (yr - 0.09), sg * (yr - 0.045), zr + 0.035, zr + 0.065, NERO); for (const x of [ab.x2 + 0.16, ab.x1 - 0.2]) scat(x - 0.03, x + 0.03, sg * (yr - 0.09), sg * (yr - 0.045), zr, zr + 0.04, NERO); }
+      if (si === 0 && ci === 4) { scat(-0.42, -0.12, -0.2, 0.2, zr + 0.02, zr + 0.05, NERO); scat(-0.40, -0.14, -0.18, 0.18, zr + 0.05, zr + 0.15, [255, 250, 225], LUCE); }   // la berlina gialla è un taxi
+      // gli specchietti
+      for (const sg of [1, -1]) scat(ab.x0 - 0.18, ab.x0 - 0.06, sg * (yb0 + 0.01), sg * (yb0 + 0.17), zb0 + 0.03, zb0 + 0.13, scura ? sc(vern, 1.25) : sc(vern, 0.8), VERN);
+    }
+
+    // ----- le ruote nei loro passaruota -----
+    const NS = 12, rw = S.rw, lg = 0.21;
+    for (const xa of S.assi) for (const sg of [1, -1]) { const yo = sg * (w + 0.026), yi = sg * (w + 0.026 - lg), ya = sg * (w + 0.016), P = (r, q, y) => { const a = q / NS * 2 * Math.PI; return [xa + Math.cos(a) * r, y, rw + Math.sin(a) * r]; };
+      for (let q = 0; q < NS; q++) { const c0 = [xa, yo, rw], ci0 = [xa, yi, rw];
+        tri([xa, ya, rw], P(rw + 0.068, q, ya), P(rw + 0.068, q + 1, ya), NERO, OPACO, [0, sg, 0]);                                              // il passaruota: un disco nero dietro la ruota
+        quad(P(rw, q, yi), P(rw, q + 1, yi), P(rw, q + 1, yo), P(rw, q, yo), GOMMA, OPACO, [Math.cos((q + 0.5) / NS * 2 * Math.PI), 0, Math.sin((q + 0.5) / NS * 2 * Math.PI)]);   // il battistrada
+        quad(P(rw, q, yo), P(rw, q + 1, yo), P(rw * 0.66, q + 1, yo), P(rw * 0.66, q, yo), GOMMA, OPACO, [0, sg, 0]);                           // la spalla della gomma
+        quad(P(rw * 0.66, q, yo), P(rw * 0.66, q + 1, yo), P(rw * 0.16, q + 1, yo), P(rw * 0.16, q, yo), q % 2 ? CERCHIO2 : CERCHIO, METAL, [0, sg, 0]);   // il cerchio: sei razze chiare tra sei vani scuri
+        tri(c0, P(rw * 0.16, q, yo), P(rw * 0.16, q + 1, yo), CERCHIO, METAL, [0, sg, 0]); tri(ci0, P(rw, q, yi), P(rw, q + 1, yi), GOMMA, OPACO, [0, -sg, 0]); } }
+
+    // ----- muso e coda: fari, calandra, prese d'aria, targhe, fanali, paraurti; e le righe delle porte sui fianchi -----
+    const zM = zt(Lh), z0M = zsx(Lh), yM = w * rast(Lh), [cw, ch, cg] = S.calandra;
+    for (const sg of [1, -1]) { scat(Lh - 0.07, Lh + 0.014, sg * (yM - 0.33), sg * (yM - 0.07), zM - 0.2, zM - 0.085, FARO, LUCE); scat(Lh - 0.07, Lh + 0.012, sg * (yM - 0.16), sg * (yM - 0.07), zM - 0.245, zM - 0.21, FRECCIA, LUCE); }
+    scat(Lh - 0.05, Lh + 0.009, -cw, cw, zM - cg - ch, zM - cg, NERO); scat(Lh - 0.05, Lh + 0.013, -cw + 0.03, cw - 0.03, zM - cg - ch * 0.56, zM - cg - ch * 0.44, CROMO, METAL);
+    scat(Lh - 0.05, Lh + 0.009, -yM + 0.16, yM - 0.16, z0M + 0.02, z0M + 0.11, NERO); scat(Lh - 0.04, Lh + 0.016, -0.2, 0.2, z0M + 0.125, z0M + 0.215, TARGA);
+    const zC = zt(-Lh), z0C = zsx(-Lh), yC = w * rast(-Lh);
+    for (const sg of [1, -1]) { if (S.furgone || S.cassone) scat(-Lh - 0.012, -Lh + 0.06, sg * (yC - 0.15), sg * (yC - 0.04), zC - 0.36, zC - 0.06, STOP, LUCE); else scat(-Lh - 0.013, -Lh + 0.07, sg * (yC - 0.36), sg * (yC - 0.05), zC - 0.19, zC - 0.07, STOP, LUCE); }
+    scat(-Lh - 0.015, -Lh + 0.04, -0.21, 0.21, (z0C + zC) / 2 - 0.09, (z0C + zC) / 2 + 0.0, TARGA); scat(-Lh - 0.008, -Lh + 0.05, -yC + 0.1, yC - 0.1, z0C, z0C + 0.13, S.fascia ? PLAST : NERO);
+    if (S.alettone) scat(-Lh + 0.03, -Lh + 0.2, -yC + 0.12, yC - 0.12, zt(-Lh + 0.12) + 0.01, zt(-Lh + 0.12) + 0.05, scura ? sc(vern, 1.2) : NERO, VERN);
+    if (S.portellone) scat(-Lh - 0.006, -Lh + 0.02, -yC + 0.1, yC - 0.1, zC - 0.215, zC - 0.2, NERO);
+    for (const sg of [1, -1]) for (const x of S.porte) { const zA = zsx(x) + 0.13, zB = zt(x) - 0.09; scat(x - 0.008, x + 0.008, sg * (w - 0.02), sg * (w + 0.017), zA, zB, sc(vern, 0.45)); }
+    if (S.furgone) for (const sg of [1, -1]) scat(S.porte[1] - 0.6, S.porte[1] - 0.2, sg * (w - 0.02), sg * (w + 0.016), 1.02, 1.045, sc(vern, 0.5));   // la guida della porta scorrevole
+
+    // ----- la rifinitura: le normali, lisce dove la superficie piega poco e a spigolo dove piega molto (oltre 38 gradi) -----
+    const nT = T.length, fn = new Float64Array(nT * 3), chiavi = new Map(), K = p => Math.round(p[0] * 500) + ',' + Math.round(p[1] * 500) + ',' + Math.round(p[2] * 500);
+    for (let t = 0; t < nT; t++) { const [a, b, c] = T[t], ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; fn[t * 3] = uy * vz - uz * vy; fn[t * 3 + 1] = uz * vx - ux * vz; fn[t * 3 + 2] = ux * vy - uy * vx;
+      for (let q = 0; q < 3; q++) { const key = K(T[t][q]); let l = chiavi.get(key); if (!l) chiavi.set(key, l = []); l.push(t); } }
+    const v = [], idx = [], COSL = Math.cos(38 * Math.PI / 180); let bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+    for (let t = 0; t < nT; t++) { const col = T[t][3], mat = T[t][4], ax = fn[t * 3], ay = fn[t * 3 + 1], az = fn[t * 3 + 2], al = Math.hypot(ax, ay, az) || 1;
+      for (let q = 0; q < 3; q++) { const p = T[t][q]; let nx = 0, ny = 0, nz = 0;
+        for (const o of chiavi.get(K(p))) { const bx = fn[o * 3], by = fn[o * 3 + 1], bz = fn[o * 3 + 2], bl = Math.hypot(bx, by, bz) || 1; if ((ax * bx + ay * by + az * bz) / (al * bl) >= COSL) { nx += bx; ny += by; nz += bz; } }
+        const l = Math.hypot(nx, ny, nz) || 1; v.push(p[0], p[1], p[2], nx / l, ny / l, nz / l, col[0], col[1], col[2], mat); idx.push(idx.length);
+        for (let e = 0; e < 3; e++) { if (p[e] < bb[e]) bb[e] = p[e]; if (p[e] > bb[e + 3]) bb[e + 3] = p[e]; } } }
+    return { v, i: idx, bb, stile: si, colore: ci, tri: nT };
+  }
+  return { geom, SAG };
+})();
+if (typeof module !== 'undefined') module.exports = AUTO_NPC;
+
 const col3 = c => { if (Array.isArray(c)) return c; if (c[0] === '#') return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; const m = c.match(/[\d.]+/g); return m ? [+m[0], +m[1], +m[2]] : [128, 128, 128]; };
 const sc3 = (c, k) => [Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k)];
 const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -3405,7 +3546,7 @@ void main() { vec4 w = uM * vec4(aP, 1.0); vP = w.xyz; vN = mat3(uM) * aN.xyz; v
 // I MATERIALI. Il quarto numero del colore di ogni punto dice di che cosa è fatta la faccia (tutto calcolato qui, senza tessiture, tranne le insegne):
 //   0 vetro liscio · 16 finestra · 24 vetrata a griglia · 32 vetrina · 40 porta · 48 serranda · 56 ringhiera   (dalla 16 in su i colori dei quattro spigoli
 //   portano la posizione dentro il rettangolo, e il blu uno stile: vedi quadUV nel cantiere)
-//   96 insegna (casella dell'atlante) · 104 insegna ritagliata (solo le lettere) · 128 luce
+//   96 insegna (casella dell'atlante) · 104 insegna ritagliata (solo le lettere) · 128 luce · 160 vernice lucida delle auto · 176 metallo dei cerchi
 //   210 ghiaia · 212 piastrelle di terrazza · 214 prato · 216 pannelli solari
 //   230 coppi · 232 scandole · 234 lamiera aggraffata
 //   244 lamiera ondulata · 246 doghe · 248 intonaco · 250 mattoni · 252 pietra · 254 telo a righe · 255 tinta unita
@@ -3466,7 +3607,11 @@ void main() {
     }
   } else if (m < 120) {                                                                          // un'insegna: la sua casella nell'atlante
     vec4 t = textureGrad(uAtl, auv, adx, ady); if (m >= 100 && t.a < 0.5) discard; col = t.rgb * min(1.0, luce * 1.12);
-  } else if (m < 192) col = min(vC.rgb * 1.2, vec3(1.0));                                        // le luci non prendono ombra
+  } else if (m < 150) col = min(vC.rgb * 1.2, vec3(1.0));                                        // le luci non prendono ombra
+  else if (m < 192) {                                                                            // la vernice lucida delle auto (160) e il metallo dei cerchi (176): un velo di cielo e il riflesso del sole
+    vec3 v = normalize(uCam - vP), hh = normalize(v + uSoleD); float fr = pow(1.0 - max(dot(n, v), 0.0), 4.0), lucido = m < 170 ? 1.0 : 0.0, sp = pow(max(dot(n, hh), 0.0), mix(22.0, 64.0, lucido));
+    col = mix(col * luce, vec3(0.70, 0.80, 0.92), mix(0.14, 0.05, lucido) + 0.3 * fr + 0.05 * max(n.z, 0.0)) + vec3(1.0, 0.98, 0.93) * sp * mix(0.3, 0.5, lucido) * (om * 0.6 + 0.4);
+  }
   else if (m < 220) {
     if (m < 211) col *= luce * (0.88 + 0.24 * rum);                                              // tetti piani: ghiaia e guaina, a chiazze
     else if (m < 213) { vec2 q = floor(vP.xy / 0.62); col *= luce * (0.9 + 0.12 * mod(q.x + q.y, 2.0)) * (0.97 + 0.06 * rum); }   // terrazza: piastrelle a scacchi
@@ -4047,6 +4192,12 @@ function creaMondo(M, canvas) {
     g = idx.length ? maglia(out, idx) : null; MV.set(m, g); return g;
   }
 
+  // le auto degli altri non vengono dai cubetti: sono costruite a facce (auto_npc.js), una figura per sagoma e colore, fatta la prima volta che serve
+  // le auto degli altri: una maglia per ogni variante (sei modelli per dodici colori), fatta la prima volta che serve; le altre si preparano una per fotogramma,
+  // così entrando in un parcheggio pieno non c'è mai da costruirne tante tutte insieme
+  const MA = new Map(), N_AUTO = MAPPA.AUTO_STILI.length * MAPPA.AUTO_COL.length; let maPronte = 0;
+  function magliaAuto(k) { k = ((k | 0) % N_AUTO + N_AUTO) % N_AUTO; let g = MA.get(k); if (g) return g; const t0 = performance.now(), q = AUTO_NPC.geom(k, MAPPA.AUTO_STILI, MAPPA.AUTO_COL); g = maglia(q.v, q.i); MA.set(k, g); stat.msAuto = (stat.msAuto || 0) + performance.now() - t0; stat.triAuto = q.tri; return g; }
+
   // ----- il terreno: la mappa dipinta, a più misure (fina vicino, larga lontano) -----
   const quadro = (() => { const vao = gl.createVertexArray(), vb = gl.createBuffer(), ib = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), gl.STATIC_DRAW);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array([0, 1, 2, 0, 2, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 8, 0); gl.bindVertexArray(null); return { vao }; })();
@@ -4085,7 +4236,7 @@ function creaMondo(M, canvas) {
   const VISUALI = [{ nome: "DALL'ALTO", incl: 41, dist: 24, campo: 40, avanti: 5.5, mira: 0.5, corsa: 5 }, { nome: 'MEDIA', incl: 57, dist: 15.5, campo: 43, avanti: 4.5, mira: 0.6, corsa: 4 }, { nome: 'DA DIETRO', incl: 74.9, dist: 6.73, campo: 46, avanti: 2.0, mira: 0.9, corsa: 0 }];
   let tick = 0, giroA = 0, giroP = 0, tempo = 0; const LISTA = [], stat = { celle: 0, cose: 0, pali: 0, dipinti: 0 };
   function disegna(S) {
-    tick++; M.tick++;
+    tick++; M.tick++; if (maPronte < N_AUTO) magliaAuto(maPronte++);
     const car = S.car, w = canvas.width, h = canvas.height, asp = w / h, fx = Math.cos(S.camA), fy = Math.sin(S.camA), CAM = S.guarda && S.guarda.length > 2 ? Object.assign({}, VISUALI[0], { dist: S.guarda[2], incl: S.guarda[3], avanti: 0, corsa: 0 }) : VISUALI[S.visuale || 0] || VISUALI[0], inc = CAM.incl * PI / 180, dietro = CAM.dist * Math.sin(inc), gx = S.guarda ? S.guarda[0] : car.x, gy = S.guarda ? S.guarda[1] : car.y, gsp = S.guarda ? 0 : car.sp,   // (nelle prove la telecamera può guardare un punto fisso)
       ex = gx - fx * dietro, ey = gy - fy * dietro, eye = [ex, -ey, CAM.dist * Math.cos(inc)], av = CAM.avanti + CAM.corsa * sstep(8, 35, gsp);
     let fov = (CAM.campo + (CAM.corsa ? 3 : 7) * sstep(10, 40, gsp)) * PI / 180; if (asp < 1.2) fov = Math.min(1.45, 2 * Math.atan(Math.tan(fov / 2) * 1.2 / asp));
@@ -4128,6 +4279,9 @@ function creaMondo(M, canvas) {
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     const mx = (D.xF + D.xR) / 2; metti4(0, car.x + ca * mx + os[0] * 0.5, -(car.y + sa * mx + os[1] * 0.5), 0.02, (D.xF - D.xR) / 2 + 0.7, D.largMax + 0.55, [0, 0, 0], 0.7); fumi([ca, -sa, 0], [sa, ca, 0], texOmbra, 1);
     { let n = 0; for (const u of UCC.lista) if (u.ok && u.x !== undefined) metti4(n++, u.x + os[0] * u.zz, -(u.y + os[1] * u.zz), 0.02, 0.7, 0.7, [0, 0, 0], 0.3); if (n) fumi([1, 0, 0], [0, 1, 0], texFumo, n); }
+    // le ombre delle auto del traffico e di quelle spostate dal loro posto (le auto in sosta hanno già la loro, dipinta a terra)
+    for (const o of MAPPA.coseVicine(M, ex + fx * 70, ey + fy * 70, 86, LISTA)) { if (o.t !== 'auto' || !(o.T || o.inMoto || Math.abs(o.x - o.x0) + Math.abs(o.y - o.y0) > 0.6) || !vede(o.x, o.y, 4)) continue;
+      const SA = MAPPA.AUTO_STILI[MAPPA.stileAuto(o.k || 0)], co = Math.cos(o.a || 0), so = Math.sin(o.a || 0); metti4(0, o.x + os[0] * 0.45, -(o.y + os[1] * 0.45), 0.02, SA.L / 2 + 0.55, SA.W / 2 + 0.45, [0, 0, 0], 0.62 * (1 - Math.min(0.7, (o.z || 0) * 0.3))); fumi([co, -so, 0], [so, co, 0], texOmbra, 1); }
     // il mondo fermo
     gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW);
     gl.useProgram(pM.p); gl.uniformMatrix4fv(pM.U.uVP, false, VPm); gl.uniformMatrix4fv(pM.U.uM, false, ID); gl.uniform3fv(pM.U.uCam, eye); gl.uniform3fv(pM.U.uSoleD, SOLE); gl.uniform4fv(pM.U.uNeb, NEB); gl.uniform1i(pM.U.uNub, 1); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, ATL.tex); gl.uniform1i(pM.U.uAtl, 2); gl.activeTexture(gl.TEXTURE0); gl.uniform3fv(pM.U.uNubi, nubi); if (S.guarda && S.guarda.length > 2) gl.uniform4f(pM.U.uAuto, gx, -gy, 0.7, 0.01); else gl.uniform4f(pM.U.uAuto, car.x, -car.y, 0.7, Math.max(3.0, CAM.dist * 0.2));   // (la telecamera libera delle prove non taglia i palazzi)
@@ -4149,7 +4303,7 @@ function creaMondo(M, canvas) {
     // le cose piccole
     const O = MAPPA.modelli(); stat.cose = 0;
     for (const o of MAPPA.coseVicine(M, ex + fx * 70, ey + fy * 70, 86, LISTA)) { if (!vede(o.x, o.y, 3)) continue;
-      const m = MAPPA.modelloDi(O, o), g = magliaCubetti(m); if (!g) continue; stat.cose++;
+      const g = o.t === 'auto' ? magliaAuto(o.k || 0) : magliaCubetti(MAPPA.modelloDi(O, o)); if (!g) continue; stat.cose++;
       let mat;   // in piedi; oppure in volo, a ruzzolare, sdraiato su un fianco, a rotolare (i barili)
       if (o.rib) { const F = o.F, h = F ? F.h : 1, lg = F ? F.larg : 0.5, zc = (o.z || 0) + Math.abs(Math.cos(o.rib)) * h / 2 + Math.abs(Math.sin(o.rib)) * lg / 2;
         mat = M4.di(M4.tras(o.x, -o.y, zc), M4.rotZ(-o.ribA), M4.rotY(o.rib), M4.rotZ(o.ribA - (o.a || 0) + (o.psi || 0)), M4.tras(0, 0, -h / 2)); }
@@ -4458,17 +4612,18 @@ const ALT_PALI = { lampione: 7, semaforo: 5.05, cartello: 2.8, stop: 2.67, lante
 const FORME = new Map();
 function forma(o) {
   if (o.F) return o.F;
-  let F = FORME.get(o.t);
+  const auto = o.t === 'auto', SA = auto ? MAPPA.AUTO_STILI[MAPPA.stileAuto(o.k || 0)] : null, chiave = auto ? 'auto' + MAPPA.stileAuto(o.k || 0) : o.t;   // ogni sagoma d'auto ha le sue misure
+  let F = FORME.get(chiave);
   if (!F) {
-    const C = o.C || MAPPA.COSE[o.t] || {}, O = MAPPA.modelli(), md = MAPPA.modelloDi(O, { t: o.t, k: 0 });
-    const lx = md && md.NX ? md.NX * 0.1 : 2 * (C.r || 0.3), ly = md && md.NY ? md.NY * 0.1 : 2 * (C.r || 0.3), h = md && md.NZ ? md.NZ * (md.passo || 1) * 0.1 : 1, m = C.m || 30, auto = o.t === 'auto';
+    const C = o.C || MAPPA.COSE[o.t] || {}, O = MAPPA.modelli(), md = auto ? null : MAPPA.modelloDi(O, { t: o.t, k: 0 });
+    const lx = auto ? SA.L : md && md.NX ? md.NX * 0.1 : 2 * (C.r || 0.3), ly = auto ? SA.W : md && md.NY ? md.NY * 0.1 : 2 * (C.r || 0.3), h = auto ? SA.H : md && md.NZ ? md.NZ * (md.passo || 1) * 0.1 : 1, m = (C.m || 30) * (auto ? SA.L * SA.W * SA.H / 11.7 : 1);
     const scatola = auto || ((C.come === 'spinge' || C.come === 'vola') && lx > 1.2 && lx > ly * 1.45),   // le cose lunghe (auto, new jersey, panchine, steccati…) sono rettangoli, le altre cerchi
-      hl = auto ? 2.12 : lx / 2, hw = auto ? 0.9 : ly / 2, r = C.r || 0.3;
+      hl = auto ? SA.L / 2 - 0.08 : lx / 2, hw = auto ? SA.W / 2 : ly / 2, r = C.r || 0.3;
     F = { scatola, hl, hw, r, h, larg: Math.max(0.25, Math.min(lx, ly)), m, im: 1 / m, iI: 1 / (m * (scatola ? (hl * hl + hw * hw) / 3 : r * r / 2 + 0.03)), rag: scatola ? Math.hypot(hl, hw) : r, auto,
       e: auto ? 0.1 : m >= 150 ? 0.14 : m >= 35 ? 0.18 : 0.3,   // quanto rimbalza negli urti
       att: auto ? 8 : m >= 150 ? 8 : 5.5,             // quanto frena strisciando (m/s²)
-      rotola: o.t === 'barile' || o.t === 'bidone', leggero: C.come === 'vola' || m < 35 };
-    FORME.set(o.t, F);
+      rotola: o.t === 'barile' || o.t === 'bidone', leggero: C.come === 'vola' || m < 35 };   // (l'auto «tipo» pesa 1100 kg: il furgone di più, l'utilitaria di meno)
+    FORME.set(chiave, F);
   }
   return o.F = F;
 }
@@ -4717,63 +4872,204 @@ function nuvola(x, y, vx, vy, col, a, vita, cresce, r0) { if (fumo.length > 170)
 function dici(t, col, grande) { msg = { t, col: col || '#ffffff', l: 0, grande }; }
 
 // ---------- un passo ----------
-// ---------- il traffico: qualche auto che gira per le strade intorno (e che si può travolgere) ----------
-const TRAF = []; let trafN = 0;
-const daTraffico = R => (R.tipo === 'viale' || R.tipo === 'litoranea' || R.tipo === 'passo' || (R.tipo === 'strada' && R.fondo === 'asfalto')) && R.Ln.L > 60 && !R.chiusa;
-const corsia = R => R.tipo === 'viale' ? 2.0 : R.hw * 0.5;
-function vicinoSu(R, x, y) { const p = R.Ln.p; let b = 1e18, bi = 0; for (let i = 0; i < p.length; i++) { const d = (p[i][0] - x) ** 2 + (p[i][1] - y) ** 2; if (d < b) { b = d; bi = i; } } return { s: R.Ln.s[bi], d: Math.sqrt(b) }; }
-function nodi(R) {   // gli incroci di una strada: dove sono lungo la strada, con chi (se l'altra è buona per il traffico) e se hanno il semaforo
-  if (R._nodi) return R._nodi; const out = [];
-  for (const X of M.incroci) { if (X.a !== R && X.b !== R) continue; const altra = X.a === R ? X.b : X.a, q = vicinoSu(R, X.x, X.y); if (q.d > 12) continue;
-    out.push({ s: q.s, altra: daTraffico(altra) ? altra : null, s2: vicinoSu(altra, X.x, X.y).s, luci: !!(X.urb && X.r >= 6), r: X.r }); }
-  return R._nodi = out;
+// ---------- il traffico: le auto degli altri, che girano per le strade tenendo la destra (e che si possono travolgere) ----------
+// Ogni auto sta su una strada (R), a s metri dal suo inizio, in un verso (dir: +1 o -1), nella corsia di destra. Prima di ogni incrocio decide dove andare
+// (dritto, oppure sull'altra strada, da una parte o dall'altra) e ci va con una curva vera, dalla sua corsia a quella nuova, rallentando.
+// Le strade ad anello (la circonvallazione, la litoranea) non finiscono mai; le rotonde si girano in un verso solo; dove una strada continua in un'altra, si prosegue.
+// In fondo a una strada senza uscita si fa un'inversione a U, larga quanto la strada. Non si va mai all'indietro e non ci si gira mai sul posto.
+const TRAF = [], TRAF_MAX = 18, LISTA_T = []; let trafN = 0;
+const daTraffico = R => (R.tipo === 'viale' || R.tipo === 'litoranea' || R.tipo === 'passo' || R.tipo === 'rotonda' || (R.tipo === 'strada' && R.fondo !== 'pave') || (R.tipo === 'servizio' && R.chiusa && R.Ln.L < 300)) && R.Ln.L > 40;
+// il punto di una strada più vicino a (x, y): a quanti metri dall'inizio, e quanto dista (si guarda lungo i tratti, non solo ai punti: le strade dritte ne hanno pochi)
+function vicinoSu(R, x, y) { const Ln = R.Ln, p = Ln.p, n = p.length, ult = Ln.chiuso ? n : n - 1; let b = 1e18, bs = 0;
+  for (let i = 0; i < ult; i++) { const a = p[i], c = p[(i + 1) % n], dx = c[0] - a[0], dy = c[1] - a[1], l2 = dx * dx + dy * dy, t = l2 > 0 ? clamp(((x - a[0]) * dx + (y - a[1]) * dy) / l2, 0, 1) : 0, d = (x - a[0] - dx * t) ** 2 + (y - a[1] - dy * t) ** 2; if (d < b) { b = d; bs = Ln.s[i] + t * Math.sqrt(l2); } }
+  return { s: bs, d: Math.sqrt(b) }; }
+// la rete: di ogni strada buona i suoi nodi (gli incroci con altre strade buone) in ordine, il verso delle rotonde, le strade che la continuano
+function rete() {
+  if (M._rete) return M._rete; const buone = M.strade.filter(daTraffico), si = new Set(buone), nodi = [];
+  for (const R of buone) { R._tn = []; R._unico = 0; R._tc = R.tipo === 'viale' ? 2.0 : R.hw * 0.5;   // _tc: quanto sta a destra della mezzeria
+    if (R.chiusa && R.Ln.L < 400) { const p = R.Ln.p; let a2 = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; a2 += a[0] * b[1] - b[0] * a[1]; }
+      R._unico = a2 > 0 ? -1 : 1; R._tc = Math.min(0.9, R.hw * 0.18); } }   // una rotonda: sulla carta (y in giù) l'area positiva dice che la linea gira in senso orario, e in rotonda si va all'incontrario
+  for (const X of M.incroci) { if (!si.has(X.a) || !si.has(X.b)) continue; const qa = vicinoSu(X.a, X.x, X.y), qb = vicinoSu(X.b, X.x, X.y); if (qa.d > 14 || qb.d > 14) continue;
+    const N = { x: X.x, y: X.y, r: X.r, luci: !!(X.urb && X.r >= 6 && X.a.tipo !== 'rotonda' && X.b.tipo !== 'rotonda'), g: null, dentro: new Map() };   // (i semafori stanno dove li mette la mappa: agli incroci grandi di città, non in rotonda)
+    N.g = N; nodi.push(N); X.a._tn.push({ s: qa.s, altra: X.b, s2: qb.s, N }); X.b._tn.push({ s: qb.s, altra: X.a, s2: qa.s, N }); }
+  // gli incroci a due passi l'uno dall'altro (due strade che arrivano sfalsate sulla stessa, o tre strade nello stesso punto) per le precedenze sono un incrocio solo: g è il capofila
+  for (let i = 0; i < nodi.length; i++) for (let j = i + 1; j < nodi.length; j++) { const a = nodi[i].g, b = nodi[j].g; if (a !== b && Math.hypot(nodi[i].x - nodi[j].x, nodi[i].y - nodi[j].y) < 24) for (const N of nodi) if (N.g === b) N.g = a; }
+  for (const R of buone) { R._tn.sort((a, b) => a.s - b.s);
+    for (const fine of [0, 1]) { const id = R['segue' + fine]; R['_poi' + fine] = null; if (id === undefined || R.chiusa) continue; const Q = M.strade.find(q => q.id === id); if (!Q || !si.has(Q) || Q.chiusa) continue;
+      const p = fine ? R.Ln.p[R.Ln.p.length - 1] : R.Ln.p[0], q = vicinoSu(Q, p[0], p[1]), inizio = q.s < Q.Ln.L / 2; R['_poi' + fine] = { Q, s: inizio ? 0 : Q.Ln.L, dir: inizio ? 1 : -1 }; } }
+  // dove una strada finisce a un incrocio e un'altra la continua dall'altra parte (il corso che diventa la via al mare, attraversando la circonvallazione):
+  // la continuazione vale nei due sensi, e l'incrocio è lo stesso per tutte e due (con le sue precedenze, i suoi semafori, le sue svolte)
+  for (const R of buone) for (const fine of [0, 1]) { const P = R['_poi' + fine]; if (!P) continue; const f2 = P.dir > 0 ? 0 : 1; if (!P.Q['_poi' + f2]) P.Q['_poi' + f2] = { Q: R, s: fine ? R.Ln.L : 0, dir: fine ? -1 : 1 }; }
+  for (const R of buone) for (const fine of [0, 1]) { const P = R['_poi' + fine]; if (!P) continue;
+    for (const m of P.Q._tn.slice()) if (Math.abs(m.s - P.s) <= 16 && m.altra !== R && !R._tn.some(q => q.N === m.N)) R._tn.push({ s: fine ? R.Ln.L : 0, altra: m.altra, s2: m.s2, N: m.N }); }
+  for (const R of buone) R._tn.sort((a, b) => a.s - b.s);
+  return M._rete = buone;
 }
 // il semaforo per chi viaggia nella direzione h: 2 verde, 1 giallo, 0 rosso. Il verde va a turno alle strade nord-sud e a quelle est-ovest (ogni 8 secondi).
 const semaforoPer = h => { const tq = (G.tempo + (Math.abs(Math.cos(h)) > Math.abs(Math.sin(h)) ? 8 : 0)) % 16; return tq < 6.5 ? 2 : tq < 8 ? 1 : 0; };
-function posaTraffico(T) { const P = MAPPA.puntoA(T.R.Ln, T.s), d = T.dir * corsia(T.R); return [P.x - Math.sin(P.h) * d, P.y + Math.cos(P.h) * d, T.dir > 0 ? P.h : P.h + Math.PI]; }
-function nasceAuto() {
-  const buone = M.strade.filter(daTraffico); if (!buone.length) return;
-  for (let prova = 0; prova < 10; prova++) { const R = buone[Math.floor(Math.random() * buone.length)], T = { R, s: 15 + Math.random() * (R.Ln.L - 30), dir: Math.random() < 0.5 ? 1 : -1, v: 0, vmax: 8.5 + Math.random() * 4.5, curva: null }, [x, y, a] = posaTraffico(T), dist = Math.hypot(x - car.x, y - car.y);
-    if (dist < 110 || dist > 280 || TRAF.some(o => Math.hypot(o.x - x, o.y - y) < 30) || MAPPA.coseVicine(M, x, y, 3.2, []).length) continue;
-    const C = MAPPA.COSE.auto, o = { t: 'auto', x, y, a, vx: 0, vy: 0, w: 0, x0: x, y0: y, a0: a, C, r: C.r, come: C.come, m: C.m, k: Math.floor(Math.random() * 48), id: 900000 + (trafN++), T }; T.v = T.vmax;
-    M.cose.push(o); TRAF.push(o); MAPPA.rifaiGrigliaCose(M); return; }
+const normS = (R, s) => R.chiusa ? ((s % R.Ln.L) + R.Ln.L) % R.Ln.L : clamp(s, 0, R.Ln.L);
+// dove sta e dove guarda un'auto sulla sua corsia (la direzione è presa un metro e mezzo prima e dopo, così nelle curve non va a scatti)
+function posaTraffico(T) { const R = T.R, P = MAPPA.puntoA(R.Ln, normS(R, T.s)), a = MAPPA.puntoA(R.Ln, normS(R, T.s - 1.5)), b = MAPPA.puntoA(R.Ln, normS(R, T.s + 1.5)), lungo = Math.hypot(b.x - a.x, b.y - a.y) > 0.6, h = lungo ? Math.atan2(b.y - a.y, b.x - a.x) : P.h, d = T.dir * R._tc;
+  return [P.x - Math.sin(h) * d, P.y + Math.cos(h) * d, T.dir > 0 ? h : h + Math.PI]; }
+// un percorso libero (una svolta, un'inversione): una fila di punti da seguire a passo d'uomo o poco più
+function nuovaVia(pts, v, N) { const c = [0]; for (let i = 1; i < pts.length; i++) c.push(c[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return { p: pts, c, L: c[c.length - 1], u: 0, v, N: N || null }; }
+function posaVia(V) { const u = clamp(V.u, 0, V.L), np = V.p.length; let i = 1; while (i < np - 1 && V.c[i] < u) i++;
+  const a = V.p[i - 1], b = V.p[i], t = clamp((u - V.c[i - 1]) / Math.max(1e-6, V.c[i] - V.c[i - 1]), 0, 1), dir = k => Math.atan2(V.p[k][1] - V.p[k - 1][1], V.p[k][0] - V.p[k - 1][0]), h0 = dir(i), hp = i > 1 ? dir(i - 1) : h0, hn = i < np - 1 ? dir(i + 1) : h0;
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, t < 0.5 ? h0 + MAPPA.angd(hp - h0) * (0.5 - t) : h0 + MAPPA.angd(hn - h0) * (t - 0.5)]; }
+// il punto del proprio cammino f metri più avanti (lungo la curva che si sta facendo, e poi lungo la corsia): serve a vedere chi c'è davanti anche in curva
+const CAMM = Array.from({ length: 11 }, () => [0, 0]);
+function cammino(T, f, out) { const R = T.R; let s = T.s + T.dir * f;
+  if (T.via) { const V = T.via, u = V.u + f; if (u <= V.L) { const P = posaVia({ p: V.p, c: V.c, L: V.L, u }); out[0] = P[0]; out[1] = P[1]; return; }
+    if (V.s1 === undefined) { const ult = V.p[V.p.length - 1]; V.s1 = vicinoSu(R, ult[0], ult[1]).s; } s = V.s1 + T.dir * (u - V.L); }
+  const P = MAPPA.puntoA(R.Ln, normS(R, s)), d = T.dir * R._tc; out[0] = P.x - Math.sin(P.h) * d; out[1] = P.y + Math.cos(P.h) * d; }
+// il prossimo nodo nel verso di marcia, e quanto manca
+function nodoAvanti(T) { const R = T.R, L = R.Ln.L; let best = null, bg = 1e9; for (const n of R._tn) { let g = (n.s - T.s) * T.dir; if (R.chiusa) g = ((g % L) + L) % L; if (g > 0.01 && g < bg) { bg = g; best = n; } } return [best, bg]; }
+// da qui in avanti la strada non porta più da nessuna parte?
+const cieco = (R, s, d) => { if (R.chiusa || R['_poi' + (d > 0 ? 1 : 0)]) return false; for (const n of R._tn) if ((n.s - s) * d > 16) return false; return true; };
+// dove si può andare da un nodo: dritto (se la strada continua, o se un'altra la continua di là dall'incrocio) o sull'altra strada, nei versi che ha; le strade senza uscita si scelgono di rado
+function scelte(T, n) { const R = T.R, L = R.Ln.L, out = [], hIn = MAPPA.puntoA(R.Ln, normS(R, n.s - T.dir * 6)).h + (T.dir > 0 ? 0 : Math.PI), dq = clamp(n.N.r + 2.5, 7.5, 12), A = posaTraffico({ R, s: n.s - T.dir * dq, dir: T.dir });
+  const prova = (Q, d, s2, w) => {   // si può andare sulla strada Q, nel verso d, dal suo punto s2?
+    const hOut = MAPPA.puntoA(Q.Ln, normS(Q, s2 + d * 8)).h + (d > 0 ? 0 : Math.PI), dh = Math.abs(MAPPA.angd(hOut - hIn)); if (dh > 2.2) return;   // niente svolte a forcella (dove due strade si affiancano): sarebbero mezze inversioni
+    const B = posaTraffico({ R: Q, s: s2 + d * dq, dir: d }); if ((B[0] - A[0]) * Math.cos(A[2]) + (B[1] - A[1]) * Math.sin(A[2]) < 2.5 || Math.hypot(B[0] - A[0], B[1] - A[1]) < Math.max(4.5, 6.6 * Math.sin(dh / 2))) return;   // né quelle dove l'arrivo starebbe di fianco o dietro alla partenza, o troppo vicino per una curva larga almeno tre metri
+    const senza = cieco(Q, s2, d); if (senza && !Q.chiusa && (d > 0 ? Q.Ln.L - s2 : s2) < 45) return;   // né in un moncone senza uscita di pochi metri (ci sarebbe subito da tornare indietro)
+    out.push({ R: Q, dir: d, s: s2, w: w * (senza ? 0.15 : 1) }); };
+  const poi = R['_poi' + (T.dir > 0 ? 1 : 0)], wd = R.tipo === 'viale' || R.tipo === 'litoranea' ? 3 : 2;
+  const resto = R.chiusa ? 1e9 : (T.dir > 0 ? L - n.s : n.s), senzaR = resto > 14 && cieco(R, n.s, T.dir);
+  if (resto > 14) { if (!(senzaR && resto < 45)) out.push({ R, dir: T.dir, s: n.s, w: wd * (senzaR ? 0.15 : 1) }); }
+  else if (poi) prova(poi.Q, poi.dir, poi.s, wd);   // la strada finisce qui, ma un'altra la continua: «dritto» è quella
+  const Q = n.altra, L2 = Q.Ln.L; for (const d of [1, -1]) { if (Q._unico && d !== Q._unico) continue;
+    if (!Q.chiusa && (d > 0 ? L2 - n.s2 : n.s2) < 14) { const p2 = Q['_poi' + (d > 0 ? 1 : 0)]; if (p2 && p2.Q !== R) prova(p2.Q, p2.dir, p2.s, 1); continue; }   // (da quella parte l'altra strada finisce qui: si entra in quella che la continua, se c'è)
+    prova(Q, d, n.s2, Q.tipo === 'passo' ? 0.6 : 1); }
+  return out; }
+const pesca = op => { let tot = 0; for (const o of op) tot += o.w; let r = Math.random() * tot; for (const o of op) { r -= o.w; if (r <= 0) return o; } return op.length ? op[op.length - 1] : null; };
+// una curva dalla propria corsia a quella di un'altra strada (R2, nel verso dir2, al punto s2): la si percorre tanto più piano quanto più è stretta
+function curvaVerso(T, R2, dir2, s2, N) { const p0 = posaTraffico(T); T.R = R2; T.dir = dir2; T.s = normS(R2, s2);
+  const p2 = posaTraffico(T), d = Math.hypot(p2[0] - p0[0], p2[1] - p0[1]), k = d * 0.4, c1 = [p0[0] + Math.cos(p0[2]) * k, p0[1] + Math.sin(p0[2]) * k], c2 = [p2[0] - Math.cos(p2[2]) * k, p2[1] - Math.sin(p2[2]) * k], pts = [];
+  for (let i = 0; i <= 16; i++) { const u = i / 16, a = (1 - u) ** 3, b = 3 * u * (1 - u) ** 2, c = 3 * u * u * (1 - u), e = u ** 3; pts.push([a * p0[0] + b * c1[0] + c * c2[0] + e * p2[0], a * p0[1] + b * c1[1] + c * c2[1] + e * p2[1]]); }
+  let kmax = 0.02; for (let i = 1; i < pts.length - 1; i++) { const a = pts[i - 1], b = pts[i], c = pts[i + 1], l = (Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.hypot(c[0] - b[0], c[1] - b[1])) / 2; if (l > 1e-3) kmax = Math.max(kmax, Math.abs(MAPPA.angd(Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]))) / l); }
+  T.via = nuovaVia(pts, clamp(1.25 / kmax, 2.4, 9.5), N); T.piano = null; }
+// la svolta a un incrocio: comincia qualche metro prima del centro e finisce qualche metro dopo, sulla strada nuova
+function svolta(T, v, n) { curvaVerso(T, v.R, v.dir, v.s + v.dir * clamp(n.N.r + 2.5, 7.5, 12), n.N); }
+// l'inversione a U in fondo a una strada senza uscita: si allarga a destra, gira in tondo per tutta la larghezza della strada, rientra nella corsia opposta
+const raggioU = R => (Math.min(R.hw - 1.0, R._tc + 1.7) + Math.min(R.hw - 1.0, R._tc + 1.2)) / 2;
+function inversione(T) { const qui = posaTraffico(T), R = T.R, c = R._tc, w1 = Math.min(R.hw - 1.0, c + 1.7), ce = Math.min(R.hw - 1.0, c + 1.2), rho = (w1 + ce) / 2, sP = T.dir > 0 ? Math.min(T.s + 7, R.Ln.L - rho - 0.6) : Math.max(T.s - 7, rho + 0.6), D = clamp((sP - T.s) * T.dir, 1.5, 7),   // (il giro resta tutto dentro la strada, anche se si arriva già vicini al fondo)
+    P = MAPPA.puntoA(R.Ln, normS(R, sP)), h = T.dir > 0 ? P.h : P.h + Math.PI, e = [Math.cos(h), Math.sin(h)], dx = [-e[1], e[0]], pts = [],
+    Q = (f, l) => [P.x + e[0] * f + dx[0] * l, P.y + e[1] * f + dx[1] * l];
+  for (let i = 0; i <= 6; i++) { const u = i / 6, q = u * u * (3 - 2 * u); pts.push(Q(-D + D * u, c + (w1 - c) * q)); }
+  for (let i = 1; i <= 12; i++) { const f = i / 12 * Math.PI; pts.push(Q(rho * Math.sin(f), w1 - rho + rho * Math.cos(f))); }
+  for (let i = 1; i <= 6; i++) { const u = i / 6, q = u * u * (3 - 2 * u); pts.push(Q(-7 * u, -ce + (ce - c) * q)); }
+  pts[0] = [qui[0], qui[1]];   // si parte proprio da dove si è (la strada può piegare un po')
+  T.dir = -T.dir; T.via = nuovaVia(pts, 3.2, null); T.piano = null; }
+function nasceAuto(buone) {
+  let tot = 0; for (const R of buone) tot += R.Ln.L; if (!tot) return;
+  for (let prova = 0; prova < 10; prova++) { let r = Math.random() * tot, R = buone[0]; for (const q of buone) { r -= q.Ln.L; if (r <= 0) { R = q; break; } }
+    const L = R.Ln.L, T = { R, s: R.chiusa ? Math.random() * L : 18 + Math.random() * Math.max(1, L - 36), dir: R._unico || (Math.random() < 0.5 ? 1 : -1), v: 0, vmax: 8.5 + Math.random() * 4.5, via: null, piano: null, fermo: 0 };
+    if (R._tn.some(n => Math.abs(n.s - T.s) < 16)) continue;
+    if (!R._unico && cieco(R, T.s, T.dir) && !cieco(R, T.s, -T.dir) && Math.random() < 0.8) T.dir = -T.dir;   // sulle strade senza uscita di solito nasce già voltata verso l'uscita (le inversioni restano rare)
+    const [x, y] = posaTraffico(T), dist = Math.hypot(x - car.x, y - car.y), davanti = Math.abs(MAPPA.angd(Math.atan2(y - car.y, x - car.x) - cam.a)) < 1.0;
+    // nasce dove non la si vede comparire: lontano se è davanti a chi guarda, più vicino se è di fianco o alle spalle
+    if (dist < (davanti ? 185 : 85) || dist > 290 || TRAF.some(o => Math.hypot(o.x - x, o.y - y) < 30) || MAPPA.coseVicine(M, x, y, 3.4, []).length) continue;
+    mettiTraffico(T, Math.floor(Math.random() * 72)); return; }
 }
+function mettiTraffico(T, k) { const [x, y, a] = posaTraffico(T), C = MAPPA.COSE.auto, o = { t: 'auto', x, y, a, vx: 0, vy: 0, w: 0, x0: x, y0: y, a0: a, C, r: C.r, come: C.come, m: C.m, k, id: 900000 + (trafN++), T }; T.v = T.vmax * 0.8;
+  M.cose.push(o); TRAF.push(o); MAPPA.rifaiGrigliaCose(M); return o; }
+const ROTTAMI = [];   // le auto del traffico prese a botte
+// quanto ingombra un ostacolo visto lungo la strada (direzione h): mezza larghezza e mezza lunghezza
+function ingombro(q, h) { let L = 0, W = 0; if (q === car) { L = 4.5; W = 1.9; } else if (q.t === 'auto') { const S = MAPPA.AUTO_STILI[MAPPA.stileAuto(q.k || 0)]; L = S.L; W = S.W; } else { const r = (MAPPA.COSE[q.t] || {}).r || 0.8; return [r, r]; }
+  const c = Math.abs(Math.cos(q.a - h)), sn = Math.abs(Math.sin(q.a - h)); return [c * W / 2 + sn * L / 2, c * L / 2 + sn * W / 2]; }
+// girare attorno a un ostacolo fermo nella propria corsia: se di fianco c'è il posto e dall'altra parte non arriva nessuno ci si allarga, lo si passa piano e si rientra.
+// Mai dentro un incrocio, mai se in mezzo c'è dell'altro: allora si aspetta. → true se la manovra è partita
+function aggira(T, o, q) { const R = T.R, Ln = R.Ln, L = Ln.L, giu = T.dir, vo = vicinoSu(R, q.x, q.y), Po = MAPPA.puntoA(Ln, vo.s), latO = -(q.x - Po.x) * Math.sin(Po.h) + (q.y - Po.y) * Math.cos(Po.h);
+  const giro = g => { if (R.chiusa) { g = ((g % L) + L) % L; if (g > L - 10) g -= L; } return g; };   // (sulle strade ad anello le distanze girano)
+  const io = T.via ? vicinoSu(R, o.x, o.y) : null, s0 = io ? io.s : T.s, P0 = io ? MAPPA.puntoA(Ln, s0) : null, mio = giu * R._tc, latIo = io ? -(o.x - P0.x) * Math.sin(P0.h) + (o.y - P0.y) * Math.cos(P0.h) : mio;   // (di solito si è in corsia; se si è agli ultimi metri di una svolta, si parte da dove si è)
+  const dO = giro((vo.s - s0) * giu); if (dO < 4 || dO > 19) return false;
+  const [mezL, mezA] = ingombro(q, Po.h), serve = mezL + 1.35, lim = R.hw - 1.05, Lo = Math.min(dO - mezA - 2.6, 8), t1 = dO + mezA + 3.3; if (Lo < 3) return false;
+  const sm = u => u * u * u * (10 - 15 * u + 6 * u * u), lati = [latO - serve, latO + serve].filter(l => Math.abs(l) <= lim).sort((a, b) => Math.abs(a - mio) + (giu * a < giu * mio ? 0.01 : 0) - Math.abs(b - mio) - (giu * b < giu * mio ? 0.01 : 0));   // (a pari scarto meglio dalla propria parte che contromano)
+  for (const latB of lati) { const sposta = Math.max(Math.abs(latB - mio), Math.abs(latB - latIo)); if (sposta < 0.3 || Lo < sposta * 1.5) continue; const Lr = clamp(sposta * 2.6, 5, 9), tot = t1 + Lr;
+    if (!R.chiusa && (giu > 0 ? L - s0 : s0) < tot + 3) continue;
+    // gli incroci: quelli appena passati non contano; se ce n'è uno davanti, dentro la manovra, lo si impegna tutto per sé (se è sgombro: se no si aspetta); due incroci diversi di fila, niente
+    let N1 = null, no = false; for (const n of R._tn) { const g = giro((n.s - s0) * giu); if (g <= 0.01 || g >= tot + 13) continue; if (!N1) N1 = n.N.g; else if (n.N.g !== N1) { no = true; break; } }
+    if (N1 && !no) for (const [z, e] of N1.dentro) if (z !== o && z.T && e.fino >= G.tempo) { no = true; break; }
+    if (no) continue;
+    const lat = t => t < Lo ? latIo + (latB - latIo) * sm(t / Lo) : t < t1 ? latB : mio + (latB - mio) * (1 - sm((t - t1) / Lr)), pts = [];
+    for (let t = 0; t < tot + 0.25; t += 0.5) { const tt = Math.min(t, tot), P = MAPPA.puntoA(Ln, normS(R, s0 + giu * tt)), l = lat(tt); pts.push([P.x - Math.sin(P.h) * l, P.y + Math.cos(P.h) * l]); }
+    const vicino = (z, r2) => pts.some(p => (z.x - p[0]) ** 2 + (z.y - p[1]) ** 2 < r2), contromano = giu * latB < 1.2; let via = true;
+    for (const z of TRAF) { if (z === o) continue; const Tz = z.T; if ((Tz.via && Math.hypot(z.x - o.x, z.y - o.y) < 40) || vicino(z, 6.5)) { via = false; break; }
+      if (contromano && Tz.R === R && Tz.dir !== giu) { const g = giro((Tz.s - s0) * giu); if (g > -9 && g < tot + 60) { via = false; break; } } }   // dall'altra parte non deve arrivare nessuno
+    if (!via || (q !== car && vicino(car, 9))) continue;
+    const m = pts[pts.length >> 1]; for (const z of MAPPA.coseVicine(M, m[0], m[1], tot / 2 + 6, LISTA_T)) { if (z === o || z === q || z.T || z.come === 'nessuno' || z.come === 'vola' || (z.come === 'spinge' && (z.m || 0) < 100)) continue;
+      const rz = (z.t === 'auto' ? 2.5 : (MAPPA.COSE[z.t] || {}).r || 0.6) + 1.2; if (vicino(z, rz * rz)) { via = false; break; } }
+    if (!via) continue;
+    pts[0] = [o.x, o.y]; T.s = s0; if (N1) N1.dentro.set(o, { fino: G.tempo + 0.35, R, dir: giu, gira: true });
+    T.via = nuovaVia(pts, clamp(1.25 * Lo * Lo / (5.8 * Math.abs(latB - latIo) + 1e-6), 2.2, 4.2), N1); T.via.s1 = normS(R, s0 + giu * tot); T.via.giro = true;
+    T.via.tratti = [Lo + 0.5, 4.2, t1 - 0.5, clamp(1.25 * Lr * Lr / (5.8 * Math.abs(latB - mio) + 1e-6), 2.2, 4.2)]; return true; }   // (piano nello scarto, un po' più svelti di fianco all'ostacolo e nel rientro, che è più dolce)
+  return false; }
 function traffico(dt) {
-  if (!M || !car || window.__noTraffico) return;
-  if (TRAF.length < 16 && Math.random() < dt * 2.5) nasceAuto();
+  if (!M || !car || window.__noTraffico) return; const buone = rete();
+  if (TRAF.length < TRAF_MAX && Math.random() < dt * 2.5) nasceAuto(buone);
   let tolte = false;
   for (let i = TRAF.length - 1; i >= 0; i--) { const o = TRAF[i], T = o.T;
-    if (o.inMoto || o.come !== 'spinge') { o.T = null; TRAF.splice(i, 1); continue; }   // l'hanno presa: da qui è un rottame come gli altri
-    if (Math.hypot(o.x - car.x, o.y - car.y) > 330) { const k = M.cose.indexOf(o); if (k >= 0) M.cose.splice(k, 1); TRAF.splice(i, 1); tolte = true; continue; }
-    // rallenta se davanti ha l'auto di chi gioca o un'altra del traffico
-    let vt = T.vmax; const ca = Math.cos(o.a), sa = Math.sin(o.a);
-    for (let j = -1; j < TRAF.length; j++) { const q = j < 0 ? car : TRAF[j]; if (q === o) continue; const dx = q.x - o.x, dy = q.y - o.y, f = dx * ca + dy * sa, l = -dx * sa + dy * ca; if (f > 0 && f < 11 && Math.abs(l) < 1.7) { vt = 0; break; } }
-    // col rosso (o col giallo) si ferma prima dell'incrocio
-    if (!T.curva && semaforoPer(o.a) < 2) for (const n of nodi(T.R)) { if (!n.luci) continue; const gap = (n.s - T.s) * T.dir; if (gap > n.r + 3.5 && gap < n.r + 21) vt = Math.min(vt, clamp((gap - n.r - 6.0) * 1.3, 0, T.vmax)); }   // ferma con il muso alla linea d'arresto
-    T.v += clamp(vt - T.v, -14 * dt, 4 * dt);
-    let tx, ty, ta;
-    if (T.curva) {   // sta svoltando: segue una curva dalla sua corsia a quella della strada nuova
-      const c = T.curva; c.u += T.v * dt / c.L; const u = Math.min(1, c.u), q0 = (1 - u) * (1 - u), q1 = 2 * u * (1 - u), q2 = u * u;
-      tx = q0 * c.p0[0] + q1 * c.p1[0] + q2 * c.p2[0]; ty = q0 * c.p0[1] + q1 * c.p1[1] + q2 * c.p2[1];
-      ta = Math.atan2((1 - u) * (c.p1[1] - c.p0[1]) + u * (c.p2[1] - c.p1[1]), (1 - u) * (c.p1[0] - c.p0[0]) + u * (c.p2[0] - c.p1[0])); if (c.u >= 1) T.curva = null;
-    } else {
-      const s0 = T.s; T.s += T.dir * T.v * dt;
-      // agli incroci ogni tanto svolta (decide otto metri prima); in fondo alla strada prende quella che incrocia, o torna indietro
-      const L = T.R.Ln.L, fine = T.s < 3 || T.s > L - 3; let preso = null;
-      for (const n of nodi(T.R)) { if (!n.altra) continue; const sIn = n.s - T.dir * 8; if (fine ? Math.abs(n.s - T.s) < 16 : ((s0 - sIn) * (T.s - sIn) <= 0 && (n.s - T.s) * T.dir > 0 && Math.random() < 0.3)) { preso = n; break; } }
-      let girata = false;
-      if (preso) { const L2 = preso.altra.Ln.L; let dir = Math.random() < 0.5 ? 1 : -1; if (preso.s2 + dir * 30 < 0 || preso.s2 + dir * 30 > L2) dir = -dir;
-        if (preso.s2 + dir * 30 >= 0 && preso.s2 + dir * 30 <= L2) { const p0 = posaTraffico(T); T.R = preso.altra; T.dir = dir; T.s = preso.s2 + dir * 9; const p2 = posaTraffico(T);
-          // il punto di mezzo della curva: dove si incontrano le due corsie (se sono quasi parallele, a metà strada)
-          const c0 = Math.cos(p0[2]), s0b = Math.sin(p0[2]), c2 = Math.cos(p2[2]), s2b = Math.sin(p2[2]), det = c0 * s2b - s0b * c2, tt = Math.abs(det) > 0.25 ? ((p2[0] - p0[0]) * s2b - (p2[1] - p0[1]) * c2) / det : -1;
-          const p1 = tt > 0.5 && tt < 30 ? [p0[0] + c0 * tt, p0[1] + s0b * tt] : [(p0[0] + p2[0]) / 2, (p0[1] + p2[1]) / 2];
-          T.curva = { p0, p1, p2, u: 0, L: Math.max(4, Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) + Math.hypot(p2[0] - p1[0], p2[1] - p1[1])) }; girata = true; } }
-      if (!girata && fine) { T.dir = -T.dir; T.s = clamp(T.s, 4, L - 4); }
-      [tx, ty, ta] = T.curva ? [T.curva.p0[0], T.curva.p0[1], T.curva.p0[2]] : posaTraffico(T);
+    if (o.inMoto || o.come !== 'spinge') { o.T = null; TRAF.splice(i, 1); if (o.come === 'spinge') ROTTAMI.push(o); continue; }   // l'hanno presa: da qui è un rottame come gli altri
+    const lontana = Math.hypot(o.x - car.x, o.y - car.y);
+    if (lontana > 330 || (T.fermo > 9 && lontana > 75)) { const k = M.cose.indexOf(o); if (k >= 0) M.cose.splice(k, 1); TRAF.splice(i, 1); tolte = true; continue; }   // troppo lontana, oppure bloccata da un pezzo dove nessuno la vede
+    const R = T.R; let vt = T.vmax * (R.tipo === 'litoranea' ? 1.25 : R.tipo === 'passo' ? 0.85 : 1), rosso = false;
+    if (T.via) { const V = T.via, q = V.tratti; vt = !q || V.u < q[0] ? V.v : V.u < q[2] ? q[1] : q[3]; }
+    else {
+      const [n, gap] = nodoAvanti(T), dIn = n ? clamp(n.N.r + 2.5, 7.5, 12) : 9, allaFine = R.chiusa ? 1e9 : (T.dir > 0 ? R.Ln.L - T.s : T.s);
+      // decide per tempo che cosa fare al prossimo incrocio
+      if (n && gap < 34 && (!T.piano || T.piano.n !== n)) { let op = scelte(T, n); const gia = n.N.g.dentro.get(o);
+        if (gap < dIn - 1.5 || (gia && gia.fino >= G.tempo)) { const dritto = op.filter(q => q.R === R); if (dritto.length) op = dritto; }   // (un incrocio spuntato troppo vicino, o il secondo pezzo di un incrocio doppio in cui si è già dentro: si tira dritto)
+        T.piano = { n, v: pesca(op) }; }
+      const P = T.piano && T.piano.n === n ? T.piano : null, gira = !!(P && P.v && P.v.R !== R);
+      // dove la strada piega (guardando una dozzina di metri avanti) si rallenta; e prima di una svolta
+      { const h0 = MAPPA.puntoA(R.Ln, normS(R, T.s)).h, h1 = MAPPA.puntoA(R.Ln, normS(R, T.s + T.dir * 13)).h; vt = Math.min(vt, Math.max(5.5, T.vmax * (1.05 - Math.abs(MAPPA.angd(h1 - h0)) * 1.1))); }
+      if (gira) vt = Math.min(vt, 5.5 + Math.max(0, gap - dIn) * 0.45);
+      // col rosso (o col giallo) ci si ferma col muso alla linea d'arresto
+      if (n && n.N.luci && semaforoPer(o.a) < 2 && gap > n.N.r + 3.5 && gap < n.N.r + 21) { vt = Math.min(vt, clamp((gap - n.N.r - 6.0) * 1.3, 0, T.vmax)); rosso = true; }
+      // la precedenza: all'incrocio entra chi arriva per primo; chi arriva dopo entra solo se non taglia la strada a nessuno di quelli che ci sono già
+      // (stessa strada, tutti dritti), se no aspetta fuori che sia sgombro. Chi è entrato resta segnato finché non è uscito: nessuno si ferma in mezzo.
+      let dentro = false;
+      if (n && gap < dIn + 17 && !rosso && !(T.impedita && T.fermo > 2.5)) { const D = n.N.g.dentro; /* (chi è fermo da un po' dietro a un rottame non tiene impegnato l'incrocio) */ let mio = D.get(o), libero = true, primo = true; if (mio && mio.fino < G.tempo) { D.delete(o); mio = undefined; }
+        // (ci si segna solo quando si è i primi della propria fila: chi ha un'altra auto davanti, prima dell'incrocio, le sta dietro e basta)
+        if (!mio) for (const q of TRAF) { const Tq = q.T; if (q === o || Tq.R !== R || Tq.dir !== T.dir || Tq.via) continue; let dg = (Tq.s - T.s) * T.dir; if (R.chiusa) dg = ((dg % R.Ln.L) + R.Ln.L) % R.Ln.L; if (dg > 0 && dg < gap) { primo = false; break; } }
+        if (primo) {
+          for (const [q, e] of D) { if (q === o) continue; if (e.fino < G.tempo || !q.T) { D.delete(q); continue; } if (e.R !== R || e.gira || (gira && e.dir !== T.dir)) libero = false; }   // (chi va dritto nel mio stesso verso mi sta davanti: non gli taglio la strada nemmeno svoltando)
+          if (mio || libero) { if (!mio) D.set(o, mio = { fino: 0, R, dir: T.dir, gira }); mio.fino = G.tempo + 0.35; mio.gira = mio.gira || gira; dentro = true; }
+          else vt = Math.min(vt, clamp((gap - dIn - 3) * 1.2, 0, T.vmax)); } }
+      // in fondo a una strada aperta: si continua nella strada che la prosegue, oppure si inverte
+      if (!R.chiusa && (!n || gap > allaFine + 1 || (P && !P.v))) { const poi = R['_poi' + (T.dir > 0 ? 1 : 0)];
+        if (!poi) { const rho = raggioU(R); vt = Math.min(vt, 3.2 + Math.max(0, allaFine - 8.6 - rho) * 0.5); if (allaFine <= 8.6 + rho) inversione(T); }
+        else if (allaFine <= 6) curvaVerso(T, poi.Q, poi.dir, poi.s + poi.dir * 6, null); }   // la strada continua in un'altra (magari piegando un po'): la si imbocca con una curva dolce
+      // la svolta decisa comincia qualche metro prima del centro dell'incrocio
+      if (!T.via && T.R === R && gira && gap <= dIn && dentro) svolta(T, P.v, n);
     }
-    const k = 1 - Math.exp(-dt * 6); o.x += (tx - o.x) * k; o.y += (ty - o.y) * k; o.a += MAPPA.angd(ta - o.a) * k; MAPPA.spostaCosa(M, o);
+    // chi c'è davanti sul proprio cammino (visto anche in curva e mentre si svolta): l'auto di chi gioca o un'altra del traffico (ci si accoda); poi un rottame o un cassonetto in mezzo (ci si ferma)
+    const ca = Math.cos(o.a), sa = Math.sin(o.a), luiFermo = Math.hypot(car.vx, car.vy) < 1; let cosa = null;
+    for (let k = 0; k < CAMM.length; k++) cammino(T, 2.5 + k * 1.5, CAMM[k]);
+    for (let j = -1; j < TRAF.length; j++) { const q = j < 0 ? car : TRAF[j]; if (q === o || Math.abs(q.x - o.x) > 22 || Math.abs(q.y - o.y) > 22 || (T.ignora === q && T.ignoraFino > G.tempo)) continue;
+      let b = 4.0, f = -1; for (let k = 0; k < CAMM.length; k++) { const d2 = (q.x - CAMM[k][0]) ** 2 + (q.y - CAMM[k][1]) ** 2; if (d2 < b) { b = d2; f = 2.5 + k * 1.5; } } if (f < 0) continue;   // (a meno di due metri dal cammino: le corsie di senso opposto stanno più in là)
+      const vq = j < 0 ? car.vx * ca + car.vy * sa : q.T.v * Math.cos(q.a - o.a), lim = Math.max(0, (f - (j < 0 && luiFermo ? 10.5 : 7.2)) * 0.9 + Math.max(0, vq) * 0.9); if (lim < vt) { vt = lim; cosa = q; } }   // (dietro a chi gioca, se è fermo, ci si tiene un po' più indietro: c'è lo spazio per girargli attorno)
+    T.blocco = vt < 0.5 && cosa && cosa.T ? cosa : null;
+    // due auto ferme da un pezzo l'una per colpa dell'altra (non dovrebbe capitare, ma non devono restare lì per sempre): passa quella nata prima
+    if (T.blocco && T.fermo > 4) { const Tq = T.blocco.T; if (Tq && Tq.blocco === o && Tq.fermo > 4 && o.id < T.blocco.id) { T.ignora = T.blocco; T.ignoraFino = G.tempo + 5; } }
+    for (const q of MAPPA.coseVicine(M, CAMM[4][0], CAMM[4][1], 11, LISTA_T)) { if (q === o || q.T || q.come !== 'spinge' || (q.m || 0) < 100) continue;   // (anche questi lungo il cammino: in un'inversione il muso guarda i vasi dell'altro marciapiede, ma l'auto non ci va)
+      let b = 1.55 * 1.55, f = -1; for (let k = 0; k < CAMM.length; k++) { const d2 = (q.x - CAMM[k][0]) ** 2 + (q.y - CAMM[k][1]) ** 2; if (d2 < b) { b = d2; f = 2.5 + k * 1.5; } } if (f < 0 || f > 17) continue; const lim = Math.max(0, (f - 11) * 0.9); if (lim < vt) { vt = lim; cosa = q; } }
+    T.v = Math.max(0, T.v + clamp(vt - T.v, -9 * dt, 3.2 * dt)); T.fermo = T.v < 0.4 && !rosso ? T.fermo + dt : 0;
+    // fermi dietro a una cosa che non si muoverà (un rottame, un cassonetto in mezzo, l'auto ferma di chi gioca): dopo un momento, se si può, le si gira attorno
+    T.impedita = vt < 0.5 && !!cosa && !cosa.T;
+    if (vt < 0.5 && cosa && !cosa.T && T.fermo > 1.6 && (T.riprova || 0) <= G.tempo && (cosa === car ? luiFermo : !cosa.inMoto)
+      && (!T.via || (!T.via.giro && T.via.L - T.via.u < 6 && Math.abs(MAPPA.angd(o.a - posaTraffico(T)[2])) < 0.4))) { T.riprova = G.tempo + 0.7; aggira(T, o, cosa); }
+    // avanti: lungo il percorso libero, oppure lungo la corsia
+    let tx, ty, ta;
+    if (T.via) { const V = T.via; V.u += T.v * dt; if (V.N && !(T.impedita && T.fermo > 2.5)) { const e = V.N.g.dentro.get(o); if (e) e.fino = G.tempo + 0.35; }
+      if (V.u >= V.L) { const ult = V.p[V.p.length - 1]; T.s = normS(T.R, vicinoSu(T.R, ult[0], ult[1]).s + T.dir * (V.u - V.L)); T.via = null; [tx, ty, ta] = posaTraffico(T); } else [tx, ty, ta] = posaVia(V); }   // finita la curva: si riparte dal punto della strada dove si è arrivati
+    else { T.s += T.dir * T.v * dt; if (T.R.chiusa) T.s = normS(T.R, T.s); [tx, ty, ta] = posaTraffico(T); }
+    o.x = tx; o.y = ty; o.a += MAPPA.angd(ta - o.a) * (1 - Math.exp(-dt * 12)); MAPPA.spostaCosa(M, o);
     o.vx = Math.cos(o.a) * T.v; o.vy = Math.sin(o.a) * T.v; o.w = 0;   // la sua velocità, per gli urti
   }
+  // i rottami del traffico restano dove sono finiti finché chi gioca è nei paraggi; lontano dagli occhi passa il carro attrezzi (se no, alla lunga, la città si riempie e non si gira più)
+  for (let i = ROTTAMI.length - 1; i >= 0; i--) { const o = ROTTAMI[i]; if (o.come !== 'spinge') { ROTTAMI.splice(i, 1); continue; }
+    if (!o.inMoto && Math.hypot(o.x - car.x, o.y - car.y) > (ROTTAMI.length > 30 ? 150 : 240)) { const k = M.cose.indexOf(o); if (k >= 0) M.cose.splice(k, 1); ROTTAMI.splice(i, 1); tolte = true; } }
   if (tolte) MAPPA.rifaiGrigliaCose(M);
 }
 // ---------- la base: ci si ferma davanti alla serranda e si entra nel garage (che sta dentro il gioco) ----------
@@ -5086,7 +5382,7 @@ function avvia() {
     requestAnimationFrame(t => { ultimo = t; requestAnimationFrame(ciclo); });
   }, 30);
 }
-window.__demo = { get M() { return M; }, get car() { return car; }, get G() { return G; }, cam, metti, saltaA, passo: n => { for (let i = 0; i < n; i++) passo(1 / 60); }, disegna, apriCarta, apriMenu, chiudiTutto, opt, get mondo() { return MONDO; }, get fumo() { return fumo; }, get traffico() { return TRAF; }, get inGarage() { return inGarage; }, get mot() { return mot; }, get gom() { return gom; }, get garage() { return garage; }, entraInGarage };
+window.__demo = { nasci: (ri, sq, dir, k = 0) => { rete(); const R = M.strade[ri]; return mettiTraffico({ R, s: sq, dir: R._unico || dir, v: 0, vmax: 11, via: null, piano: null, fermo: 0 }, k); }, get M() { return M; }, get car() { return car; }, get G() { return G; }, cam, metti, saltaA, passo: n => { for (let i = 0; i < n; i++) passo(1 / 60); }, disegna, apriCarta, apriMenu, chiudiTutto, opt, get mondo() { return MONDO; }, get fumo() { return fumo; }, get traffico() { return TRAF; }, get inGarage() { return inGarage; }, get mot() { return mot; }, get gom() { return gom; }, get garage() { return garage; }, entraInGarage };
 avvia();
 })();
 </script>

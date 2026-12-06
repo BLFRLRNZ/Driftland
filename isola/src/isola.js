@@ -190,7 +190,7 @@ function creaIsola() {
         const k = r();
         B.poli([[cx0, cy0], [cx1, cy0], [cx1, cy1], [cx0, cy1]], k < 0.45 ? 'prato' : 'mattonelle', 3.2);
         for (let i = 0; i < (cx1 - cx0) * (cy1 - cy0) / 140; i++) { const x = tra(r, cx0 + 3, cx1 - 3), y = tra(r, cy0 + 3, cy1 - 3); if (B.libero([x, y, 3], 2 | 8)) B.cosa('albero', x, y, { k: Math.floor(r() * 3), s: tra(r, 0.7, 1) }); }
-        if (k >= 0.45 && cx1 - cx0 > 16) for (let x = cx0 + 3; x < cx1 - 3; x += 2.6) if (r() < 0.6) B.cosa('auto', x, cy0 + 3, { k: Math.floor(r() * 48), a: PI / 2 });
+        if (k >= 0.45 && cx1 - cx0 > 16) for (let x = cx0 + 3; x < cx1 - 3; x += 2.6) if (r() < 0.6) B.cosa('auto', x, cy0 + 3, { k: Math.floor(r() * 72), a: PI / 2 });
       }
     };
     const isolatoTorri = (x0, y0, x1, y1, r) => {
@@ -219,7 +219,7 @@ function creaIsola() {
       B.poli([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], 'asfaltoV', 3.3);
       const file = []; for (let y = y0 + 8; y + 5 < y1 - 2; y += 21) file.push(y);
       B.segno(7, [x0, y0, x1, y1], g => { g.strokeStyle = '#e6e6de'; g.lineWidth = 0.13; g.beginPath(); for (const y of file) for (let x = x0 + 4; x <= x1 - 4; x += 2.6) { g.moveTo(x, y - 5); g.lineTo(x, y); g.moveTo(x, y + 0.2); g.lineTo(x, y + 5.2); } g.stroke(); g.beginPath(); for (const y of file) { g.moveTo(x0 + 4, y + 0.1); g.lineTo(x1 - 4, y + 0.1); } g.stroke(); });
-      for (const y of file) for (let x = x0 + 5.3; x < x1 - 4; x += 2.6) { if (r() < 0.45) B.cosa('auto', x, y - 2.5, { k: Math.floor(r() * 48), a: PI / 2 + (r() - 0.5) * 0.08 }); if (r() < 0.4) B.cosa('auto', x, y + 2.7, { k: Math.floor(r() * 48), a: -PI / 2 + (r() - 0.5) * 0.08 }); }
+      for (const y of file) for (let x = x0 + 5.3; x < x1 - 4; x += 2.6) { if (r() < 0.45) B.cosa('auto', x, y - 2.5, { k: Math.floor(r() * 72), a: PI / 2 + (r() - 0.5) * 0.08 }); if (r() < 0.4) B.cosa('auto', x, y + 2.7, { k: Math.floor(r() * 72), a: -PI / 2 + (r() - 0.5) * 0.08 }); }
       for (let x = x0 + 3; x < x1; x += 26) for (const y of [y0 + 2, y1 - 2]) B.cosa('lampione', x, y, { a: y < (y0 + y1) / 2 ? PI / 2 : -PI / 2 });
       if (zona) B.zona(zona);
       if (nome) B.luogo(nome, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], { liv: 2 });
@@ -243,7 +243,7 @@ function creaIsola() {
       palazzo(rett(cx, y1 - 9, 22, 10), 4.2, { muro: '#e8e6e0', fin: 'finestre', vetro: '#3f5168', negozi: true, coltetto: '#d8443c', trama: 'guaina', cat: 'liscio', fronte: [cx, cy], botteghe: ['BAR', 'TABACCHI', 'RICAMBI', 'GOMMISTA', 'OFFICINA'], insegna: 'DISTRIBUTORE' }, r, 0.5);
       B.cosa('cartello', x0 + 3, y0 + 3, { h: 7, col: '#d8443c' });
       // chi fa benzina (le auto ferme alle pompe), i coni, e di fianco al negozio le gomme, i bidoni dell'olio, il cassonetto
-      for (const dx of [-7, 0, 7]) for (const sg of [-1, 1]) if (r() < 0.5) B.cosa('auto', cx + dx + sg * 2.5, cy + tra(r, -1.5, 1.5), { k: Math.floor(r() * 48), a: sg > 0 ? PI / 2 : -PI / 2 });
+      for (const dx of [-7, 0, 7]) for (const sg of [-1, 1]) if (r() < 0.5) B.cosa('auto', cx + dx + sg * 2.5, cy + tra(r, -1.5, 1.5), { k: Math.floor(r() * 72), a: sg > 0 ? PI / 2 : -PI / 2 });
       for (const dx of [-3.5, 3.5]) for (const dy of [-4.5, 4.5]) if (r() < 0.6) posa('cono', cx + dx, cy + dy, {}, 0.5, 2 | 8);
       for (let k = 0; k < 3; k++) posa('gomme', cx - 12.6, y1 - 12 + k * 1.2, {}, 0.6, 2 | 8); for (let k = 0; k < 3; k++) posa('barile', cx + 12.4 + (k % 2) * 0.95, y1 - 11.5 + k * 0.9, {}, 0.6, 2 | 8); posa('cassonetto', cx + 13.2, y1 - 5.5, { a: PI / 2 }, 1.1, 2 | 8);
       B.luogo('DISTRIBUTORE', [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], { liv: 2 });
@@ -254,7 +254,7 @@ function creaIsola() {
       const e = B.edificio(f, 16, { muro: '#e8e6e0', fin: 'nastro', vetro: '#3f6683', coltetto: '#b8bcc2', trama: 'ghiaiaTetto', negozi: true, fronte: [(x0 + x1) / 2, y1 - 10], insegna: 'SUPERMERCATO' });
       sulTetto(e, f, 16, r, 1.2);
       e.parti[0].dettagli = c => { c.fillStyle = '#e8483c'; c.fillRect(x0 + 12, y0 + 10, 26, 7); c.fillStyle = '#ffffff'; c.font = 'bold 5px sans-serif'; c.fillText('SUPER', x0 + 13.5, y0 + 15.5); };
-      for (let x = x0 + 8; x < x1 - 8; x += 2.7) for (const y of [y1 - 18, y1 - 8]) if (r() < 0.5) B.cosa('auto', x, y, { k: Math.floor(r() * 48), a: r() < 0.5 ? PI / 2 : -PI / 2 });
+      for (let x = x0 + 8; x < x1 - 8; x += 2.7) for (const y of [y1 - 18, y1 - 8]) if (r() < 0.5) B.cosa('auto', x, y, { k: Math.floor(r() * 72), a: r() < 0.5 ? PI / 2 : -PI / 2 });
       B.segno(7, [x0, y0, x1, y1], g => { g.strokeStyle = '#e6e6de'; g.lineWidth = 0.13; g.beginPath(); for (const y of [y1 - 18, y1 - 8]) for (let x = x0 + 6.65; x < x1 - 6; x += 2.7) { g.moveTo(x, y - 2.5); g.lineTo(x, y + 2.5); } g.stroke(); });
       for (let i = 0; i < 5; i++) B.cosa('cassonetto', x0 + 8 + i * 3, y0 + (y1 - y0) * 0.62 + 2.5, { a: 0 });
       B.luogo('IL SUPER', [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], { liv: 2 });
@@ -591,7 +591,7 @@ function creaIsola() {
         B.occPoli(lotto, 16);
         // il posto dell'auto di fianco alla casa (lì si apre il garage) e il vialetto di mattonelle fino alla porta
         B.poli(rett(pa[0], pa[1], 8.6, 3.0, q.h + PI / 2), 'cemento', 3.15);
-        if (r() < 0.6) { const c = pt(sd * (la + 1.75), 3 + r() * 2.2); B.cosa('auto', c[0], c[1], { k: Math.floor(r() * 48), a: Math.atan2(ny, nx) + (r() < 0.5 ? PI : 0) }); }
+        if (r() < 0.6) { const c = pt(sd * (la + 1.75), 3 + r() * 2.2); B.cosa('auto', c[0], c[1], { k: Math.floor(r() * 72), a: Math.atan2(ny, nx) + (r() < 0.5 ? PI : 0) }); }
         { const c = pt(0, 2.25); B.poli(rett(c[0], c[1], 4.6, 1.3, q.h + PI / 2), 'mattonelle', 3.16); }
         // lo steccato (bianco o di legno): davanti, aperto dove passano il vialetto e l'auto; sui fianchi e in fondo
         const kS = r() < 0.6 ? 1 : 0, posa = (a, d, ang) => { const c = pt(a, d); if (B.libero([c[0], c[1], 0.9], 1 | 2)) B.cosa('steccato', c[0], c[1], { a: ang, k: kS }); };
@@ -709,7 +709,7 @@ function creaIsola() {
             const P2 = (u, v) => lungoX ? [cx + u, cy + v] : [cx + v, cy + u], ang = lungoX ? 0 : PI / 2, sgP = rr() < 0.5 ? 1 : -1, hl = L / 2;
             // da una parte i posti auto: l'asfalto, le righe, le macchine
             const pk = P2(0, sgP * (sp / 2 + 6)), fpk = rett(pk[0], pk[1], L - 10, 5.4, ang);
-            if (B.libero(fpk, 1 | 2 | 8 | 16)) { B.poli(fpk, 'asfaltoV', 3.3); const strisce = []; for (let u = -hl + 6.3; u <= hl - 6.3; u += 2.6) { strisce.push(u); if (rr() < 0.55) { const c = P2(u + 1.3, sgP * (sp / 2 + 6)); if (u + 2.6 <= hl - 6.3) B.cosa('auto', c[0], c[1], { k: Math.floor(rr() * 48), a: ang + PI / 2 + (rr() < 0.5 ? PI : 0) }); } }
+            if (B.libero(fpk, 1 | 2 | 8 | 16)) { B.poli(fpk, 'asfaltoV', 3.3); const strisce = []; for (let u = -hl + 6.3; u <= hl - 6.3; u += 2.6) { strisce.push(u); if (rr() < 0.55) { const c = P2(u + 1.3, sgP * (sp / 2 + 6)); if (u + 2.6 <= hl - 6.3) B.cosa('auto', c[0], c[1], { k: Math.floor(rr() * 72), a: ang + PI / 2 + (rr() < 0.5 ? PI : 0) }); } }
               B.segno(7, scatola(fpk), g => { g.strokeStyle = '#e6e6de'; g.lineWidth = 0.13; g.beginPath(); for (const u of strisce) { const a0 = P2(u, sgP * (sp / 2 + 3.5)), a1 = P2(u, sgP * (sp / 2 + 8.5)); g.moveTo(a0[0], a0[1]); g.lineTo(a1[0], a1[1]); } g.stroke(); });
               for (const u of [-hl + 3.2, hl - 3.2]) { const c = P2(u, sgP * (sp / 2 + 6)); posa('cassonetto', c[0], c[1], { a: ang }, 1.1, 1 | 2 | 8); } }
             // dall'altra il giardino: il vialetto lungo il palazzo, le panchine, i giochi, gli stendini
@@ -941,7 +941,8 @@ function creaIsola() {
         for (const [a, b] of B.liberi(Rs)) { if (b - a < 40) continue;
           for (const lato of [-1, 1]) for (let s = a + 14 + r() * 6; s < b - 14; s += 5.6) { if (r() > 0.3) { if (r() < 0.3) s += 12; continue; }
             const q = puntoA(Rs.Ln, s), d = lato * (Rs.hw - 1.05), x = q.x - Math.sin(q.h) * d, y = q.y + Math.cos(q.h) * d; if (!B.libero([x, y, 1.2], 2 | 8)) continue;
-            B.cosa('auto', x, y, { a: q.h + (lato < 0 ? PI : 0) + (r() - 0.5) * 0.06, k: Math.floor(r() * 48) }); } } }
+            if (M.strade.some(Q => { if (Q === Rs) return false; const p = Q.Ln.p, n = p.length, m = Q.hw + 0.6; for (let i = 0; i < (Q.chiusa ? n : n - 1); i++) { const u = p[i], v = p[(i + 1) % n]; if (B.distSeg(x, y, u[0], u[1], v[0], v[1]) < m) return true; } return false; })) { r(); r(); continue; }   // non nella carreggiata di un'altra strada (dove due strade si affiancano prima di unirsi, come al porto); i due numeri a caso si consumano lo stesso, così il resto della mappa non cambia
+            B.cosa('auto', x, y, { a: q.h + (lato < 0 ? PI : 0) + (r() - 0.5) * 0.06, k: Math.floor(r() * 72) }); } } }
       // le barche in mare, tutt'intorno all'isola: stanno oltre il muro che chiude la costa, fanno solo scena
       { const r = rng(207), n = COSTA.length, COLH = ['#f4f1ea', '#f4f1ea', '#e9e4d6', '#d8443c', '#2f6fb8', '#2f7d5a'];
         for (let i = 0; i < n; i += Math.max(5, Math.floor(n / 52))) { if (r() < 0.2) continue; const a = COSTA[(i - 2 + n) % n], b = COSTA[(i + 2) % n], h = Math.atan2(b[1] - a[1], b[0] - a[0]), d = 22 + r() * 50, x = COSTA[i][0] + Math.sin(h) * d, y = COSTA[i][1] - Math.cos(h) * d;
@@ -960,7 +961,8 @@ function creaIsola() {
             else B.edificio(f, 2.5, { muro: '#aebdc9', fin: 'nessuna', coltetto: '#3c4048', nudo: true, senzaBordo: true }); } } }
       // i cartelli di stop agli incroci senza semaforo
       for (const X of M.incroci) { if ((X.urb && X.r >= 6) || (X.a.tipo === 'vicolo' && X.b.tipo === 'vicolo')) continue; for (const k of [0, 2]) { const ang = PI / 4 + k * PI / 2, x = X.x + Math.cos(ang) * (X.r + 1.4), y = X.y + Math.sin(ang) * (X.r + 1.4); if (B.occ(x, y) & 2) continue; B.cosa('stop', x, y, { a: ang + PI }); } }
-      for (const X of M.incroci) { if (!X.urb || X.r < 6) continue; for (let k = 0; k < 4; k++) { const ang = PI / 4 + k * PI / 2, x = X.x + Math.cos(ang) * (X.r + 1.2), y = X.y + Math.sin(ang) * (X.r + 1.2); if (B.occ(x, y) & 2) continue; B.cosa('semaforo', x, y, { a: ang + PI }); } }
+      for (const X of M.incroci) { if (!X.urb || X.r < 6 || X.a.tipo === 'rotonda' || X.b.tipo === 'rotonda') continue;   // (in rotonda niente semafori: si dà la precedenza a chi gira)
+        for (let k = 0; k < 4; k++) { const ang = PI / 4 + k * PI / 2, x = X.x + Math.cos(ang) * (X.r + 1.2), y = X.y + Math.sin(ang) * (X.r + 1.2); if (B.occ(x, y) & 2) continue; B.cosa('semaforo', x, y, { a: ang + PI }); } }
     });
 
     M.partenza = { x: 1110, y: 1250, a: -PI / 2 };

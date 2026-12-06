@@ -2,6 +2,7 @@
 // La mappa resta quella di prima (x a est, y a sud, in metri): qui diventa un mondo con l'altezza (z), guardato da una telecamera che segue l'auto.
 // Nel 3D la y è capovolta (y = -y della mappa), così il mondo non esce allo specchio.
 const MOD3 = [disegnoGT, disegnoFuretto];
+/*@auto_npc.js@*/
 const col3 = c => { if (Array.isArray(c)) return c; if (c[0] === '#') return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; const m = c.match(/[\d.]+/g); return m ? [+m[0], +m[1], +m[2]] : [128, 128, 128]; };
 const sc3 = (c, k) => [Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k)];
 const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -23,7 +24,7 @@ void main() { vec4 w = uM * vec4(aP, 1.0); vP = w.xyz; vN = mat3(uM) * aN.xyz; v
 // I MATERIALI. Il quarto numero del colore di ogni punto dice di che cosa è fatta la faccia (tutto calcolato qui, senza tessiture, tranne le insegne):
 //   0 vetro liscio · 16 finestra · 24 vetrata a griglia · 32 vetrina · 40 porta · 48 serranda · 56 ringhiera   (dalla 16 in su i colori dei quattro spigoli
 //   portano la posizione dentro il rettangolo, e il blu uno stile: vedi quadUV nel cantiere)
-//   96 insegna (casella dell'atlante) · 104 insegna ritagliata (solo le lettere) · 128 luce
+//   96 insegna (casella dell'atlante) · 104 insegna ritagliata (solo le lettere) · 128 luce · 160 vernice lucida delle auto · 176 metallo dei cerchi
 //   210 ghiaia · 212 piastrelle di terrazza · 214 prato · 216 pannelli solari
 //   230 coppi · 232 scandole · 234 lamiera aggraffata
 //   244 lamiera ondulata · 246 doghe · 248 intonaco · 250 mattoni · 252 pietra · 254 telo a righe · 255 tinta unita
@@ -84,7 +85,11 @@ void main() {
     }
   } else if (m < 120) {                                                                          // un'insegna: la sua casella nell'atlante
     vec4 t = textureGrad(uAtl, auv, adx, ady); if (m >= 100 && t.a < 0.5) discard; col = t.rgb * min(1.0, luce * 1.12);
-  } else if (m < 192) col = min(vC.rgb * 1.2, vec3(1.0));                                        // le luci non prendono ombra
+  } else if (m < 150) col = min(vC.rgb * 1.2, vec3(1.0));                                        // le luci non prendono ombra
+  else if (m < 192) {                                                                            // la vernice lucida delle auto (160) e il metallo dei cerchi (176): un velo di cielo e il riflesso del sole
+    vec3 v = normalize(uCam - vP), hh = normalize(v + uSoleD); float fr = pow(1.0 - max(dot(n, v), 0.0), 4.0), lucido = m < 170 ? 1.0 : 0.0, sp = pow(max(dot(n, hh), 0.0), mix(22.0, 64.0, lucido));
+    col = mix(col * luce, vec3(0.70, 0.80, 0.92), mix(0.14, 0.05, lucido) + 0.3 * fr + 0.05 * max(n.z, 0.0)) + vec3(1.0, 0.98, 0.93) * sp * mix(0.3, 0.5, lucido) * (om * 0.6 + 0.4);
+  }
   else if (m < 220) {
     if (m < 211) col *= luce * (0.88 + 0.24 * rum);                                              // tetti piani: ghiaia e guaina, a chiazze
     else if (m < 213) { vec2 q = floor(vP.xy / 0.62); col *= luce * (0.9 + 0.12 * mod(q.x + q.y, 2.0)) * (0.97 + 0.06 * rum); }   // terrazza: piastrelle a scacchi
@@ -320,6 +325,12 @@ function creaMondo(M, canvas) {
     g = idx.length ? maglia(out, idx) : null; MV.set(m, g); return g;
   }
 
+  // le auto degli altri non vengono dai cubetti: sono costruite a facce (auto_npc.js), una figura per sagoma e colore, fatta la prima volta che serve
+  // le auto degli altri: una maglia per ogni variante (sei modelli per dodici colori), fatta la prima volta che serve; le altre si preparano una per fotogramma,
+  // così entrando in un parcheggio pieno non c'è mai da costruirne tante tutte insieme
+  const MA = new Map(), N_AUTO = MAPPA.AUTO_STILI.length * MAPPA.AUTO_COL.length; let maPronte = 0;
+  function magliaAuto(k) { k = ((k | 0) % N_AUTO + N_AUTO) % N_AUTO; let g = MA.get(k); if (g) return g; const t0 = performance.now(), q = AUTO_NPC.geom(k, MAPPA.AUTO_STILI, MAPPA.AUTO_COL); g = maglia(q.v, q.i); MA.set(k, g); stat.msAuto = (stat.msAuto || 0) + performance.now() - t0; stat.triAuto = q.tri; return g; }
+
   // ----- il terreno: la mappa dipinta, a più misure (fina vicino, larga lontano) -----
   const quadro = (() => { const vao = gl.createVertexArray(), vb = gl.createBuffer(), ib = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), gl.STATIC_DRAW);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array([0, 1, 2, 0, 2, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 8, 0); gl.bindVertexArray(null); return { vao }; })();
@@ -358,7 +369,7 @@ function creaMondo(M, canvas) {
   const VISUALI = [{ nome: "DALL'ALTO", incl: 41, dist: 24, campo: 40, avanti: 5.5, mira: 0.5, corsa: 5 }, { nome: 'MEDIA', incl: 57, dist: 15.5, campo: 43, avanti: 4.5, mira: 0.6, corsa: 4 }, { nome: 'DA DIETRO', incl: 74.9, dist: 6.73, campo: 46, avanti: 2.0, mira: 0.9, corsa: 0 }];
   let tick = 0, giroA = 0, giroP = 0, tempo = 0; const LISTA = [], stat = { celle: 0, cose: 0, pali: 0, dipinti: 0 };
   function disegna(S) {
-    tick++; M.tick++;
+    tick++; M.tick++; if (maPronte < N_AUTO) magliaAuto(maPronte++);
     const car = S.car, w = canvas.width, h = canvas.height, asp = w / h, fx = Math.cos(S.camA), fy = Math.sin(S.camA), CAM = S.guarda && S.guarda.length > 2 ? Object.assign({}, VISUALI[0], { dist: S.guarda[2], incl: S.guarda[3], avanti: 0, corsa: 0 }) : VISUALI[S.visuale || 0] || VISUALI[0], inc = CAM.incl * PI / 180, dietro = CAM.dist * Math.sin(inc), gx = S.guarda ? S.guarda[0] : car.x, gy = S.guarda ? S.guarda[1] : car.y, gsp = S.guarda ? 0 : car.sp,   // (nelle prove la telecamera può guardare un punto fisso)
       ex = gx - fx * dietro, ey = gy - fy * dietro, eye = [ex, -ey, CAM.dist * Math.cos(inc)], av = CAM.avanti + CAM.corsa * sstep(8, 35, gsp);
     let fov = (CAM.campo + (CAM.corsa ? 3 : 7) * sstep(10, 40, gsp)) * PI / 180; if (asp < 1.2) fov = Math.min(1.45, 2 * Math.atan(Math.tan(fov / 2) * 1.2 / asp));
@@ -401,6 +412,9 @@ function creaMondo(M, canvas) {
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     const mx = (D.xF + D.xR) / 2; metti4(0, car.x + ca * mx + os[0] * 0.5, -(car.y + sa * mx + os[1] * 0.5), 0.02, (D.xF - D.xR) / 2 + 0.7, D.largMax + 0.55, [0, 0, 0], 0.7); fumi([ca, -sa, 0], [sa, ca, 0], texOmbra, 1);
     { let n = 0; for (const u of UCC.lista) if (u.ok && u.x !== undefined) metti4(n++, u.x + os[0] * u.zz, -(u.y + os[1] * u.zz), 0.02, 0.7, 0.7, [0, 0, 0], 0.3); if (n) fumi([1, 0, 0], [0, 1, 0], texFumo, n); }
+    // le ombre delle auto del traffico e di quelle spostate dal loro posto (le auto in sosta hanno già la loro, dipinta a terra)
+    for (const o of MAPPA.coseVicine(M, ex + fx * 70, ey + fy * 70, 86, LISTA)) { if (o.t !== 'auto' || !(o.T || o.inMoto || Math.abs(o.x - o.x0) + Math.abs(o.y - o.y0) > 0.6) || !vede(o.x, o.y, 4)) continue;
+      const SA = MAPPA.AUTO_STILI[MAPPA.stileAuto(o.k || 0)], co = Math.cos(o.a || 0), so = Math.sin(o.a || 0); metti4(0, o.x + os[0] * 0.45, -(o.y + os[1] * 0.45), 0.02, SA.L / 2 + 0.55, SA.W / 2 + 0.45, [0, 0, 0], 0.62 * (1 - Math.min(0.7, (o.z || 0) * 0.3))); fumi([co, -so, 0], [so, co, 0], texOmbra, 1); }
     // il mondo fermo
     gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW);
     gl.useProgram(pM.p); gl.uniformMatrix4fv(pM.U.uVP, false, VPm); gl.uniformMatrix4fv(pM.U.uM, false, ID); gl.uniform3fv(pM.U.uCam, eye); gl.uniform3fv(pM.U.uSoleD, SOLE); gl.uniform4fv(pM.U.uNeb, NEB); gl.uniform1i(pM.U.uNub, 1); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, ATL.tex); gl.uniform1i(pM.U.uAtl, 2); gl.activeTexture(gl.TEXTURE0); gl.uniform3fv(pM.U.uNubi, nubi); if (S.guarda && S.guarda.length > 2) gl.uniform4f(pM.U.uAuto, gx, -gy, 0.7, 0.01); else gl.uniform4f(pM.U.uAuto, car.x, -car.y, 0.7, Math.max(3.0, CAM.dist * 0.2));   // (la telecamera libera delle prove non taglia i palazzi)
@@ -422,7 +436,7 @@ function creaMondo(M, canvas) {
     // le cose piccole
     const O = MAPPA.modelli(); stat.cose = 0;
     for (const o of MAPPA.coseVicine(M, ex + fx * 70, ey + fy * 70, 86, LISTA)) { if (!vede(o.x, o.y, 3)) continue;
-      const m = MAPPA.modelloDi(O, o), g = magliaCubetti(m); if (!g) continue; stat.cose++;
+      const g = o.t === 'auto' ? magliaAuto(o.k || 0) : magliaCubetti(MAPPA.modelloDi(O, o)); if (!g) continue; stat.cose++;
       let mat;   // in piedi; oppure in volo, a ruzzolare, sdraiato su un fianco, a rotolare (i barili)
       if (o.rib) { const F = o.F, h = F ? F.h : 1, lg = F ? F.larg : 0.5, zc = (o.z || 0) + Math.abs(Math.cos(o.rib)) * h / 2 + Math.abs(Math.sin(o.rib)) * lg / 2;
         mat = M4.di(M4.tras(o.x, -o.y, zc), M4.rotZ(-o.ribA), M4.rotY(o.rib), M4.rotZ(o.ribA - (o.a || 0) + (o.psi || 0)), M4.tras(0, 0, -h / 2)); }

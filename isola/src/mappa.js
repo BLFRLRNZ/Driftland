@@ -269,6 +269,10 @@ function pila(NX, NY, NZ, riempi, pal, passo) {
   return { NX, NY, NZ, fette, ombra, passo: passo || 1, liscio: 1, v, pal };   // v e pal: i cubetti e i loro colori, per farne una figura in 3D
 }
 const pal = (...cols) => [null, ...cols.map(c => typeof c === 'string' ? [...hex(c), 1.05, 0.78] : c)];
+// le auto degli altri: lunghezza, larghezza e altezza (metri) delle sei sagome, e i dodici colori; il numero k di un'auto dice sagoma e colore
+const AUTO_STILI = [{ nome: 'berlina', L: 4.5, W: 1.8, H: 1.44 }, { nome: 'utilitaria', L: 3.9, W: 1.74, H: 1.48 }, { nome: 'furgone', L: 4.9, W: 1.92, H: 2.0 }, { nome: 'pick-up', L: 5.15, W: 1.9, H: 1.76 }, { nome: 'familiare', L: 4.6, W: 1.86, H: 1.68 }, { nome: 'coupé', L: 4.35, W: 1.84, H: 1.28 }];
+const AUTO_COL = ['#e8eaee', '#5d6470', '#2f6fd8', '#d83a34', '#f2c230', '#3fae5a', '#2a2c33', '#8a4fd8', '#f07a28', '#6fc7e8', '#a8a8a0', '#7a2a2a'];
+const stileAuto = k => { const tot = AUTO_STILI.length * AUTO_COL.length; k = ((k | 0) % tot + tot) % tot; return Math.floor(k / AUTO_COL.length); };
 let MOD = null;
 const modelloDi = (O, o) => { if (o.t === 'auto') return O.autoM(o.k || 0); const m = O[o.t]; return Array.isArray(m) ? m[((o.k || 0) % m.length + m.length) % m.length] : m; };   // il modello di una cosa (quelle con più varianti scelgono con k)
 function modelli() {   // tutti i modelli delle cose della mappa, fatti una volta sola
@@ -326,28 +330,31 @@ function modelli() {   // tutti i modelli delle cose della mappa, fatti una volt
   MOD.cassaFrutta = pila(6, 4, 3, M => { M.box(0, 5, 0, 3, 0, 2, 1); M.box(1, 4, 1, 2, 2, 2, 2); }, pal('#b88a52', '#e05a2b'));
   MOD.balla = pila(13, 13, 12, M => { for (let z = 0; z < 12; z++) for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) { const d = Math.hypot(x - 6, z - 5.5); if (d <= 6 && y > 0 && y < 12) M.set(x, y, z, d > 5 ? 1 : (y === 1 || y === 11) ? 2 : 1); } }, pal('#d9b860', '#b8963c'), 1);
   MOD.boa = pila(7, 7, 6, M => { for (let z = 0; z < 6; z++) M.disco(z, z < 4 ? 3.2 : 2, z < 3 ? 1 : 2, 3, 3); }, pal('#e8483c', '#f4f0e6'));
-  // auto in sosta: quattro sagome semplici, otto colori
-  const SAGOME = [
-    { NX: 44, NY: 19, prof: x => x < 9 ? 7 : x < 14 ? 10 : x < 30 ? 12 : x < 34 ? 9 : 7, cab: [12, 31] },       // berlina
-    { NX: 38, NY: 18, prof: x => x < 7 ? 7 : x < 11 ? 10 : x < 32 ? 12 : 8, cab: [9, 32] },                       // utilitaria
-    { NX: 48, NY: 20, prof: x => x < 6 ? 8 : 18, cab: [3, 44], furgone: true },                                    // furgone
-    { NX: 50, NY: 20, prof: x => x < 9 ? 8 : x < 22 ? 14 : 9, cab: [9, 21], pickup: true }                         // pick-up
+  // le auto degli altri (in sosta e nel traffico): sei sagome, dodici colori. Il MUSO guarda verso le x che crescono (la direzione di marcia).
+  // (questi cubetti servono alla mappa disegnata in piano; nel mondo 3D le auto sono costruite a facce da auto_npc.js, con le stesse misure: AUTO_STILI)
+  const SAGOME = [   // disegnate col muso a sinistra, poi girate
+    { NX: 45, NY: 18, prof: x => x < 9 ? 7 : x < 14 ? 10 : x < 30 ? 12 : x < 34 ? 9 : 7, cab: [12, 31] },        // berlina
+    { NX: 39, NY: 17, prof: x => x < 7 ? 7 : x < 11 ? 10 : x < 34 ? 12 : 8, cab: [9, 34] },                        // utilitaria
+    { NX: 49, NY: 19, prof: x => x < 6 ? 8 : 18, cab: [3, 44], furgone: true },                                     // furgone
+    { NX: 51, NY: 19, prof: x => x < 9 ? 8 : x < 22 ? 14 : 9, cab: [9, 21], pickup: true },                         // pick-up
+    { NX: 46, NY: 19, prof: x => x < 9 ? 8 : x < 13 ? 11 : x < 42 ? 14 : 9, cab: [11, 42] },                        // familiare alta
+    { NX: 43, NY: 18, prof: x => x < 12 ? 6 : x < 17 ? 9 : x < 29 ? 10 : x < 36 ? 8 : 7, cab: [15, 34] }            // coupé
   ];
-  const COL = ['#e8eaee', '#5d6470', '#2f6fd8', '#d83a34', '#f2c230', '#3fae5a', '#2a2c33', '#8a4fd8', '#f07a28', '#6fc7e8', '#a8a8a0', '#7a2a2a'];
-  MOD.auto = []; MOD.autoM = k => { k = ((k | 0) % (SAGOME.length * COL.length) + SAGOME.length * COL.length) % (SAGOME.length * COL.length); if (MOD.auto[k]) return MOD.auto[k];
+  const COL = AUTO_COL;
+  MOD.auto = []; MOD.autoM = k => { const tot = SAGOME.length * COL.length; k = ((k | 0) % tot + tot) % tot; if (MOD.auto[k]) return MOD.auto[k];
     const s = Math.floor(k / COL.length), c = k % COL.length, S = SAGOME[s];
     return MOD.auto[k] = (pila(S.NX, S.NY, 19, M => {
       const cy = (S.NY - 1) / 2;
-      for (let x = 1; x < S.NX - 1; x++) { const top = S.prof(x); for (let z = 2; z <= top; z++) for (let y = 0; y < S.NY; y++) {
+      for (let x = 1; x < S.NX - 1; x++) { const top = S.prof(x), X = S.NX - 1 - x; for (let z = 2; z <= top; z++) for (let y = 0; y < S.NY; y++) {
         const d = Math.abs(y - cy), alto = z > 8, hw = alto ? cy - 1.5 : cy - (x < 3 || x > S.NX - 4 ? 1 : 0);
         if (d > hw) continue; let k = 1;
         if (alto && x >= S.cab[0] && x <= S.cab[1] && !S.furgone) k = (z < top || d > hw - 1.5) && !(x === S.cab[0] + 1 || x === S.cab[1] - 1) ? 2 : 1;
         if (S.furgone && z > 9 && z < 14 && x < 9) k = 2;
         if (S.pickup && x >= 24 && z > 6 && d < hw - 1) continue;
-        M.set(x, y, z, k);
+        M.set(X, y, z, k);
       } }
       for (const ax of [Math.round(S.NX * 0.2), Math.round(S.NX * 0.8)]) for (const y of [0, S.NY - 1]) for (let dx = -3; dx <= 3; dx++) for (let z = 0; z <= 5; z++) if (Math.hypot(dx, z - 2.5) <= 3) M.set(ax + dx, y, z, 3);
-      for (let y = 2; y < S.NY - 2; y++) { M.set(S.NX - 2, y, 5, Math.abs(y - cy) > cy - 4 ? 4 : 3); M.set(1, y, 6, Math.abs(y - cy) > cy - 4 ? 5 : 3); }
+      for (let y = 2; y < S.NY - 2; y++) { M.set(S.NX - 2, y, 5, Math.abs(y - cy) > cy - 4 ? 4 : 3); M.set(1, y, 6, Math.abs(y - cy) > cy - 4 ? 5 : 3); }   // i fari gialli davanti, i fanali rossi dietro
     }, [null, [...hex(COL[c]), 1.08, 0.74], [56, 78, 108, 1.25, 0.62], [30, 31, 35, 1.1, 0.85], [255, 226, 110, 1, 1], [220, 48, 44, 1, 0.95]]));
   };
   MOD.nAutoColori = COL.length;
@@ -1126,6 +1133,6 @@ function carta(M, ppm = 0.5) {   // ppm: punti per metro
 }
 
 return { PXM, TS, TM, GM, MU, FRENA, FONDI, COSE, MURI, STILI, stile, contorno, via, clamp, lerp, sstep, angd, rng, hash, rumore, fbm, liscia, ricampiona, tartaruga, linea, puntoA, scosta, rett, tondo, arrotondato, dentro, scatola,
-  nuovoMondo, fondoIn, muroVicino, coseVicine, spostaCosa, rifaiGrigliaCose, altiVicini, luogoIn, segna, vista, preparaRiquadri, sistemaPali, riquadro, dipingi, maschera, RQ, BD, disegnaTerra, disegnaCose, disegnaAlti, pilaSu, pila, modelli, modelloDi, versoStrada, latoVerso, NEGOZI, proietta, pianoA, carta, trame, tono, mescola, tela };
+  nuovoMondo, fondoIn, muroVicino, coseVicine, spostaCosa, rifaiGrigliaCose, altiVicini, luogoIn, segna, vista, preparaRiquadri, sistemaPali, riquadro, dipingi, maschera, RQ, BD, disegnaTerra, disegnaCose, disegnaAlti, pilaSu, pila, modelli, modelloDi, AUTO_STILI, AUTO_COL, stileAuto, versoStrada, latoVerso, NEGOZI, proietta, pianoA, carta, trame, tono, mescola, tela };
 })();
 if (typeof module !== 'undefined') module.exports = MAPPA;

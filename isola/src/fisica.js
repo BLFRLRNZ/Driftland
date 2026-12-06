@@ -17,17 +17,18 @@ const ALT_PALI = { lampione: 7, semaforo: 5.05, cartello: 2.8, stop: 2.67, lante
 const FORME = new Map();
 function forma(o) {
   if (o.F) return o.F;
-  let F = FORME.get(o.t);
+  const auto = o.t === 'auto', SA = auto ? MAPPA.AUTO_STILI[MAPPA.stileAuto(o.k || 0)] : null, chiave = auto ? 'auto' + MAPPA.stileAuto(o.k || 0) : o.t;   // ogni sagoma d'auto ha le sue misure
+  let F = FORME.get(chiave);
   if (!F) {
-    const C = o.C || MAPPA.COSE[o.t] || {}, O = MAPPA.modelli(), md = MAPPA.modelloDi(O, { t: o.t, k: 0 });
-    const lx = md && md.NX ? md.NX * 0.1 : 2 * (C.r || 0.3), ly = md && md.NY ? md.NY * 0.1 : 2 * (C.r || 0.3), h = md && md.NZ ? md.NZ * (md.passo || 1) * 0.1 : 1, m = C.m || 30, auto = o.t === 'auto';
+    const C = o.C || MAPPA.COSE[o.t] || {}, O = MAPPA.modelli(), md = auto ? null : MAPPA.modelloDi(O, { t: o.t, k: 0 });
+    const lx = auto ? SA.L : md && md.NX ? md.NX * 0.1 : 2 * (C.r || 0.3), ly = auto ? SA.W : md && md.NY ? md.NY * 0.1 : 2 * (C.r || 0.3), h = auto ? SA.H : md && md.NZ ? md.NZ * (md.passo || 1) * 0.1 : 1, m = (C.m || 30) * (auto ? SA.L * SA.W * SA.H / 11.7 : 1);
     const scatola = auto || ((C.come === 'spinge' || C.come === 'vola') && lx > 1.2 && lx > ly * 1.45),   // le cose lunghe (auto, new jersey, panchine, steccati…) sono rettangoli, le altre cerchi
-      hl = auto ? 2.12 : lx / 2, hw = auto ? 0.9 : ly / 2, r = C.r || 0.3;
+      hl = auto ? SA.L / 2 - 0.08 : lx / 2, hw = auto ? SA.W / 2 : ly / 2, r = C.r || 0.3;
     F = { scatola, hl, hw, r, h, larg: Math.max(0.25, Math.min(lx, ly)), m, im: 1 / m, iI: 1 / (m * (scatola ? (hl * hl + hw * hw) / 3 : r * r / 2 + 0.03)), rag: scatola ? Math.hypot(hl, hw) : r, auto,
       e: auto ? 0.1 : m >= 150 ? 0.14 : m >= 35 ? 0.18 : 0.3,   // quanto rimbalza negli urti
       att: auto ? 8 : m >= 150 ? 8 : 5.5,             // quanto frena strisciando (m/s²)
-      rotola: o.t === 'barile' || o.t === 'bidone', leggero: C.come === 'vola' || m < 35 };
-    FORME.set(o.t, F);
+      rotola: o.t === 'barile' || o.t === 'bidone', leggero: C.come === 'vola' || m < 35 };   // (l'auto «tipo» pesa 1100 kg: il furgone di più, l'utilitaria di meno)
+    FORME.set(chiave, F);
   }
   return o.F = F;
 }
