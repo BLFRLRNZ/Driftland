@@ -1,50 +1,34 @@
 // Banco di prova della guida: carica demo_auto.js e fa manovre a tavolino (niente mappa, asfalto ovunque).
 // uso: node banco.js [percorso di demo_auto.js]
+// Che cosa guardare: in presa l'auto deve rispondere svelta e restare composta (slalom, rilascio, frenata in curva); col gas a fondo in curva, a bassa e media velocità,
+// il retrotreno deve partire e, insistendo, l'auto si gira; col freno a mano la coda parte subito; lasciando la leva e alzando il gas si deve riprendere da sola.
 const fs = require('fs'), vm = require('vm');
-const src = fs.readFileSync(process.argv[2] || '/home/claude/drift3d/isola/src/demo_auto.js', 'utf8');
-const ctx = { console, Math, Uint8Array, performance: { now: () => 0 } }; vm.createContext(ctx); vm.runInContext(src + '\nthis.PD = PD;', ctx);
-const PD = ctx.PD, kmh = v => (v * 3.6).toFixed(0).padStart(4), g2 = x => (x * 57.3).toFixed(0).padStart(4);
-function nuova(P, v) { return { P, x: 0, y: 0, vx: v, vy: 0, a: 0, w: 0, st: 0, gas: 0, freno: 0, mano: 0 }; }
-// fasi: [[secondi, {st, gas, freno, mano}], …]; ritorna la traccia
-function prova(P, v0, fasi, mu = 1) {
-  const c = nuova(P, v0), dt = 1 / 120, tr = []; let t = 0;
-  for (const [dur, inp] of fasi) { const n = Math.round(dur / dt);
-    for (let i = 0; i < n; i++) { const tgt = inp.st || 0; c.st += Math.max(-16 * dt, Math.min(16 * dt, tgt - c.st)); c.gas = inp.gas || 0; c.freno = inp.freno || 0; c.mano = inp.mano || 0;
-      const beta = PD.passoAuto(c, P, c, mu, dt, 0); t += dt; const sp = Math.hypot(c.vx, c.vy);
-      tr.push({ t, sp, beta, w: c.w, x: c.x, y: c.y, a: c.a, der: c.der || 0, corsa: Math.atan2(c.vy, c.vx) }); } }
-  return tr;
-}
-const fine = tr => tr[tr.length - 1];
-function riga(nome, tr, da = 0) {   // riassunto: velocità finale, angolo di derapata massimo e finale, raggio della corsa negli ultimi 0,5 s
-  const f = fine(tr), seg = tr.filter(q => q.t >= da), bmax = Math.max(...seg.map(q => Math.abs(q.beta)));
-  const n = Math.min(60, tr.length - 1), a = tr[tr.length - 1 - n], dth = ((f.corsa - a.corsa + Math.PI * 3) % (Math.PI * 2)) - Math.PI, ds = tr.slice(-n).reduce((s, q, i, l) => s + (i ? Math.hypot(q.x - l[i - 1].x, q.y - l[i - 1].y) : 0), 0);
-  const R = Math.abs(dth) > 1e-3 ? ds / Math.abs(dth) : Infinity;
-  console.log(nome.padEnd(46), 'v', kmh(f.sp), 'km/h  beta max', g2(bmax), '° fine', g2(f.beta), '°  raggio', (R > 999 ? '   ∞' : R.toFixed(0).padStart(4)), 'm  alat', (R > 999 ? 0 : f.sp * f.sp / R).toFixed(1).padStart(5), ' der', (f.der || 0).toFixed(2));
-}
+const ctx = { console, Math, Uint8Array, performance: { now: () => 0 } }; vm.createContext(ctx); vm.runInContext(fs.readFileSync(process.argv[2] || __dirname + '/../src/demo_auto.js', 'utf8') + '\nthis.PD = PD;', ctx);
+const PD = ctx.PD, DT = 1 / 120, f = (x, n = 5, d = 1) => x.toFixed(d).padStart(n), gr = x => String(Math.round(x * 57.3)).padStart(5) + '°';
+const nuova = (P, kmh) => ({ P, x: 0, y: 0, vx: kmh / 3.6, vy: 0, a: 0, w: 0, st: 0 }), vel = c => Math.hypot(c.vx, c.vy), corsa = c => Math.atan2(c.vy, c.vx);
+const tr = q => vel(q) < 0.5 ? 0 : Math.atan2(Math.sin(q.a - corsa(q)), Math.cos(q.a - corsa(q)));   // l'angolo di traverso (muso rispetto alla corsa)
+function gira(c, inp, sec, cb) { for (let i = 0; i < Math.round(sec / DT); i++) { c.st += Math.max(-16 * DT, Math.min(16 * DT, (inp.st || 0) - c.st)); PD.passoAuto(c, c.P, { st: c.st, gas: inp.gas || 0, freno: inp.freno || 0, mano: inp.mano || 0 }, inp.mu || 1, DT, 0); if (cb) cb(c, i * DT); } }
 for (const P of PD.AUTO) {
   console.log('\n=== ' + P.nome + ' ===');
-  for (const v of [40, 70, 100, 140]) for (const st of [0.3, 0.6, 1]) riga(`curva col gas: ${v} km/h, sterzo ${st}`, prova(P, v / 3.6, [[4, { st, gas: 1 }]]));
-  for (const v of [40, 80, 120]) riga(`curva senza gas: ${v} km/h, sterzo 1`, prova(P, v / 3.6, [[2.5, { st: 1 }]]));
-  for (const v of [80, 120]) riga(`frenata in curva: ${v} km/h, sterzo 1`, prova(P, v / 3.6, [[2, { st: 1, freno: 1 }]]));
-  riga('da fermo: gas e tutto sterzo (6 s)', prova(P, 0, [[6, { st: 1, gas: 1 }]]));
-  riga('slalom col gas a 90 km/h', prova(P, 25, [[0.6, { st: 1, gas: 1 }], [0.6, { st: -1, gas: 1 }], [0.6, { st: 1, gas: 1 }], [0.6, { st: -1, gas: 1 }]]));
-  console.log('-- derapata voluta --');
-  for (const v of [50, 80, 120]) { const tr = prova(P, v / 3.6, [[0.6, { gas: 1 }], [0.45, { st: 1, mano: 1 }], [3, { st: 0.7, gas: 1 }]]); riga(`freno a mano a ${v}, poi gas e sterzo 0.7`, tr, 1.05);
-    const tr2 = prova(P, v / 3.6, [[0.6, { gas: 1 }], [0.45, { st: 1, mano: 1 }], [2, { st: 0.7, gas: 1 }], [1.5, { st: 0, gas: 1 }]]); riga(`  … poi sterzo dritto col gas (1,5 s)`, tr2, 3.05 + 1.2);
-    const tr3 = prova(P, v / 3.6, [[0.6, { gas: 1 }], [0.45, { st: 1, mano: 1 }], [2, { st: 0.7, gas: 1 }], [1.0, { st: 0.5 }]]); riga(`  … poi via il gas, sterzo 0.5 (1 s)`, tr3, 3.05 + 0.8);
-    const tr4 = prova(P, v / 3.6, [[0.6, { gas: 1 }], [0.45, { st: 1, mano: 1 }], [2, { st: 0.7, gas: 1 }], [2.2, { st: -0.8, gas: 1 }]]); riga(`  … poi cambio: sterzo -0.8 col gas (2,2 s)`, tr4, 3.05 + 1.2); }
-  for (const st of [0.3, 0.5, 0.75, 1]) { const tr = prova(P, 22, [[0.45, { st: 1, mano: 1 }], [5, { st, gas: 1 }]]); riga(`derapata tenuta, leva ${st}`, tr, 3); }
-}
-console.log('\n=== ENTRATE COL FRENO A MANO (GT e Furetto): durata del colpo × velocità × leva dopo ===');
-for (const P of PD.AUTO) for (const v of [50, 80, 120, 150]) for (const dur of [0.25, 0.5]) for (const st of [0.7, 1]) {
-  const tr = prova(P, v / 3.6, [[0.4, { gas: 1 }], [dur, { st: 1, mano: 1 }], [3, { st, gas: 1 }]]); riga(`${P.nome.slice(0, 4)} ${v} km/h, mano ${dur}s, leva ${st}`, tr, 0.4 + dur + 2);
-}
-console.log('\n=== CAMBIO DI DIREZIONE ===');
-for (const P of PD.AUTO) for (const v of [60, 90, 130]) { const tr = prova(P, v / 3.6, [[0.4, { gas: 1 }], [0.5, { st: 1, mano: 1 }], [2, { st: 0.8, gas: 1 }], [2.5, { st: -0.9, gas: 1 }]]); riga(`${P.nome.slice(0, 4)} ${v}: derapata, poi leva -0.9`, tr, 2.9 + 1.5); }
-console.log('\n=== USCITE ===');
-for (const P of PD.AUTO) for (const v of [60, 100]) {
-  const base = [[0.4, { gas: 1 }], [0.5, { st: 1, mano: 1 }], [2, { st: 0.8, gas: 1 }]];
-  for (const [nome, fase] of [['leva al centro, gas', { st: 0, gas: 1 }], ['leva 0.3, gas', { st: 0.3, gas: 1 }], ['via il gas, leva 0.8', { st: 0.8 }], ['controsterzo -0.5, gas', { st: -0.5, gas: 1 }], ['freno, leva 0.5', { st: 0.5, freno: 1 }]]) {
-    const tr = prova(P, v / 3.6, [...base, [1.2, fase]]), i0 = tr.findIndex(q => q.t >= 2.9), dopo = tr.slice(i0), tFine = dopo.find(q => Math.abs(q.beta) < 0.12); 
-    console.log(`${P.nome.slice(0, 4)} ${v}: ${nome}`.padEnd(40), 'in presa dopo', tFine ? (tFine.t - 2.9).toFixed(2) + ' s' : ' MAI (in 1,2 s)', ' beta fine', g2(fine(tr).beta), '° v', kmh(fine(tr).sp)); }
+  { const c = nuova(P, 0); let t = 0; while (vel(c) < 27.78 && t < 30) { gira(c, { gas: 1 }, DT); t += DT; } gira(c, { gas: 1 }, 25); const d = nuova(P, 100); let xm = 0; gira(d, { freno: 1 }, 6, q => { xm = Math.max(xm, q.x); });
+    console.log(`in linea retta: 0-100 in ${f(t, 4)} s · massima ${f(vel(c) * 3.6, 3, 0)} km/h · frenata da 100: ${f(xm, 4)} m`); }
+  console.log('colpo di sterzo (tutto, gas 0,5):     giro massimo   a regime   di lato a regime   traverso   spostata dopo 0,5 s / 1 s');
+  for (const v of [40, 60, 90, 130, 170]) { const c = nuova(P, v); gira(c, { gas: 0.5 }, 0.3); const y0 = c.y; let wm = 0, y05 = 0, y1 = 0; gira(c, { st: 1, gas: 0.5 }, 2.5, (q, t) => { wm = Math.max(wm, Math.abs(q.w)); if (Math.abs(t - 0.5) < DT / 2) y05 = q.y - y0; if (Math.abs(t - 1) < DT / 2) y1 = q.y - y0; });
+    console.log(`  ${f(v, 3, 0)} km/h`.padEnd(36), f(wm * 57.3, 8, 0) + '°/s', f(c.w * 57.3, 8, 0) + '°/s', f(c.w * vel(c), 10) + ' m/s²', gr(tr(c)).padStart(11), f(y05, 10) + ' m', f(y1, 5) + ' m'); }
+  console.log('tutto sterzo e gas costante, da varie velocità: traverso a 0,5 / 1 / 1,5 / 2 / 3 s · di quanto si è girato il muso · velocità alla fine');
+  for (const gas of [0, 0.5, 0.7, 0.85, 1]) for (const v of gas < 0.6 ? [60] : [40, 70, 110]) { const c = nuova(P, v), o = []; for (const t of [0.5, 0.5, 0.5, 0.5, 1]) { gira(c, { st: 1, gas }, t); o.push(gr(tr(c))); }
+    console.log(`  gas ${gas.toFixed(2)}, da ${f(v, 3, 0)} km/h`.padEnd(30), o.join(''), '  muso ' + gr(c.a), f(vel(c) * 3.6, 6, 0) + ' km/h'); }
+  console.log('curva a gomito (90° di corsa, tutto sterzo):  in avanti   di lato   tempo   uscita   traverso massimo');
+  for (const [nome, inp] of [['gas 0,5', { gas: 0.5 }], ['piede alzato', {}], ['freno a metà', { freno: 0.5 }], ['freno a fondo', { freno: 1 }]]) for (const v of [50, 90, 120]) { const c = nuova(P, v); let t = 0, bm = 0; while (Math.abs(corsa(c)) < Math.PI / 2 && t < 12 && vel(c) > 0.5) { gira(c, Object.assign({ st: 1 }, inp), DT); t += DT; bm = Math.max(bm, Math.abs(tr(c))); }
+    console.log(`  ${nome}, da ${f(v, 3, 0)} km/h`.padEnd(40), f(c.x, 8) + ' m', f(c.y, 7) + ' m', f(t, 6) + ' s', f(vel(c) * 3.6, 5, 0) + ' km/h', gr(bm).padStart(10)); }
+  console.log('in curva a tutto sterzo e gas 0,4 per 2 s a 70 km/h, poi…  traverso a +0,5 / +1 / +1,5 / +2,5 s · velocità');
+  for (const [nome, dopo] of [['gas a fondo', { st: 1, gas: 1 }], ['via il gas', { st: 1 }], ['freno a fondo', { st: 1, freno: 1 }], ['gas a fondo, leva al centro', { gas: 1 }]]) { const c = nuova(P, 70), o = []; gira(c, { st: 1, gas: 0.4 }, 2); for (const t of [0.5, 0.5, 0.5, 1]) { gira(c, dopo, t); o.push(gr(tr(c))); }
+    console.log(`  ${nome}`.padEnd(40), o.join(''), f(vel(c) * 3.6, 6, 0) + ' km/h'); }
+  { const c = nuova(P, 70), o = []; gira(c, { st: 1, gas: 0.4 }, 2); gira(c, { st: 1, gas: 1 }, 0.7); o.push(gr(tr(c))); for (const t of [0.3, 0.5, 1]) { gira(c, { gas: 0.3 }, t); o.push(gr(tr(c))); } console.log('  gas a fondo 0,7 s, poi leva al centro e gas 0,3'.padEnd(40), o.join(''), f(vel(c) * 3.6, 6, 0) + ' km/h   (la ripresa)'); }
+  for (const v of [90, 140]) { const c = nuova(P, v); let bm = 0, wm = 0; for (const s of [1, -1, 1, -1, 0]) gira(c, { st: s, gas: 0.5 }, 0.55, q => { bm = Math.max(bm, Math.abs(tr(q))); wm = Math.max(wm, Math.abs(q.w)); }); gira(c, { gas: 0.5 }, 1); console.log(`slalom a ${v} km/h (gas 0,5): traverso massimo${gr(bm)}, giro massimo ${f(wm * 57.3, 4, 0)}°/s, alla fine${gr(tr(c))}`); }
+  console.log('freno a mano 0,4 s a 70 km/h con tutto sterzo, poi gas e leva costanti: traverso a 1 / 2 / 3 / 4 s (e velocità alla fine)');
+  for (const gas of [0, 0.5, 0.7, 1]) { let riga = '  gas ' + gas.toFixed(1) + ' |'; for (const st of [-0.3, 0, 0.3, 0.7]) { const c = nuova(P, 70), o = []; gira(c, { st: 1, mano: 1 }, 0.4); for (let k = 0; k < 4; k++) { gira(c, { gas, st }, k ? 1 : 0.6); o.push(gr(tr(c))); } riga += ' leva ' + String(st).padStart(4) + ':' + o.join('') + f(vel(c) * 3.6, 4, 0) + ' km/h |'; } console.log(riga); }
+  { const c = nuova(P, 15); gira(c, { st: 1, gas: 0.12 }, 4); const d = nuova(P, 0); gira(d, { freno: 1 }, 3); const e = nuova(P, 0); gira(e, { st: 1, gas: 1 }, 4); const g = nuova(P, 0); gira(g, { st: 1, gas: 0.5 }, 6);
+    console.log(`a passo d'uomo, tutto sterzo: raggio ${f(vel(c) / Math.abs(c.w), 4)} m · retromarcia dopo 3 s: ${f(vel(d) * 3.6, 3, 0)} km/h · da fermi con tutto sterzo: a tutto gas dopo 4 s muso girato di ${gr(e.a).trim()} a ${f(vel(e) * 3.6, 2, 0)} km/h; a mezzo gas dopo 6 s ${f(vel(g) * 3.6, 2, 0)} km/h su ${f(vel(g) / Math.abs(g.w), 4)} m di raggio`); }
+  for (const [nome, mu] of [['erba (0,55)', 0.55], ['bagnato (0,75)', 0.75]]) { const c = nuova(P, 60); let bm = 0, nan = false; gira(c, { st: 1, gas: 0.4, mu }, 2.5, q => { bm = Math.max(bm, Math.abs(tr(q))); if (!isFinite(q.x + q.y + q.a + q.w)) nan = true; }); gira(c, { st: -1, gas: 0.4, mu }, 1.5, q => { bm = Math.max(bm, Math.abs(tr(q))); }); console.log(`su ${nome}: tutto sterzo a 60 km/h e poi dall'altra parte, gas 0,4: traverso massimo${gr(bm)}${nan ? ' NUMERI IMPAZZITI!' : ''}`); }
 }

@@ -17,21 +17,33 @@ async def main():
         print('dopo', (await voci())[1:4], 'opt', json.dumps(await pg.evaluate("__demo.opt")))
         await pg.screenshot(path='/tmp/is/p_menu.png')
         await pg.evaluate("document.querySelectorAll('#voci button')[0].click()"); await pg.wait_for_timeout(300)
-        # il tocco: il pollice destro sul gas, il sinistro trascina per sterzare
+        # il tocco: il pollice destro sulla leva del gas (in cima: tutto gas), il sinistro trascina per sterzare
         cdp = await ctx.new_cdp_session(pg); x0, y0 = await pg.evaluate("[__demo.car.x, __demo.car.y]")
         tp = lambda pts: [{'x': x, 'y': y, 'id': i, 'radiusX': 8, 'radiusY': 8, 'force': 1} for i, (x, y) in enumerate(pts)]
-        await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': tp([(850, 330)])}); await pg.wait_for_timeout(100)
-        await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': tp([(850, 330), (200, 300)])})
-        await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': tp([(850, 330), (200, 300)])}); await pg.wait_for_timeout(100)
-        await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': tp([(850, 330), (250, 300)])}); await pg.wait_for_timeout(2500)
-        print('guida col tocco: km/h', await pg.evaluate("Math.round(__demo.car.sp * 3.6)"), 'spostata di', round(await pg.evaluate("Math.hypot(__demo.car.x - %f, __demo.car.y - %f)" % (x0, y0)), 1), 'm, sterzo', await pg.evaluate("+__demo.car.st.toFixed(2)"))
+        G, F, MN, MZ = (863, 236), (863, 384), (750, 362), (863, 270)   # la leva in cima, in fondo, il tasto MANO, la leva a metà gas
+        await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': tp([G])}); await pg.wait_for_timeout(100)
+        await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': tp([G, (200, 300)])})
+        await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': tp([G, (200, 300)])}); await pg.wait_for_timeout(1500)
+        print('leva in cima: gas', await pg.evaluate("+__demo.car.gas.toFixed(2)"), 'km/h', await pg.evaluate("Math.round(__demo.car.sp * 3.6)"))
+        for k in range(2): await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': tp([(MZ[0], MZ[1] + k), (225, 300)])}); await pg.wait_for_timeout(120)
+        await pg.wait_for_timeout(1500)
+        print('leva a metà e sterzo a metà: gas', await pg.evaluate("+__demo.car.gas.toFixed(2)"), 'km/h', await pg.evaluate("Math.round(__demo.car.sp * 3.6)"), 'spostata di', round(await pg.evaluate("Math.hypot(__demo.car.x - %f, __demo.car.y - %f)" % (x0, y0)), 1), 'm, sterzo', await pg.evaluate("+__demo.car.st.toFixed(2)"), 'traverso', await pg.evaluate("Math.round(__demo.car.beta * 57.3)"))
         await pg.screenshot(path='/tmp/is/p_tocco.png')
-        # il pollice destro scivola dal GAS al FRENO (sterzando ancora): l'auto deve rallentare; poi sulla MANO
+        # il pollice destro tira la leva tutta indietro (sterzando ancora): l'auto deve frenare; tenendola, da ferma va in retromarcia
         v1 = await pg.evaluate("__demo.car.sp * 3.6")
-        await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': tp([(801, 272), (250, 300)])}); await pg.wait_for_timeout(700)
-        fr = await pg.evaluate("[__demo.car.freno, __demo.car.gas, Math.round(__demo.car.sp * 3.6), +__demo.car.st.toFixed(2)]"); print('tasto FRENO: velocità da', round(v1), 'a', fr[2], 'km/h · freno', fr[0], 'gas', fr[1], 'sterzo', fr[3])
-        for _ in range(2): await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': tp([(757, 381), (251 + _, 300)])}); await pg.wait_for_timeout(150)   # (due volte: il tocco finto di Chrome consegna un movimento solo quando arriva il successivo)
-        print('tasto MANO: freno a mano', await pg.evaluate("__demo.car.mano"))
+        for k in range(2): await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': tp([(F[0], F[1] + k), (225, 300)])}); await pg.wait_for_timeout(120)
+        await pg.wait_for_timeout(600); fr = await pg.evaluate("[+__demo.car.freno.toFixed(2), +__demo.car.gas.toFixed(2), Math.round(__demo.car.sp * 3.6)]"); print('leva indietro: velocità da', round(v1), 'a', fr[2], 'km/h · freno', fr[0], 'gas', fr[1])
+        await pg.wait_for_timeout(3200); print('ancora indietro: velocità in avanti', await pg.evaluate("+(__demo.car.u * 3.6).toFixed(0)"), 'km/h (negativa = retromarcia)')
+        await pg.screenshot(path='/tmp/is/p_retro.png')
+        # il pollice scivola dalla leva al tasto MANO (freno a mano) e torna sulla leva
+        for k in range(2): await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': tp([(MN[0], MN[1] + k), (225, 300)])}); await pg.wait_for_timeout(150)   # (due volte: il tocco finto di Chrome consegna un movimento solo quando arriva il successivo)
+        print('scivolando su MANO: freno a mano', await pg.evaluate("__demo.car.mano"), 'freno', await pg.evaluate("+__demo.car.freno.toFixed(2)"))
+        for k in range(2): await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': tp([(G[0], G[1] + k), (225, 300)])}); await pg.wait_for_timeout(150)
+        await pg.wait_for_timeout(300); print('tornando sulla leva: freno a mano', await pg.evaluate("__demo.car.mano"), 'gas', await pg.evaluate("+__demo.car.gas.toFixed(2)"))
+        await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await pg.wait_for_timeout(300)
+        print('dita via: gas', await pg.evaluate("+__demo.car.gas.toFixed(2)"), 'freno', await pg.evaluate("+__demo.car.freno.toFixed(2)"), 'freno a mano', await pg.evaluate("__demo.car.mano"))
+        # il tasto MANO da solo
+        await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': tp([MN])}); await pg.wait_for_timeout(200); print('tasto MANO: freno a mano', await pg.evaluate("__demo.car.mano"))
         await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await pg.wait_for_timeout(200)
         # in verticale, e poi di nuovo in orizzontale
         await pg.evaluate("window.__fermo = true; window.__tutto = true; __demo.opt.visuale = 0"); await pg.set_viewport_size({'width': 430, 'height': 932}); await pg.wait_for_timeout(500)

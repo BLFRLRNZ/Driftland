@@ -1,6 +1,6 @@
 // ===================== L'AUTO: guida, modelli a fette (per la vista di scorta in 2D), suoni =====================
-// Nati in Pixel Drift 2.45 (src/g_drift.js e src/sys_core.js del repository Pixel-Box); da Driftland in poi la guida (passoAuto) è cambiata:
-// l'auto tiene in curva e la derapata si cerca col freno a mano (vedi «COME SI GUIDA» più sotto).
+// Nati in Pixel Drift 2.45 (src/g_drift.js e src/sys_core.js del repository Pixel-Box); in Driftland la guida (passoAuto) è un'altra:
+// un'auto a trazione posteriore con le sue gomme davanti e dietro (vedi «COME SI GUIDA» più sotto).
 const PD = (() => {
 'use strict';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -30,93 +30,84 @@ const fmtT = (s, dec) => { s = Math.floor(s * 10 + 1e-6) / 10; const m = Math.fl
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const mix = (a, t, b) => { const A = hex(a), B = hex(b); return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',') + ')'; };
 // ---------- FISICA ----------
-// Le due auto. Misure in metri e secondi.
-//  massa: chili (conta negli urti) · spinta: accelerazione massima (limite di trazione) · pot: potenza per chilo (oltre una certa velocità la spinta cala) · cx: resistenza dell'aria
-//  grip: tenuta di lato delle gomme · picco: angolo oltre il quale le gomme scivolano · scivola: quanta tenuta resta quando scivolano · gasGrip: quanta ne resta col gas giù
-//  gasDer: spinta in più a ruote che slittano
-//  raggio: raggio minimo di sterzata · k0: quanta della tenuta usa lo sterzo a fondo quando l'auto è in presa (sotto 1: il muso non gira mai più di quanto le gomme reggono)
-//  kGas, kMano: quanto il muso può girare oltre la tenuta quando il retrotreno è partito, col gas a fondo e col freno a mano
-//  giroMax: giri del muso al massimo (rad/s) · tau: prontezza della rotazione · ang: angolo di derapata che l'auto tiene da sola (a bassa e ad alta velocità)
-//  allinea: quanto in fretta il muso torna sulla corsa quando il retrotreno riprende · mezzaL, mezzaW: ingombro per gli urti
-//  LA GUIDA IN PRESA (tutto quel che segue vale a retrotreno a posto e gomme sotto il picco: in derapata non cambia niente)
-//  presa, presaAlta: quanto tengono di più le gomme che lavorano rispetto a quelle che scivolano, fino a 60 km/h e oltre i 190 · pronta: quanto in fretta il muso si mette all'angolo che serve alla curva
-//  tauPresa: prontezza della rotazione in presa · strisciata: quanto frenano le gomme sterzate (in curva stretta si perde velocità) · cerchio: quanta spinta si perde quando le gomme lavorano tutte di lato
-//  frenoGiro: quanto si gira di meno frenando a fondo
-// COME SI GUIDA. In presa l'auto segue lo sterzo fin dove le gomme tengono: a sterzo tutto girato fa la curva più stretta possibile a quella velocità, senza scomporsi
-// (se si arriva troppo forte allarga: si frena o si alza il piede). Lo sterzo è pronto: il muso entra subito, e l'auto in curva stretta perde velocità da sola,
-// così tenendo lo sterzo girato la curva si stringe; alzando il piede si stringe di più, frenando ancora di più (si entra in curva frenando). La derapata si cerca: il freno a mano fa partire il retrotreno; da lì gas e sterzo la tengono,
-// e a ogni posizione della leva corrisponde il suo angolo (leva a metà = poco angolo, veloce e larga; leva in fondo = tanto angolo, e l'auto rallenta e stringe).
-// Si chiude alzando il piede, raddrizzando lo sterzo o controsterzando.
+// Le due auto: trazione posteriore, modello a due assi. Misure in metri, secondi, chili; le forze sono «per chilo» (cioè accelerazioni).
+//  massa: chili (conta negli urti) · passo: distanza tra gli assi · a: dal baricentro all'asse davanti · h: altezza del baricentro (quanto peso si sposta accelerando e frenando)
+//  kz: quanto è pigra a girarsi su se stessa (1 = normale) · muA, muD: aderenza delle gomme davanti e dietro · piccoA, piccoD: l'angolo di deriva oltre il quale scivolano
+//  scivola: quanta aderenza resta quando scivolano · carico: quanto rende di meno la gomma più caricata
+//  spinta: accelerazione massima che il motore dà alle ruote dietro · pot: potenza per chilo (oltre una certa velocità la spinta cala) · cx, rotol: aria e rotolamento · motore: freno motore
+//  freno: frenata massima · rf: quanta ne va davanti · retro, vRetro: retromarcia · giroPieno: quanta tenuta di lato resta alle ruote dietro quando il motore le fa slittare del tutto
+//  muMano: l'attrito delle ruote dietro bloccate dal freno a mano (rispetto alla loro aderenza)
+//  sterzoMax: sterzata massima a bassa velocità · ayMax, sterzoAlta: ad andatura la leva a fondo dà la sterzata che serve per la curva più stretta che le gomme reggono, più questo margine
+//  corsa: sterzata massima in controsterzo · allinea: quanto le ruote davanti seguono da sole la direzione della corsa quando il retrotreno scivola (da all0 a all1 volte l'angolo di picco; tauAll: con che ritardo)
+//  velSterzo: quanto in fretta girano le ruote · mezzaL, mezzaW: ingombro per gli urti
+// COME SI GUIDA. Come un'auto vera a trazione posteriore. In curva le gomme davanti tirano il muso dentro e quelle dietro tengono la coda: finché si resta sotto la loro aderenza l'auto va dove
+// punta lo sterzo, e accelera anche girando. Tutto quello che le gomme dietro spendono per spingere non c'è più per tenere di lato: troppo gas in curva e il retrotreno parte (sovrasterzo di potenza);
+// se si insiste con gas e sterzo l'auto si gira (testacoda). Si riprende alzando un po' il gas e riportando la leva al centro: le ruote davanti seguono da sole la direzione in cui l'auto sta andando.
+// Frenando e alzando il gas il peso va davanti: l'auto entra meglio in curva e il retrotreno si alleggerisce. Il freno a mano blocca le ruote dietro: la coda parte subito (la derapata «tirata»).
+// Arrivando troppo forte le gomme davanti non ce la fanno e l'auto allarga (sottosterzo): si alza il gas o si frena.
 const AUTO = [
-  { nome: 'KAMINARI GT', sotto: 'COUPÉ BITURBO: PESANTE E POTENTE', voti: [5, 2, 4], massa: 1480,
-    spinta: 6.6, pot: 150, cx: 0.0012, rotol: 0.25, motore: 1.3, freno: 10.5, retro: 4, vRetro: 9, grip: 10.5, picco: 0.13, scivola: 0.86, gasGrip: 0.87, gasDer: 1.0, manoGrip: 0.5, manoFreno: 3.2,
-    raggio: 5.4, k0: 0.92, kGas: 2.3, kMano: 2.6, giroMax: 2.3, tau: 0.15, angBasso: 1.2, angAlto: 0.96, allinea: 2.6, mezzaL: 2.3, mezzaW: 0.98, voce: [46, 150, 'sawtooth'], turbo: 1,
-    presa: 1.55, presaAlta: 1.2, pronta: 7, tauPresa: 0.1, strisciata: 0.34, cerchio: 0.8, frenoGiro: 0.2 },
-  { nome: 'FURETTO', sotto: 'LEGGERA E NERVOSA: GIRA IN UN FAZZOLETTO', voti: [3, 5, 5], massa: 1040,
-    spinta: 5.3, pot: 88, cx: 0.00118, rotol: 0.25, motore: 1.1, freno: 10.5, retro: 4, vRetro: 9, grip: 10.0, picco: 0.14, scivola: 0.88, gasGrip: 0.87, gasDer: 1.15, manoGrip: 0.5, manoFreno: 3.0,
-    raggio: 4.6, k0: 0.93, kGas: 2.0, kMano: 2.8, giroMax: 2.8, tau: 0.1, angBasso: 1.3, angAlto: 1.08, allinea: 3.0, mezzaL: 2.0, mezzaW: 0.86, voce: [68, 215, 'square'], turbo: 0,
-    presa: 1.65, presaAlta: 1.25, pronta: 9, tauPresa: 0.08, strisciata: 0.32, cerchio: 0.75, frenoGiro: 0.2 }
+  { nome: 'KAMINARI GT', sotto: 'COUPÉ BITURBO: PESANTE E POTENTE', voti: [5, 2, 4], massa: 1480, passo: 2.7, a: 1.30, h: 0.45, kz: 0.95, muA: 1.18, muD: 1.42, piccoA: 0.15, piccoD: 0.14, scivola: 0.88, carico: 0.18,
+    spinta: 7.4, pot: 165, cx: 0.0012, rotol: 0.25, motore: 1.3, freno: 10.5, rf: 0.76, retro: 4, vRetro: 9, giroPieno: 0.3, muMano: 0.9,
+    sterzoMax: 0.56, corsa: 0.75, sterzoAlta: 0.1, ayMax: 11.5, allinea: 0.85, all0: 1.0, all1: 2.0, tauAll: 0.1, velSterzo: 4.5, mezzaL: 2.3, mezzaW: 0.98, voce: [46, 150, 'sawtooth'], turbo: 1 },
+  { nome: 'FURETTO', sotto: 'LEGGERA E NERVOSA: GIRA IN UN FAZZOLETTO', voti: [3, 5, 5], massa: 1040, passo: 2.45, a: 1.2, h: 0.46, kz: 0.9, muA: 1.2, muD: 1.44, piccoA: 0.15, piccoD: 0.14, scivola: 0.88, carico: 0.18,
+    spinta: 7.8, pot: 110, cx: 0.00118, rotol: 0.25, motore: 1.1, freno: 10.5, rf: 0.76, retro: 4, vRetro: 9, giroPieno: 0.3, muMano: 0.9,
+    sterzoMax: 0.6, corsa: 0.8, sterzoAlta: 0.1, ayMax: 11.7, allinea: 0.85, all0: 1.0, all1: 2.0, tauAll: 0.1, velSterzo: 5, mezzaL: 2.0, mezzaW: 0.86, voce: [68, 215, 'square'], turbo: 0 }
 ];
-const DER0 = 0.15, DER1 = 0.3;   // angoli di traverso (rad) tra i quali il gas «tiene» la derapata: sotto il primo l'auto è in presa
-// Un passo dell'auto. c: { x, y, vx, vy, a, w, der, scossa } (a: direzione del muso, cresce girando a destra) · inp: { st, gas, freno, mano } · mu: tenuta del fondo (1 asfalto)
-// c.der: quanto il retrotreno è partito (0 in presa, 1 del tutto) · c.scossa: dopo una botta, per un momento il muso gira per conto suo
-// Ritorna l'angolo di derapata: quanto la corsa è spostata rispetto al muso (negativo quando il muso punta a destra della corsa).
+const GRAV = 9.81, gomma = (s, sc) => s <= 1 ? Math.sin(s * Math.PI / 2) : sc + (1 - sc) * Math.exp(-(s - 1) * (s - 1) / 2.2);   // quanto tiene una gomma: sale fino all'angolo di picco (s = 1), oltre scivola
+// Un passetto (dt piccolo). c: { x, y, vx, vy, a, w, … } (a: direzione del muso, cresce girando a destra; w: quanto in fretta gira) · inp: { st, gas, freno, mano } · mu: tenuta del fondo (1 asfalto)
+// Tiene nell'auto: c.dst (l'angolo vero delle ruote davanti), c.cas (dove andrebbero da sole), c.axF (l'accelerazione che sposta il carico), e per gli effetti c.der (quanto il retrotreno scivola, 0-1),
+// c.pattina (ruote dietro che slittano o bloccate, 0-1), c.scivA e c.scivD (deriva delle gomme davanti e dietro, in angoli di picco).
+function passetto(c, P, inp, mu, dt, erba) {
+  mu = Math.max(mu, 0.05);
+  const ca = Math.cos(c.a), sa = Math.sin(c.a), u = c.vx * ca + c.vy * sa, v = -c.vx * sa + c.vy * ca, r = c.w, L = P.passo, a = P.a, b = L - a;   // u: velocità in avanti, v: di lato (verso destra)
+  // il carico sui due assi: accelerando va dietro, frenando davanti; la gomma più caricata rende un po' meno
+  const axF = c.axF || 0, Nf0 = GRAV * b / L, Nr0 = GRAV * a / L, Nf = Math.max(0.1 * GRAV, Nf0 - axF * P.h / L), Nr = Math.max(0.1 * GRAV, Nr0 + axF * P.h / L);
+  const capF = P.muA * mu * (1 - P.carico * (Nf / Nf0 - 1)) * Nf, capR = P.muD * mu * (1 - P.carico * (Nr / Nr0 - 1)) * Nr;   // quanto possono dare in tutto le gomme davanti e dietro
+  const vf = v + a * r, vr = v - b * r, uu = Math.max(Math.abs(u), 2.5);   // la velocità di lato ai due assi
+  // lo sterzo. La leva gira le ruote: a bassa velocità fino a sterzoMax, ad andatura fin dove serve per la curva più stretta che le gomme reggono.
+  // Quando il retrotreno scivola le ruote davanti seguono da sole la direzione in cui l'auto sta andando (come un volante lasciato scorrere tra le mani) e la leva lavora attorno a quella;
+  // ma se la leva è tenuta dalla parte della sbandata le ruote restano lì, e l'auto si gira.
+  const st = inp.st, sR = Math.abs(Math.atan2(vr, uu)) / P.piccoD, scivR = u > 3 ? sstep(P.all0, P.all1, sR) : 0;
+  c.cas = (c.cas || 0) + ((u > 0.5 ? Math.atan2(vf, u) : 0) - (c.cas || 0)) * (1 - Math.exp(-dt / P.tauAll));
+  const dLim = Math.min(P.sterzoMax, L * P.ayMax * Math.min(1, mu + 0.2) / Math.max(u * u, 1) + P.sterzoAlta), dentro = sstep(0.25, 0.85, -st * Math.sign(c.cas));
+  const dT = clamp(P.allinea * scivR * (1 - dentro) * c.cas + st * dLim, -P.corsa, P.corsa);
+  c.dst = (c.dst || 0) + clamp(dT - (c.dst || 0), -P.velSterzo * dt, P.velSterzo * dt); const d = c.dst, cd = Math.cos(d), sd = Math.sin(d);
+  // gli angoli di deriva: di quanto ogni gomma sta andando di traverso rispetto a dove punta
+  const vlF = u * cd + vf * sd, vtF = -u * sd + vf * cd, aF = Math.atan2(vtF, Math.max(Math.abs(vlF), 2.5)), aR = Math.atan2(vr, uu);
+  // quel che si chiede alle gomme in avanti: motore (alle ruote dietro), freni (più davanti che dietro), retromarcia
+  const fr = inp.freno || 0, gas = inp.gas || 0; let FxF = 0, FxR = 0;
+  if (fr > 0) { if (u > 0.6) { FxF = -fr * P.freno * P.rf; FxR = -fr * P.freno * (1 - P.rf); } else if (u > -P.vRetro) FxR = -fr * P.retro; }
+  else if (gas > 0) { if (u < -0.6) { FxF = gas * P.freno * P.rf * 0.6; FxR = gas * P.freno * (1 - P.rf) * 0.6; } else FxR = gas * Math.min(P.spinta, P.pot / Math.max(Math.abs(u), 3)); }
+  else FxR = -clamp(u, -1, 1) * P.motore;
+  // il cerchio di aderenza: quel che una gomma spende in avanti (per spingere o per frenare) non c'è più per tenere di lato
+  let kyF, FyR, pattina = 0;
+  { const us = Math.min(1, Math.abs(FxF) / (capF * 0.97)); FxF = clamp(FxF, -capF * 0.97, capF * 0.97); kyF = Math.sqrt(Math.max(0.16, 1 - us * us)); }   // (davanti c'è l'antibloccaggio: frenando a fondo si sterza ancora un po')
+  if (inp.mano) {   // freno a mano: le ruote dietro sono bloccate e strisciano contro la direzione in cui il retrotreno si sta muovendo; di lato non tengono più
+    const s = Math.hypot(u, vr), k = Math.min(1, s / 1.5), F = P.muMano * capR * k; FxR = s > 1e-3 ? -F * u / s : 0; FyR = s > 1e-3 ? -F * vr / s : 0; pattina = k;
+  } else {
+    const us = Math.abs(FxR) / capR; if (us > 1) { pattina = Math.min(1, 0.35 + (us - 1) * 3); FxR = Math.sign(FxR) * capR * 0.95; } else if (FxR > 0) pattina = sstep(0.8, 1, us) * 0.35;
+    const pav = FxR > 0 ? P.giroPieno : 0.55, kyR = Math.sqrt(Math.max(pav * pav, 1 - Math.min(1, us) ** 2));
+    FyR = -Math.sign(aR) * capR * kyR * gomma(Math.abs(aR) / P.piccoD, P.scivola);
+  }
+  const FyF = -Math.sign(aF) * capF * kyF * gomma(Math.abs(aF) / P.piccoA, P.scivola);
+  // la somma: in avanti, di lato, e quanto fa girare l'auto (le gomme davanti tirano il muso, quelle dietro lo trattengono)
+  const X = FxR + FxF * cd - FyF * sd - P.cx * u * Math.abs(u) - (Math.abs(u) > 0.3 ? P.rotol * Math.sign(u) : 0) - (erba ? erba * clamp(u / 8, -1, 1) : 0), Y = FyR + FxF * sd + FyF * cd;
+  c.vx += (ca * X - sa * Y) * dt; c.vy += (sa * X + ca * Y) * dt; c.w += (a * (FxF * sd + FyF * cd) - b * FyR) / (P.kz * a * b) * dt;
+  // a passo d'uomo l'auto segue le ruote e basta (niente scivolate finte da quasi fermi)
+  const lento = 1 - sstep(1.0, 3.5, Math.abs(u));
+  if (lento > 0) { const k = 1 - Math.exp(-dt * 18 * lento), rK = u * Math.tan(d) / L, u2 = c.vx * ca + c.vy * sa, v2 = -c.vx * sa + c.vy * ca, v3 = v2 + (b * rK - v2) * k; c.vx = ca * u2 - sa * v3; c.vy = sa * u2 + ca * v3; c.w += (rK - c.w) * k; }
+  if (!gas && !fr && Math.hypot(c.vx, c.vy) < 0.25) { c.vx = 0; c.vy = 0; c.w *= 0.8; }
+  c.axF = axF + ((FxR + FxF * cd - FyF * sd) - axF) * (1 - Math.exp(-dt / 0.1));   // (solo le forze delle gomme spostano il carico: l'aria no)
+  c.a += c.w * dt; c.x += c.vx * dt; c.y += c.vy * dt;
+  c.scivA = Math.abs(aF) / P.piccoA; c.scivD = sR; c.pattina = pattina; c.der = Math.abs(u) > 2 ? Math.max(sstep(1.15, 2.4, sR), inp.mano ? pattina : 0) : 0;
+  return Math.hypot(u, v) > 0.8 ? Math.atan2(v, Math.abs(u) + 0.4) : 0;
+}
+// Un passo dell'auto (spezzato in passetti da non più di un duecentoquarantesimo di secondo: le gomme reagiscono in fretta).
+// Ritorna l'angolo di traverso: di quanto la corsa è spostata rispetto al muso (negativo quando il muso punta a destra della corsa).
 function passoAuto(c, P, inp, mu, dt, erba) {
-  const ca = Math.cos(c.a), sa = Math.sin(c.a);
-  const u = c.vx * ca + c.vy * sa, w = -c.vx * sa + c.vy * ca, sp = Math.hypot(c.vx, c.vy);   // velocità in avanti e di lato (verso destra)
-  const beta = sp > 0.8 ? Math.atan2(w, Math.abs(u) + 0.4) : 0;
-  const gG = P.grip * mu;
-  // il retrotreno: parte col freno a mano (in velocità); col gas e con lo sterzo resta fuori finché l'auto è di traverso; senza gas riprende in un quarto di secondo
-  let der = c.der || 0;
-  const as = Math.abs(inp.st), vuole = Math.max(inp.mano ? sstep(2, 5, sp) : 0, u > 1 ? inp.gas * sstep(DER0, DER1, Math.abs(beta)) * sstep(0.15, 0.4, as) : 0);   // a leva quasi dritta il gas non la tiene più
-  if (vuole > der) der += (vuole - der) * (1 - Math.exp(-dt / 0.05));
-  else der = Math.max(vuole, der - dt * (inp.gas ? (1 - sstep(0.3, 0.6, as)) / 0.45 : 4));   // col gas e più di mezzo sterzo non riprende: così il cambio di direzione passa da una parte all'altra
-  c.der = der;
-  // le gomme, di lato: fino all'angolo di picco tengono sempre di più, oltre scivolano
-  const x = w / (P.picco * Math.max(sp, 6)), ax = Math.abs(x);
-  const T = ax <= 1 ? Math.sin(ax * Math.PI / 2) : P.scivola + (1 - P.scivola) * Math.exp(-(ax - 1) * (ax - 1) / 2.2);
-  // in presa (retrotreno a posto, gomme sotto il picco, niente freno a mano) le gomme tengono di più: è la differenza tra una gomma che lavora e una che scivola
-  const inPresa = (1 - der) * (1 - sstep(0.9, 1.4, ax)) * (inp.mano ? 0 : 1), kp = 1 + (lerp(P.presa || 1, P.presaAlta || 1, sstep(17, 53, sp)) - 1) * inPresa, cg = (1 - P.gasGrip) * inp.gas;
-  const aLat = -Math.sign(x) * gG * kp * T * (inp.mano ? P.manoGrip : 1) * (1 - cg * Math.min(1, ax));
-  const uso = Math.min(1, T) * inPresa, uso2 = uso * uso;   // quanta della tenuta di lato si sta usando (in presa)
-  // in avanti: motore, aria, freni
-  let aLon = -(P.cx * u * Math.abs(u)) - (Math.abs(u) > 0.3 ? P.rotol * Math.sign(u) : 0) - (erba ? erba * Math.max(-1, Math.min(1, u / 8)) : 0);   // erba e sabbia frenano di più quanto più si va forte (da fermi se ne esce)
-  if (Math.abs(u) > 0.3) aLon -= Math.sign(u) * (P.strisciata || 0) * gG * uso2;   // le gomme sterzate frenano: tenendo lo sterzo girato l'auto rallenta e la curva si stringe
-  if (inp.freno > 0) aLon -= u > 0.6 ? inp.freno * P.freno * mu : (u > -P.vRetro ? inp.freno * P.retro : 0);
-  else if (inp.gas > 0) aLon += inp.gas * Math.min(P.spinta * mu, P.pot / Math.max(Math.abs(u), 3)) * (1 + (P.gasDer - 1) * sstep(0.8, 1.6, ax)) * (1 - (P.cerchio || 0) * uso2);   // (le gomme che lavorano tutte di lato non hanno più niente per spingere)
-  else aLon -= Math.max(-1, Math.min(1, u)) * P.motore;
-  let axw = ca * aLon - sa * aLat, ayw = sa * aLon + ca * aLat;
-  if (inp.mano && sp > 0.2) { const k = P.manoFreno * mu / sp; axw -= c.vx * k; ayw -= c.vy * k; }   // ruote dietro bloccate: frena lungo la corsa
-  c.vx += axw * dt; c.vy += ayw * dt;
-  if (!inp.gas && !inp.freno && Math.hypot(c.vx, c.vy) < 0.25) { c.vx = 0; c.vy = 0; }
-  // il muso: quanto in fretta può girare. In presa, quanto le gomme riescono a far girare la corsa (col gas un po' meno; frenando forte meno ancora)
-  const s = inp.st;
-  let wMax = Math.min(Math.abs(u) / P.raggio, P.k0 * (1 - cg) * (1 - (P.frenoGiro === undefined ? 0.3 : P.frenoGiro) * inp.freno) * gG * kp / Math.max(sp, 1));
-  if (u > -1 && der > 0) {   // a retrotreno partito il muso gira più in fretta di quanto la corsa possa seguirlo: col freno a mano, o col gas
-    const forza = Math.max(inp.mano ? 1 : 0, inp.gas), wSl = Math.min(P.giroMax, (inp.mano ? P.kMano : P.kGas) * gG / Math.max(sp, 5));
-    if (wSl > wMax) wMax += (wSl - wMax) * forza * der;
-  }
-  let wT = s * wMax * (u < -0.5 ? -1 : 1); const wChiesto = wT;
-  if (sp > 1 && !inp.mano) {
-    // l'auto tiene da sola un angolo massimo: più sterzo non la fa girare su se stessa (col freno a mano tirato sì)
-    const oV = (c.vx * ayw - c.vy * axw) / (sp * sp), lim = lerp(P.angBasso, P.angAlto, sstep(5, 15, sp));
-    if (s * beta < 0) {   // sterzo dalla parte della derapata: più è di traverso meno gira ancora, così ogni posizione della leva ha il suo angolo
-      const r = Math.min(1, Math.abs(beta) / lim), tieni = sstep(0.8, 1, r);
-      wT = wT * (1 - 0.55 * Math.pow(r, 1.3)) * (1 - tieni) + oV * tieni;
-    }
-    const fuori = beta - Math.max(-lim, Math.min(lim, beta)); if (fuori) wT += 4 * fuori;
-    // quando il retrotreno riprende, il muso torna da solo sulla corsa (oltre il piccolo angolo che le gomme usano in presa)
-    const ecc = beta - Math.max(-P.picco, Math.min(P.picco, beta)); if (ecc && u > 0) wT += P.allinea * ecc * (1 - der);
-    // la prontezza dello sterzo: il muso si mette subito all'angolo che serve alle gomme per fare la curva chiesta (e torna dritto appena si raddrizza),
-    // invece di arrivarci piano piano girando al passo della curva. Vale in presa e ad angoli piccoli: in derapata il muso lo comandano gas e sterzo, come prima.
-    if (P.pronta && u > 2) { const T0 = Math.abs(wChiesto) * sp / Math.max(1e-6, gG * kp); let axV = Math.asin(Math.min(0.985, T0)) * 2 / Math.PI; axV = Math.asin(Math.min(0.985, T0 / (1 - cg * axV))) * 2 / Math.PI;
-      const bV = -Math.sign(wChiesto) * Math.atan2(axV * P.picco * Math.max(sp, 6), Math.abs(u) + 0.4), err = Math.max(-P.picco, Math.min(P.picco, beta - bV));
-      wT += P.pronta * err * (1 - der) * sstep(2, 6, u) * (1 - sstep(1.0, 1.6, Math.abs(beta) / P.picco)); }
-  }
+  const n = Math.max(1, Math.ceil(dt * 240 - 1e-6)); let beta = 0;
+  for (let i = 0; i < n; i++) beta = passetto(c, P, inp, mu, dt / n, erba);
   const sc = c.scossa || 0; if (sc > 0) c.scossa = Math.max(0, sc - dt * 2.2);
-  c.w += (wT - c.w) * (1 - Math.exp(-dt / (lerp(P.tauPresa || P.tau, P.tau, der) * (1 + 6 * sc))));
-  c.a += c.w * dt;
-  c.x += c.vx * dt; c.y += c.vy * dt;
   return beta;
 }
 // ---------- modelli a strati ----------

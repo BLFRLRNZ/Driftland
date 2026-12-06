@@ -1,6 +1,7 @@
 // ===================== DEMO: un giro sull'Isola del Traverso =====================
 // La mappa (mappa.js + isola.js) con l'auto di Pixel Drift (demo_auto.js), per provarla sul telefono.
-// Comandi: leva a sinistra (sterzo proporzionale; tirata indietro frena e fa retromarcia), a destra GAS, MANO (freno a mano) e FRENO.
+// Comandi: a sinistra la leva dello sterzo (proporzionale); a destra la leva del gas (in su accelera, in giù frena e da fermi fa retromarcia) e il tasto MANO (freno a mano).
+// Dal menu si può tornare ai tasti (GAS, FRENO) o al gas automatico.
 // Sul computer: frecce (giù frena), X gas, Z o spazio freno a mano, C freno, M carta, Esc menu.
 (() => {
 'use strict';
@@ -11,7 +12,7 @@ const cam = { x: 0, y: 0, a: 0, z: 2 };
 const LS = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v === null ? d : v; } catch (e) { return d; } };
 const salva = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 let MONDO = null, tempoDis = 0, scala3 = 1; const GLC = document.getElementById('gl');
-const opt = Object.assign({ auto: 0, colori: [0, 4], vernice: [0, 6], visuale: 0, fumo: 0, gasAuto: 0, suoni: 1, qualita: 1 }, LS('isola_opt', {}));
+const opt = Object.assign({ auto: 0, colori: [0, 4], vernice: [0, 6], visuale: 0, fumo: 0, gasAuto: 0, comando: 0, suoni: 1, qualita: 1 }, LS('isola_opt', {}));   // comando: come si dà il gas (0 la leva, 1 i tasti, 2 da solo)
 const V2C = [0, 1, 1, 7, 3, 8, 4, 6, 2, 5, 9];
 // le scelte fatte nel garage (modello, vernice, alettone, cerchi): si leggono quando garage e gioco stanno sullo stesso sito
 let GAR = LS('drift3d_garage', null) || { modello: 0, colori: [4, 8], ala: [1, 1], cerchi: [0, 1] }; const pezzoGar = (nome, serie) => GAR && Array.isArray(GAR[nome]) && GAR[nome][opt.auto] != null ? GAR[nome][opt.auto] : serie;
@@ -34,10 +35,17 @@ const u = () => Math.max(1, Math.round(Math.min(W, H) / 230));   // un punto del
 // ---------- comandi ----------
 const BTN = { su: false, giu: false, sx: false, dx: false, a: false, b: false, c: false };
 const STICK = { on: false, id: -1, ox: 0, oy: 0, x: 0, y: 0 };
+const LEVA = { on: false, id: -1, v: 0, mano: false };   // la leva del gas: v da -1 (tutta indietro) a 1 (tutta avanti)
+const conLeva = () => !opt.comando;
+// la guida della leva: sta a destra, in verticale; il dito la prende ovunque nella sua fascia. cy: il centro (folle), hc: mezza corsa
+const leva = () => { const r = Math.min(W, H) * 0.115, m = Math.min(W, H) * 0.05; return { x: W - m - r * 0.95, cy: H - m - r * 2.05, hc: r * 1.7, r }; };
+const valoreLeva = y => { const Lv = leva(), v = clamp((Lv.cy - y) / Lv.hc, -1, 1), z = 0.1; return Math.abs(v) < z ? 0 : Math.sign(v) * Math.min(1, (Math.abs(v) - z) / (0.88 - z)); };   // un po' di folle al centro; a fondo corsa prima del bordo
+const suLeva = (x, y) => { const Lv = leva(); return conLeva() && Math.abs(x - Lv.x) < Lv.r * 1.5 && y > Lv.cy - Lv.hc - Lv.r * 1.3; };
 const dita = new Map();   // dito → tasto che sta premendo
 // A in basso a destra (gas, o freno a mano col gas automatico), B alla sua sinistra (freno a mano), C sopra, tra i due (freno)
-const tasti = () => { const r = Math.min(W, H) * 0.115, m = Math.min(W, H) * 0.05; return { A: { x: W - m - r, y: H - m - r * 1.05, r }, B: { x: W - m - r * 3.1, y: H - m - r * 0.55, r: r * 0.86 }, C: { x: W - m - r * 2.2, y: H - m - r * 2.75, r: r * 0.8 } }; };
-function suTasto(x, y) { const T = tasti(); let best = null, bd = 1.35; for (const k of ['A', 'B', 'C']) { const t = T[k], d = Math.hypot(x - t.x, y - t.y) / t.r; if (d < bd) { bd = d; best = k; } } return best; }   // il tasto più vicino (le zone si toccano)
+// (con la leva resta solo B, il freno a mano, alla sua sinistra)
+const tasti = () => { const r = Math.min(W, H) * 0.115, m = Math.min(W, H) * 0.05; return conLeva() ? { B: { x: W - m - r * 3.25, y: H - m - r * 0.95, r: r * 0.95 } } : { A: { x: W - m - r, y: H - m - r * 1.05, r }, B: { x: W - m - r * 3.1, y: H - m - r * 0.55, r: r * 0.86 }, C: { x: W - m - r * 2.2, y: H - m - r * 2.75, r: r * 0.8 } }; };
+function suTasto(x, y) { const T = tasti(); let best = null, bd = 1.35; for (const k in T) { const t = T[k], d = Math.hypot(x - t.x, y - t.y) / t.r; if (d < bd) { bd = d; best = k; } } return best; }   // il tasto più vicino (le zone si toccano)
 function aggiornaTasti() { BTN.a = false; BTN.b = false; BTN.c = false; for (const v of dita.values()) { if (v === 'A') BTN.a = true; if (v === 'B') BTN.b = true; if (v === 'C') BTN.c = true; } }
 cv.addEventListener('pointerdown', e => {
   PD.audioUnlock(); e.preventDefault();
@@ -46,15 +54,20 @@ cv.addEventListener('pointerdown', e => {
   if (Math.hypot(x - minimappa().x, y - minimappa().y) < minimappa().r) { apriCarta(); return; }
   const t = suTasto(x, y);
   if (t) { dita.set(e.pointerId, t); aggiornaTasti(); }
+  else if (suLeva(x, y) && !LEVA.on) { LEVA.on = true; LEVA.id = e.pointerId; LEVA.mano = false; LEVA.v = valoreLeva(y); }
   else if (x < W * 0.55 && !STICK.on) { STICK.on = true; STICK.id = e.pointerId; STICK.ox = x; STICK.oy = y; STICK.x = 0; STICK.y = 0; }
   try { cv.setPointerCapture(e.pointerId); } catch (err) {}
 }, { passive: false });
 cv.addEventListener('pointermove', e => {
   const x = e.clientX * dpr, y = e.clientY * dpr;
   if (STICK.on && e.pointerId === STICK.id) { const R = Math.min(W, H) * 0.14; let dx = (x - STICK.ox) / R, dy = (y - STICK.oy) / R; const l = Math.hypot(dx, dy); if (l > 1) { STICK.ox += (dx / l) * (l - 1) * R; STICK.oy += (dy / l) * (l - 1) * R; dx /= l; dy /= l; } STICK.x = dx; STICK.y = dy; }
-  else if (dita.has(e.pointerId)) { const t = suTasto(x, y); if (t && t !== dita.get(e.pointerId)) { dita.set(e.pointerId, t); aggiornaTasti(); } }
+  else if (LEVA.on && e.pointerId === LEVA.id) {   // il pollice sulla leva; se scivola di lato sul tasto MANO tira il freno a mano (e la leva torna al centro), poi può tornare sulla leva
+    if (!suLeva(x, y) && suTasto(x, y) === 'B') { LEVA.mano = true; LEVA.v = 0; } else { LEVA.mano = false; LEVA.v = valoreLeva(y); } }
+  else if (dita.has(e.pointerId)) { const t = suTasto(x, y);
+    if (!t && suLeva(x, y) && !LEVA.on) { dita.delete(e.pointerId); aggiornaTasti(); LEVA.on = true; LEVA.id = e.pointerId; LEVA.mano = false; LEVA.v = valoreLeva(y); }   // dal tasto MANO alla leva, senza staccare il dito
+    else if (t && t !== dita.get(e.pointerId)) { dita.set(e.pointerId, t); aggiornaTasti(); } }
 });
-const lascia = e => { if (STICK.on && e.pointerId === STICK.id) { STICK.on = false; STICK.x = STICK.y = 0; } if (dita.delete(e.pointerId)) aggiornaTasti(); };
+const lascia = e => { if (STICK.on && e.pointerId === STICK.id) { STICK.on = false; STICK.x = STICK.y = 0; } if (LEVA.on && e.pointerId === LEVA.id) { LEVA.on = false; LEVA.v = 0; LEVA.mano = false; } if (dita.delete(e.pointerId)) aggiornaTasti(); };
 cv.addEventListener('pointerup', lascia); cv.addEventListener('pointercancel', lascia);
 const KEY = { ArrowLeft: 'sx', ArrowRight: 'dx', ArrowUp: 'su', ArrowDown: 'giu', KeyX: 'a', KeyZ: 'b', Space: 'b', KeyC: 'c' };
 addEventListener('keydown', e => { PD.audioUnlock(); if (KEY[e.code]) { BTN[KEY[e.code]] = true; e.preventDefault(); } else if (e.code === 'KeyM') { if (document.getElementById('carta').hidden) apriCarta(); else chiudiCarta(); } else if (e.code === 'Escape' || e.code === 'Enter') { if (pausa) chiudiTutto(); else apriMenu(); } });
@@ -62,14 +75,19 @@ addEventListener('keyup', e => { if (KEY[e.code]) BTN[KEY[e.code]] = false; });
 document.addEventListener('visibilitychange', () => { if (document.hidden && !pausa) apriMenu(); });
 
 function comandi(dt) {
-  if (window.__pilota) { const r = window.__pilota(car, M); car.st = clamp(r.st, -1, 1); car.gas = r.gas ? 1 : 0; car.freno = r.freno ? 1 : 0; car.mano = r.mano ? 1 : 0; return; }
+  if (window.__pilota) { const r = window.__pilota(car, M); car.st = clamp(r.st, -1, 1); car.gas = clamp(+r.gas || 0, 0, 1); car.freno = clamp(+r.freno || 0, 0, 1); car.mano = r.mano ? 1 : 0; return; }
   const an = STICK.on, tgt = an ? clamp(STICK.x / 0.92, -1, 1) : (BTN.dx ? 1 : 0) - (BTN.sx ? 1 : 0);
   const rate = an ? 16 : (tgt === 0 || tgt * car.st < 0) ? 9 : 5.5;
   car.st += clamp(tgt - car.st, -rate * dt, rate * dt);
-  const giu = (an && STICK.y > 0.72 && Math.abs(STICK.x) < 0.6) || BTN.giu || BTN.c;   // si frena col tasto FRENO (anche sterzando) o tirando indietro la leva
-  car.mano = (opt.gasAuto ? BTN.a || BTN.b : BTN.b) ? 1 : 0;
-  car.freno = giu ? 1 : 0;
-  car.gas = giu ? 0 : opt.gasAuto ? (car.mano ? 0 : 1) : (BTN.a || BTN.su) ? 1 : 0;
+  let gas, freno;
+  if (conLeva()) {   // la leva: avanti il gas, indietro il freno (e da fermi la retromarcia: ci pensa passoAuto). Dalla tastiera, le frecce e i tasti di prima
+    const v = BTN.su || BTN.a ? 1 : BTN.giu || BTN.c ? -1 : LEVA.on ? LEVA.v : 0; gas = Math.max(0, v); freno = Math.max(0, -v); car.mano = BTN.b || (LEVA.on && LEVA.mano) ? 1 : 0;
+  } else {
+    const giu = (an && STICK.y > 0.72 && Math.abs(STICK.x) < 0.6) || BTN.giu || BTN.c;   // coi tasti si frena col tasto FRENO (anche sterzando) o tirando indietro la leva dello sterzo
+    car.mano = (opt.comando === 2 ? BTN.a || BTN.b : BTN.b) ? 1 : 0; freno = giu ? 1 : 0; gas = giu ? 0 : opt.comando === 2 ? (car.mano ? 0 : 1) : (BTN.a || BTN.su) ? 1 : 0;
+    gas *= 1 - 0.32 * Math.abs(car.st);   // (un tasto non si può dosare: in curva il gas cala un po' da solo, se no a ogni svolta la coda partirebbe)
+  }
+  car.gas += clamp(gas - car.gas, -14 * dt, 10 * dt); car.freno += clamp(freno - car.freno, -14 * dt, 12 * dt);   // (un attimo per salire e scendere: niente strappi)
 }
 
 // ---------- l'auto ----------
@@ -317,17 +335,16 @@ function base() {
   if (d < 3.4 && car.sp < 2.2) entraInGarage();
 }
 let dritta = LS('isola_dritte', 0);   // le prime volte si ricorda come si derapa
-let larga = LS('isola_larga', 0), largaT = 0, largaFino = 0;   // e, quando si allarga in curva a gas giù, come la si stringe
+let coda = LS('isola_coda', 0), codaFino = 0;   // e, quando la coda parte per il troppo gas, come la si riprende
 function passo(dt) {
   traffico(dt); base();
   time += dt; G.tempo += dt;
   if (dritta < 3 && dritta >= 0 && time > 5 && car.sp > 9 && !msg && !window.__pilota) { dici('MANO + STERZO: PARTE LA DERAPATA', '#ffd23f'); salva('isola_dritte', dritta + 1); dritta = -1; }
-  if (larga < 3 && !window.__pilota && car.sp > 19 && car.gas && !car.mano && Math.abs(car.st) > 0.9 && (car.der || 0) < 0.1 && G.tempo > largaFino) { largaT += dt;
-    if (largaT > 1.2 && !msg) { dici(opt.gasAuto ? 'CURVA LARGA? FRENA UN ATTIMO' : 'CURVA LARGA? ALZA IL GAS O FRENA', '#ffd23f'); salva('isola_larga', ++larga); largaFino = G.tempo + 40; largaT = 0; } } else largaT = 0;
+  if (coda < 3 && !window.__pilota && !msg && G.tempo > codaFino && car.sp > 5 && car.gas > 0.8 && !car.mano && Math.abs(car.beta) > 0.6) { dici('CODA CHE PARTE? MENO GAS, LEVA AL CENTRO', '#ffd23f'); salva('isola_coda', ++coda); codaFino = G.tempo + 30; }
   if (msg && (msg.l += dt) > 1.6) msg = null;
   if (banner && (banner.l += dt) > 3) banner = null;
   const P = car.P, m = car.m;
-  comandi(dt); car.gasFinto = car.gas; car.colpo = 0;
+  comandi(dt); car.gasFinto = car.gas > 0.1 ? car.gas : 0; car.colpo = 0;
   let acqua = 0;
   for (let sub = 0; sub < 2; sub++) {
     const ca = Math.cos(car.a), sa = Math.sin(car.a); let mu = 0, fuori = 0, zona = 0, attr = 0; acqua = 0;
@@ -339,9 +356,11 @@ function passo(dt) {
   passoCose(dt);
   const ca = Math.cos(car.a), sa = Math.sin(car.a), wl = -car.vx * sa + car.vy * ca;
   car.u = car.vx * ca + car.vy * sa; car.sp = Math.hypot(car.vx, car.vy);
-  let slip = sstep(0.75, 1.5, Math.abs(wl) / (P.picco * Math.max(car.sp, 6)));
+  // quanto fumano le gomme dietro: di traverso oltre il loro limite, fatte slittare dal motore, o bloccate dal freno a mano
+  const slitta = !car.mano && car.gas > 0.5 && (car.pattina || 0) > 0.3;
+  let slip = Math.max(sstep(1.15, 2.4, car.scivD || 0), slitta && car.sp > 1 ? 0.35 + 0.6 * ((car.pattina - 0.3) / 0.7) : 0);
   if (car.mano && car.sp > 2) slip = Math.max(slip, 0.75);
-  if (car.gas && car.u > -1 && car.sp < 6 && P.spinta > 6) slip = Math.max(slip, 0.6 * (1 - car.sp / 6));
+  if (car.gas > 0.85 && car.u > -1 && car.sp < 6 && P.spinta > 6) slip = Math.max(slip, 0.6 * (1 - car.sp / 6));
   car.slip = slip;
   // il cambio: sei marce, ognuna arriva al regime massimo alla sua velocità; si sale poco prima del massimo e si scala quando i giri cadono.
   // car.rpm: i giri come frazione del regime massimo (il suono li traduce in giri veri del motore di quell'auto)
@@ -350,16 +369,16 @@ function passo(dt) {
   while (mg > 1 && au < MARCE[mg - 1] * 0.78) mg--;
   let giri = au / MARCE[mg];
   if (car.gasFinto && mg === 1 && giri < 0.4) giri = 0.4;                                          // in partenza la frizione slitta
-  if (car.gasFinto && slip > 0.4) giri = Math.max(giri, 0.95 + 0.04 * Math.sin(time * 33));        // ruote che slittano: il motore va su, fino al limitatore
-  car.limite = car.gasFinto && slip > 0.4 && car.rpm > 0.9 ? 1 : 0;
+  const aVuoto = (slitta && (car.pattina > 0.6 || slip > 0.5)) || (car.gas > 0.85 && car.sp < 6 && P.spinta > 6 && slip > 0.3);
+  if (aVuoto) giri = Math.max(giri, 0.95 + 0.04 * Math.sin(time * 33));        // ruote che slittano: il motore va su, fino al limitatore
+  car.limite = aVuoto && car.rpm > 0.9 ? 1 : 0;
   if (mg !== car.marcia) { if (car.marcia && mg > car.marcia && car.gasFinto && mot) mot.m.cambio(); car.marcia = mg; }
   car.rpm += (clamp(giri, 0.115, 1) - car.rpm) * Math.min(1, dt * (giri > car.rpm ? (car.gasFinto ? 9 : 6) : 7));
-  car.stride = car.sp > 8 ? sstep(0.55, 0.8, Math.abs(wl) / (P.picco * Math.max(car.sp, 6))) : 0;   // in presa, al limite, le gomme fischiano piano
+  car.stride = car.sp > 8 ? sstep(0.62, 1.0, Math.max(car.scivA || 0, car.scivD || 0)) : 0;   // vicino al limite le gomme fischiano piano
   if (car.gasPrima && !car.gasFinto && car.rpm > 0.72 && time - (car.sfiatoT || -9) > 1.3) { car.sfiatoT = time; PD.suoni.sfiato(P.turbo);   // al rilascio, su di giri: sfiato e scoppiettii (non a raffica)
     for (let k = 0; k < 2; k++) nuvola(car.x - ca * (P.mezzaL + 0.2), car.y - sa * (P.mezzaL + 0.2), car.vx * 0.9 - ca * 2, car.vy * 0.9 - sa * 2, k ? '#ffd76a' : '#ff9a3c', 0.95, 0.1 + k * 0.04, 1.2, 0.16 + k * 0.08); }
   car.gasPrima = car.gasFinto;
-  const der = sstep(0.1, 0.35, Math.abs(car.beta)), svPresa = lerp(car.st * 0.5, clamp(2.7 * car.w / Math.max(Math.abs(car.u), 3) * (car.u < 0 ? -1 : 1) + car.st * 0.13, -0.5, 0.5), sstep(3, 9, Math.abs(car.u)));   // (in presa, ad andatura, le ruote girano di quanto serve alla curva: poco, in velocità)
-  const sv = clamp(lerp(svPresa, car.beta * 0.85 + car.st * 0.22, der), -0.72, 0.72);
+  const sv = clamp(car.dst || 0, -0.8, 0.8);   // le ruote davanti si vedono girate di quanto lo sono davvero
   car.sterzoVis += (sv - car.sterzoVis) * Math.min(1, dt * 14);
   // il peso dell'auto, a vista: la carrozzeria si corica in curva, si siede in accelerazione e affonda il muso in frenata (le accelerazioni vere dell'ultimo passo, un po' addolcite)
   { const pv = car.velPrima || [car.vx, car.vy], ax = (car.vx - pv[0]) / dt, ay = (car.vy - pv[1]) / dt, aLon = clamp(ax * ca + ay * sa, -20, 20), aLat = clamp(-ax * sa + ay * ca, -20, 20); car.velPrima = [car.vx, car.vy];
@@ -368,7 +387,7 @@ function passo(dt) {
   // segni delle gomme e fumo (o terra, o spruzzi d'acqua)
   let suTerra = 0;
   for (let k = 0; k < 4; k++) {
-    const [lx, ly, dav] = m.ruote[k], wx = car.x + ca * lx - sa * ly, wy = car.y + sa * lx + ca * ly, f = dav ? (Math.abs(car.beta) > 0.45 ? slip * 0.6 : 0) + (car.freno && car.u > 6 ? 0.5 : 0) : slip, p = car.prec[k];
+    const [lx, ly, dav] = m.ruote[k], wx = car.x + ca * lx - sa * ly, wy = car.y + sa * lx + ca * ly, f = dav ? (Math.abs(car.beta) > 0.45 ? slip * 0.6 : 0) + (car.freno > 0.85 && car.u > 6 ? 0.5 : 0) + (car.sp > 10 ? 0.45 * sstep(1.5, 2.6, car.scivA || 0) : 0) : slip, p = car.prec[k];
     const su = MAPPA.fondoIn(M, wx, wy), terra = su === 0 || su === 3 || su === 4, bagnato = su === 6; if (terra) suTerra++;
     if (!bagnato && (f > 0.22 || (terra && car.sp > 3)) && p && Math.hypot(wx - p[0], wy - p[1]) < 3) MAPPA.segna(M, p[0], p[1], wx, wy, terra ? 0.3 + f * 0.5 : f * 0.9, terra);
     car.prec[k] = [wx, wy];
@@ -450,7 +469,7 @@ function motore() {
   if (!mot || !actx) return;
   const t = actx.currentTime;
   if (vuole) {
-    const Mt = mot.m.Mt; mot.m.suona(Math.max(Mt.minimo, car.rpm * Mt.rosso), car.gasFinto ? 1 : 0, car.limite || 0, VOL_MOTORE);
+    const Mt = mot.m.Mt; mot.m.suona(Math.max(Mt.minimo, car.rpm * Mt.rosso), clamp(car.gasFinto * 1.15, 0, 1), car.limite || 0, VOL_MOTORE);
     if (gom) { const liv = car.fuori >= 2 ? 0 : Math.max(car.slip, 0.3 * (car.stride || 0)) * Math.min(1, car.sp / 8), fr = 900 + Math.min(car.sp, 34) * 17;
       gom.g.gain.setTargetAtTime(0.9 * liv, t, 0.05); gom.f1.frequency.setTargetAtTime(fr, t, 0.08); gom.f2.frequency.setTargetAtTime(fr * 1.52, t, 0.08);
       gom.gt.gain.setTargetAtTime(0.5 * (car.suTerra || 0) * Math.min(1, car.sp / 18), t, 0.08); gom.ft.frequency.setTargetAtTime(260 + Math.min(car.sp, 30) * 14, t, 0.1); }
@@ -528,9 +547,22 @@ function hud(V) {
     c.globalAlpha = 1; }
   // i tasti e la leva
   const T = tasti();
-  for (const [kk2, lab, on] of [['A', opt.gasAuto ? 'MANO' : 'GAS', BTN.a], ['B', 'MANO', BTN.b], ['C', 'FRENO', BTN.c]]) { const t = T[kk2];
+  for (const [kk2, lab, on] of [['A', opt.comando === 2 ? 'MANO' : 'GAS', BTN.a], ['B', 'MANO', BTN.b || (LEVA.on && LEVA.mano)], ['C', 'FRENO', BTN.c]]) { const t = T[kk2]; if (!t) continue;
     c.globalAlpha = on ? 0.5 : 0.22; c.fillStyle = on ? '#ffd23f' : '#0c0f16'; c.beginPath(); c.arc(t.x, t.y, t.r, 0, 7); c.fill();
     c.globalAlpha = on ? 0.95 : 0.6; c.strokeStyle = '#ffffff'; c.lineWidth = q * 0.4; c.stroke(); c.globalAlpha = on ? 1 : 0.88; scr(lab, t.x, t.y + t.r * 0.125, t.r * 0.36, '#ffffff', 1, 800, 0.04); c.globalAlpha = 1; }
+  if (conLeva()) {   // la leva del gas: la guida, le due metà (in su il gas, in giù freno e retromarcia), il pomello dov'è la leva adesso
+    const Lv = leva(), lw = Lv.r * 0.5, v = LEVA.on ? (LEVA.mano ? 0 : LEVA.v) : (BTN.su || BTN.a ? 1 : BTN.giu || BTN.c ? -1 : 0), ky = Lv.cy - clamp(v, -1, 1) * Lv.hc * 0.88, su = Lv.cy - Lv.hc, giu = Lv.cy + Lv.hc;
+    c.globalAlpha = 0.26; c.fillStyle = '#0c0f16'; c.beginPath(); c.roundRect(Lv.x - lw, su - lw, lw * 2, Lv.hc * 2 + lw * 2, lw); c.fill();
+    c.globalAlpha = 0.6; c.strokeStyle = '#ffffff'; c.lineWidth = q * 0.4; c.stroke();
+    if (v > 0) { c.globalAlpha = 0.5; c.fillStyle = '#7fe08a'; c.beginPath(); c.roundRect(Lv.x - lw * 0.55, ky, lw * 1.1, Lv.cy - ky, lw * 0.4); c.fill(); }
+    else if (v < 0) { c.globalAlpha = 0.5; c.fillStyle = car.u < 0.6 ? '#ffd23f' : '#ff7a6a'; c.beginPath(); c.roundRect(Lv.x - lw * 0.55, Lv.cy, lw * 1.1, ky - Lv.cy, lw * 0.4); c.fill(); }
+    c.globalAlpha = 0.75; c.fillStyle = '#ffffff'; c.fillRect(Lv.x - lw * 1.25, Lv.cy - q * 0.25, lw * 2.5, q * 0.5);   // la tacca del folle
+    c.globalAlpha = 0.85; scr('GAS', Lv.x, su - lw * 0.15, Lv.r * 0.27, '#ffffff', 1, 800, 0.04); scr(car.u < 0.6 && v < 0 ? 'RETRO' : 'FRENO', Lv.x, giu + lw * 0.62, Lv.r * 0.25, '#ffffff', 1, 800, 0.04);
+    c.globalAlpha = LEVA.on ? 0.95 : 0.7; c.fillStyle = LEVA.on ? '#ffd23f' : '#e8e6e0'; c.beginPath(); c.arc(Lv.x, ky, Lv.r * 0.62, 0, 7); c.fill(); c.globalAlpha = 0.9; c.strokeStyle = '#10131a'; c.lineWidth = q * 0.5; c.stroke();
+    c.strokeStyle = '#10131a'; c.lineWidth = q * 0.45; for (const dy of [-0.2, 0, 0.2]) { c.beginPath(); c.moveTo(Lv.x - Lv.r * 0.3, ky + dy * Lv.r); c.lineTo(Lv.x + Lv.r * 0.3, ky + dy * Lv.r); c.stroke(); }
+    c.globalAlpha = 1;
+    if (time < 11 && !window.__pilota && !LEVA.on) { c.globalAlpha = 0.85 * (1 - Math.max(0, time - 9) / 2); const px = entra('giù freno e retro', q * 4.2, W * 0.3); scr('Leva: su gas', Lv.x - Lv.r * 1.4, Lv.cy - Lv.hc * 0.55, px, '#ffffff', 2, 800); scr('giù freno e retro', Lv.x - Lv.r * 1.4, Lv.cy - Lv.hc * 0.55 + px * 1.25, px, '#ffffff', 2, 800); c.globalAlpha = 1; }
+  }
   if (STICK.on) { const R = Math.min(W, H) * 0.14; c.globalAlpha = 0.25; c.fillStyle = '#e8e6e0'; c.beginPath(); c.arc(STICK.ox, STICK.oy, R, 0, 7); c.fill(); c.globalAlpha = 0.6; c.beginPath(); c.arc(STICK.ox + STICK.x * R, STICK.oy + STICK.y * R, R * 0.42, 0, 7); c.fill(); c.globalAlpha = 1; }
   else if (time < 9 && !window.__pilota) { c.globalAlpha = 0.8 * (1 - Math.max(0, time - 7) / 2); const px = entra('per sterzare', q * 4.6, W * 0.4); scr('Trascina qui', W * 0.25, H * 0.8, px, '#ffffff', 1, 800); scr('per sterzare', W * 0.25, H * 0.8 + px * 1.25, px, '#ffffff', 1, 800); c.globalAlpha = 1; }
 }
@@ -570,7 +602,7 @@ function apriMenu() {
   if (!(MONDO && M.base)) voce('COLORE: ' + AUTO3D.VERNICI[opt.vernice[opt.auto]][0].toUpperCase(), () => { opt.vernice[opt.auto] = (opt.vernice[opt.auto] + 1) % AUTO3D.VERNICI.length; opt.colori[opt.auto] = V2C[opt.vernice[opt.auto]]; salva('isola_opt', opt); cambiaAuto(); apriMenu(); });
   if (MONDO) voce('VISUALE: ' + MONDO.VISUALI[opt.visuale % MONDO.VISUALI.length].nome, () => { opt.visuale = (opt.visuale + 1) % MONDO.VISUALI.length; salva('isola_opt', opt); apriMenu(); });
   voce('FUMO: ' + PD.FUMI[opt.fumo][0], () => { opt.fumo = (opt.fumo + 1) % PD.FUMI.length; salva('isola_opt', opt); apriMenu(); });
-  voce('GAS: ' + (opt.gasAuto ? 'AUTOMATICO' : 'TASTO A'), () => { opt.gasAuto = 1 - opt.gasAuto; salva('isola_opt', opt); apriMenu(); });
+  voce('GAS: ' + ['LEVA', 'TASTI', 'AUTOMATICO'][opt.comando || 0], () => { opt.comando = ((opt.comando || 0) + 1) % 3; LEVA.on = false; LEVA.v = 0; dita.clear(); aggiornaTasti(); salva('isola_opt', opt); apriMenu(); });
   voce('SUONI: ' + (opt.suoni ? 'SI' : 'NO'), () => { opt.suoni = 1 - opt.suoni; PD.setVolume(opt.suoni ? 2 : 0); salva('isola_opt', opt); apriMenu(); });
   voce('DISEGNO: ' + (opt.qualita ? 'NITIDO' : 'LEGGERO'), () => { opt.qualita = 1 - opt.qualita; salva('isola_opt', opt); apriMenu(); });
   voce('CARTA E SALTI', () => { el.hidden = true; apriCarta(); });

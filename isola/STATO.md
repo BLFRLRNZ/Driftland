@@ -2,15 +2,41 @@
 
 Il gioco si chiama **Driftland** (deciso dall'utente il 6 dicembre). Repository GitHub: **BLFRLRNZ/Driftland** (creato dall'utente; `origin` di /home/claude/drift3d, ramo main: dopo ogni passo `git push origin main`). GitHub Pages lo deve accendere l'utente (Settings → Pages → ramo main, cartella principale); il sito si costruisce con `python3 sito.py` dalla cartella principale.
 
-Artifact «Driftland» (slug 189565bd-cfe2-493f-8793-5b0465700cf1): ultima versione pubblicata la **18**, id `1796567699-694b` (da passare come base_version alla prossima pubblicazione, dopo `list_files`). Si costruisce con `python3 build.py index.html` da questa cartella (i pezzi possono includerne altri: `/*@nome.js@*/`). Il vecchio «Driftland · garage» (slug b5246aee-9603-477d-9abb-486022bc41f1) è superato: chiedere all'utente se cancellarlo.
+Artifact «Driftland» (slug 189565bd-cfe2-493f-8793-5b0465700cf1): ultima versione pubblicata la **19**, id `1796570962-7183` (da passare come base_version alla prossima pubblicazione, dopo `list_files`). Si costruisce con `python3 build.py index.html` da questa cartella (i pezzi possono includerne altri: `/*@nome.js@*/`). Il vecchio «Driftland · garage» (slug b5246aee-9603-477d-9abb-486022bc41f1) è superato: chiedere all'utente se cancellarlo.
 Strumenti di prova in /home/claude/isola/strumenti (copia in isola/strumenti): vedi.py (foto in punti dati; angolo 9 = strada più vicina; `vis=N` sceglie la visuale), **alto.py** (telecamera libera: "x,y,verso,distanza,inclinazione", senza scritte sopra),
 guida.py (guida a fasi), giro.py (guida a caso con disegno), prove3.py (menu, tocco, verticale), base.py (garage), traffico.py, urti.py, citta.py (scorribanda), pista.py (pilota su tutte le strade), carta.py, foglio.py, js.py.
-**presa.js** (`node strumenti/presa.js [demo_auto.js]`: la guida in presa a tavolino: prontezza dello sterzo, strada che serve per una curva a gomito col gas / a piede alzato / frenando, cambio di corsia, cerchio a tutto sterzo),
-guida.py ora accetta fasi «passi|st|gas|mano|freno», `vis=N` e `lato=dist,incl[,angolo]` (telecamera libera sull'auto), pista.py [da:a] [auto] [alat] (il pilota conosce la presa nuova: provare anche con alat 11),
+**banco.js** (`node strumenti/banco.js [demo_auto.js]`: la guida a tavolino: linea retta, colpo di sterzo, tutto sterzo a vari gas (dove parte la coda), curva a gomito, rilascio/frenata/gas a fondo in curva, la ripresa, slalom, freno a mano, passo d'uomo, fondi scivolosi),
+guida.py accetta fasi «passi|st|gas|mano|freno», `vis=N` e `lato=dist,incl[,angolo]` (telecamera libera sull'auto), pista.py [da:a] [auto] [alat] (il pilota dosa il gas in curva e sterza secondo la curva: è la guida «pulita»),
+prove3.py prova anche la leva del gas col tocco (gas, freno, retromarcia, scivolata sul tasto MANO),
 **giri.py** pagina [minuti] (il traffico da solo per N minuti di gioco, con un rottame seminato in corsia ogni 25 s: conta marce indietro, scatti di sterzo, salti, fuori asfalto, contromano, auto sovrapposte, auto bloccate, stalli, aggiramenti),
 **manovre.py** pagina prefisso "strada,s,verso,k;x,y,angolo,dist,incl;quante;passi[;strada,dx,dy][;strada,s,verso,k,rotazione]" (fa nascere un'auto del traffico e la fotografa dall'alto mentre fa la manovra; il quinto pezzo forza una svolta, il sesto mette un rottame).
 
-## Guida in presa (chiesto il 6 dicembre, ore 15:09: «la macchina non gira, non è reattiva; il drift va bene così, ma sul resto la macchina non va bene… più realistica»)
+## Guida come una vera trazione posteriore + leva del gas (chiesto il 6 dicembre, ore 15:57)
+
+«Quando giri adesso rallenta, frena molto la macchina. In una macchina vera a trazione posteriore, quando acceleri e giri troppo, vai in testacoda. Vorrei una fisica di guida più simile a una macchina vera.
+Come acceleratore, invece che un tasto, una leva: avanti accelera al massimo, tutta indietro prima frena, poi da fermi continua in retromarcia.»
+FATTO, provato al banco e nel gioco, pubblicato (versione 19: l'id è in cima). La «guida in presa» del pomeriggio (sezione sotto: strisciata, cerchio sulla spinta, prontezza) NON C'È PIÙ: il passo dell'auto è stato riscritto.
+- **Il modello** (`passetto`/`passoAuto` in src/demo_auto.js; i parametri sono spiegati lì, sopra AUTO): due assi. Per ogni asse l'angolo di deriva delle gomme e la loro curva (salgono fino al picco, poi scivolano tenendo l'88%);
+  carico che si sposta accelerando/frenando (h/passo) con gomme che rendono un po' meno se più caricate; cerchio di aderenza: quel che la gomma spende in avanti (motore alle ruote dietro, freni 76% davanti) non c'è più di lato
+  (dietro, col gas, resta almeno `giroPieno` = 30%); freno a mano = ruote dietro bloccate che strisciano; la rotazione dell'auto nasce dalle forze (non è più comandata). Passetti da 1/240 s; sotto i 3,5 m/s l'auto segue le ruote (cinematica).
+  Niente più «der», «tieni l'angolo», strisciata, prontezza: quello che succede viene dalle forze.
+- **Lo sterzo**: la leva gira le ruote (c.dst, quello che si vede). Ad andatura a fondo corsa dà la sterzata della curva più stretta che le gomme reggono (`ayMax`, `sterzoAlta`). Unico aiuto: quando il retrotreno scivola (deriva dietro oltre il picco)
+  le ruote davanti seguono da sole la direzione della corsa (`allinea` 0,85: il controsterzo viene da sé lasciando la leva); ma se la leva è tenuta dalla parte della sbandata l'aiuto sparisce, e l'auto si gira.
+- **Che cosa fa** (banco, GT): tutto sterzo e gas fino a 0,7 → gira pulita e intanto accelera (niente più rallentamento finto); gas 0,85 → la coda parte piano; gas a fondo sotto i ~90 km/h → testacoda in 1,5 s (oltre, il motore non ce la fa: giusto);
+  da fermi tutto sterzo e tutto gas → il tondo. Leva al centro (anche a gas giù) → si riprende da sola in 1-1,5 s. Rilascio in curva → il muso entra (5-15° di traverso) ma non si gira. Frenata a fondo in curva → stabile, gira poco; a metà freno gira.
+  Freno a mano → 45-70° di traverso dopo un secondo, poi con gas a metà tiene un paio di secondi e torna dritta. Slalom a 90 e 140 km/h: composta. Furetto: più leggero, la coda parte col gas solo sotto i 50 km/h.
+  Tenuta di lato ~1,1 g (prima 1,5 finti): 0-100 in 4,2 s (GT) e 5,1 s (Furetto), frenata da 100 in 37 m.
+- **La leva del gas** (demo.js: LEVA, leva(), valoreLeva, suLeva, comandi): guida verticale a destra, il dito la prende ovunque nella sua fascia; in su il gas (proporzionale, a fondo prima del bordo), al centro un po' di folle,
+  in giù il freno e, da fermi, la retromarcia (è passoAuto che passa dal freno alla retromarcia sotto i 0,6 m/s). Lasciata torna al centro. Il tasto MANO sta alla sua sinistra: il pollice può scivolarci sopra dalla leva e tornare.
+  Con la leva, la leva dello sterzo non frena più tirandola indietro. Menu: GAS: LEVA / TASTI / AUTOMATICO (`opt.comando` 0/1/2); coi tasti e in automatico il gas cala del 32% a tutto sterzo (un tasto non si dosa). Tastiera: frecce, X, C, Z/spazio.
+- **Effetti**: fumo e segni dalle gomme dietro quando scivolano davvero (deriva oltre il picco, slittamento del motore, freno a mano), segni davanti in frenata forte e in sottosterzo, motore che va su di giri quando le ruote slittano, fischio vicino al limite,
+  ruote davanti disegnate all'angolo vero. Suggerimenti: «CODA CHE PARTE? MENO GAS, LEVA AL CENTRO» (tre volte), scritta sulla leva nei primi secondi. Tolto «CURVA LARGA?».
+- **Prove**: banco.js; robustezza (comandi, fondi e passi di tempo a caso per 576 mila passi: nessun numero impazzito; da ferma non si muove; retromarcia); nel gioco: pilota su tutte le 70 strade nei due versi con le due auto (138/140 ciascuna, zero botte: fuori solo il sentiero del parco),
+  scorribanda in città, urti, giro a caso, menu, tocco con la leva, base. NON provato: il telefono vero e la sensazione al pollice (soprattutto: quanto è facile tenere una derapata con leva e sterzo).
+- **Se l'utente la vuole diversa** (numeri in AUTO): coda che parte prima/dopo col gas = `spinta` (e `giroPieno`); più stabile al rilascio/in frenata = `muD` più alto o `h` più basso, `rf`; più pronta/pigra a girarsi = `kz`; più aiuto nel controsterzo = `allinea`;
+  più aderenza in generale = `muA` e `muD` insieme; derapata più lunga col freno a mano = `muMano` più basso.
+
+## (superata dalla sezione qui sopra) Guida in presa (chiesto il 6 dicembre, ore 15:09: «la macchina non gira, non è reattiva; il drift va bene così, ma sul resto la macchina non va bene… più realistica»)
 
 FATTO, provato al banco e nel gioco, pubblicato (versione 18). Tutto in `passoAuto` (src/demo_auto.js), e vale solo a retrotreno a posto e gomme sotto il picco (`inPresa`): in derapata non cambia niente
 (50 righe di derapata del banco confrontate prima/dopo: uguali entro l'ultima cifra).
