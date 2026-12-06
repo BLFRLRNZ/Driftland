@@ -773,6 +773,24 @@ function creaIsola() {
     // ======================================================================
     B.dopo(() => {
       const r = rng(121);
+      // LA BASE: il nostro garage. Un capannone scuro con la serranda sulla strada, il più vicino possibile alla partenza: ci si ferma davanti e si entra.
+      {
+        const P0 = [1110, 1250], LB = 16, DB = 12; let best = null;
+        for (const Rs of M.strade) { if (!Rs.marc || Rs.fondo === 'pave' || (Rs.tipo !== 'viale' && Rs.tipo !== 'strada')) continue;
+          for (const [a, b] of B.liberi(Rs)) for (let s = a + 12; s < b - 12; s += 6) { const q = puntoA(Rs.Ln, s); if (Math.abs(Math.sin(2 * q.h)) > 0.05) continue;   // solo lungo le strade dritte, nord-sud o est-ovest
+            for (const lato of [-1, 1]) { const nx = -Math.sin(q.h) * lato, ny = Math.cos(q.h) * lato, d = Rs.hw + Rs.marc + 0.5 + DB / 2, cx = q.x + nx * d, cy = q.y + ny * d, dist = Math.hypot(cx - P0[0], cy - P0[1]);
+              if ((best && dist >= best.dist) || !B.libero(rett(cx, cy, LB + 3, DB + 2, q.h), 1 | 2 | 8 | 16)) continue; best = { dist, Rs, q, nx, ny, cx, cy }; } } }
+        if (best) { const { Rs, q, nx, ny, cx, cy } = best, ex = -nx, ey = -ny, f = rett(cx, cy, LB, DB, q.h);   // (ex, ey): dalla base verso la strada
+          const px = cx + ex * DB / 2, py = cy + ey * DB / 2, fondo = Rs.marc + 0.7, zx = px + ex * fondo / 2, zy = py + ey * fondo / 2, piazz = rett(zx, zy, 8.4, fondo + 0.4, q.h);   // la serranda, e il piazzale che va dal muro all'asfalto
+          B.edificio(f, 6.5, { muro: '#2b2e36', fin: 'nessuna', coltetto: '#20232a', nudo: true, bordo: '#ffd23f' });
+          B.poli(piazz, 'asfaltoV', 6.4); B.occPoli(piazz, 2 | 8);
+          B.segno(7.2, scatola(piazz, 1), g => { g.strokeStyle = '#ffd23f'; g.lineWidth = 0.24; g.beginPath(); piazz.forEach((v, i) => i ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1])); g.closePath(); g.stroke();
+            g.save(); g.translate(zx, zy); g.rotate(Math.atan2(nx, -ny)); g.scale(0.1, 0.1); g.font = '800 15px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffd23f'; g.fillText('GARAGE', 0, 1); g.restore(); });
+          M.base = { x: px, y: py, nx: ex, ny: ey, tx: Math.cos(q.h), ty: Math.sin(q.h), zona: [zx, zy], esce: Math.atan2(ey, ex), larg: 5.4, alto: 3.7, poli: f, alt: 6.5, cx, cy, lato: Math.min(LB, DB) - 1.5,
+            fuori: [zx + ex * (fondo / 2 + Rs.hw * 0.5), zy + ey * (fondo / 2 + Rs.hw * 0.5), Math.atan2(ex, -ey)] };   // dove ci si ritrova uscendo: in strada, nella corsia davanti alla base
+          B.luogo('LA BASE', rett(cx + ex * 5, cy + ey * 5, LB + 8, DB + 16, q.h), { liv: 2 });
+          B.partenzaIn('LA BASE', zx + ex * (fondo / 2 + Rs.hw * 0.5), zy + ey * (fondo / 2 + Rs.hw * 0.5), Math.atan2(ny, nx)); }
+      }
       for (const Rs of M.strade) {
         if (!Rs.marc || Rs.fondo === 'pave') continue;
         const liberi = B.liberi(Rs), passoL = Rs.tipo === 'viale' ? 26 : 30;

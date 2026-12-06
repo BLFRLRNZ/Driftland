@@ -3,8 +3,8 @@
 Gioco di drift in 3D su un'isola da esplorare, da giocare sul telefono in orizzontale e a tutto schermo.
 Tutto è fatto a mano in JavaScript e WebGL 2, senza librerie e senza immagini: auto, isola e interfaccia sono disegnate dal codice.
 
-- **Il gioco** (`index.html`): l'Isola del Traverso in 3D, con la telecamera dall'alto inclinata (nel menu ci sono anche una visuale media e una da dietro), traffico, oggetti da travolgere, punti per le derapate.
-- **Il garage** (`garage.html`): i modelli di auto (Kaminari GT e Furetto) con vernici, alettoni e cerchi da scegliere. L'auto montata qui è quella che si guida nel gioco.
+- **L'isola**: l'Isola del Traverso in 3D, con la telecamera dall'alto inclinata (nel menu ci sono anche una visuale media e una da dietro), traffico, oggetti da travolgere, punti per le derapate.
+- **La base**: un capannone con la serranda, vicino alla partenza (sulla minimappa è il quadratino giallo con la G). Ci si ferma davanti alla serranda e si entra nel **garage**: i modelli di auto (Kaminari GT e Furetto) con vernici, alettoni e cerchi da scegliere. Si esce in strada con l'auto montata.
 
 ## Come è fatto
 
@@ -14,7 +14,7 @@ Tutto è fatto a mano in JavaScript e WebGL 2, senza librerie e senza immagini: 
 | `isola/src/` | la mappa (`mappa.js`, `isola.js`), il mondo 3D (`mondo3d.js`), la guida e il traffico (`demo.js`) |
 | `icons/`, `manifest.webmanifest`, `sw.js` | quello che serve per installare il gioco sul telefono e usarlo senza rete |
 
-Per ricostruire il sito dopo una modifica: `python3 sito.py` (scrive `index.html` e `garage.html`).
+Per ricostruire il sito dopo una modifica: `python3 sito.py` (scrive `index.html`, il gioco intero).
 Le singole pagine si costruiscono anche da sole con `python3 build.py [uscita]` (garage) e `python3 isola/build.py [uscita]` (isola).
 Lo stato dei lavori e i prossimi passi sono in `isola/STATO.md`.
 

@@ -14,7 +14,7 @@ let MONDO = null, tempoDis = 0, scala3 = 1; const GLC = document.getElementById(
 const opt = Object.assign({ auto: 0, colori: [0, 4], vernice: [0, 6], visuale: 0, fumo: 0, gasAuto: 0, suoni: 1, qualita: 1 }, LS('isola_opt', {}));
 const V2C = [0, 1, 1, 7, 3, 8, 4, 6, 2, 5, 9];
 // le scelte fatte nel garage (modello, vernice, alettone, cerchi): si leggono quando garage e gioco stanno sullo stesso sito
-const GAR = LS('drift3d_garage', null), pezzoGar = (nome, serie) => GAR && Array.isArray(GAR[nome]) && GAR[nome][opt.auto] != null ? GAR[nome][opt.auto] : serie;
+let GAR = LS('drift3d_garage', null) || { modello: 0, colori: [4, 8], ala: [1, 1], cerchi: [0, 1] }; const pezzoGar = (nome, serie) => GAR && Array.isArray(GAR[nome]) && GAR[nome][opt.auto] != null ? GAR[nome][opt.auto] : serie;
 if (GAR) { if (GAR.modello === 0 || GAR.modello === 1) opt.auto = GAR.modello; if (Array.isArray(GAR.colori)) opt.vernice = [GAR.colori[0] || 0, GAR.colori[1] || 0]; }   // la vernice nuova e il colore più vicino dell'auto vecchia (che resta di scorta)
 const scoperti = new Set(LS('isola_scoperti', []));
 const G = { punti: 0, best: 0, rotti: 0, der: { on: false, p: 0, m: 1, lato: 0, fine: 0, dur: 0 }, zonaT: 0, sfioraT: 0, tempo: 0 };
@@ -220,8 +220,26 @@ function traffico(dt) {
   }
   if (tolte) MAPPA.rifaiGrigliaCose(M);
 }
+// ---------- la base: ci si ferma davanti alla serranda e si entra nel garage (che sta dentro il gioco) ----------
+let garage = null, inGarage = false, baseArmata = true, baseVista = false;
+function entraInGarage() {
+  if (inGarage || !AUTO3D.garage) return; inGarage = true; pausa = true; PD.setVolume(0);
+  const ospite = document.getElementById('garage'); ospite.hidden = false;
+  if (!garage) garage = AUTO3D.garage(ospite, { esci: esciDalGarage }); else garage.apri();
+}
+function esciDalGarage(st) {   // si torna in strada con l'auto montata: sul piazzale, col muso verso la via
+  GAR = st; opt.auto = st.modello; opt.vernice = st.colori.slice(); opt.colori[opt.auto] = V2C[opt.vernice[opt.auto]] || 0; salva('isola_opt', opt);
+  document.getElementById('garage').hidden = true; garage.chiudi(); inGarage = false; pausa = false; PD.setVolume(opt.suoni ? 2 : 0);
+  const b = M.base; metti(b.fuori[0], b.fuori[1], b.fuori[2]); baseArmata = false; fumo = []; msg = null; ultimo = performance.now();
+}
+function base() {
+  const b = M.base; if (!b || !MONDO || inGarage) return; const d = Math.hypot(car.x - b.zona[0], car.y - b.zona[1]);
+  if (!baseArmata) { if (d > 9) baseArmata = true; return; }   // appena usciti: prima ci si allontana, poi la serranda torna a funzionare
+  if (d < 26 && !baseVista) { baseVista = true; dici('FERMATI DAVANTI ALLA SERRANDA PER ENTRARE', '#ffd23f'); } else if (d > 40) baseVista = false;
+  if (d < 3.4 && car.sp < 2.2) entraInGarage();
+}
 function passo(dt) {
-  traffico(dt);
+  traffico(dt); base();
   time += dt; G.tempo += dt;
   if (msg && (msg.l += dt) > 1.6) msg = null;
   if (banner && (banner.l += dt) > 3) banner = null;
@@ -382,6 +400,9 @@ function hud(V) {
     c.setTransform(1, 0, 0, 1, 0, 0); c.strokeStyle = 'rgba(8,10,16,0.5)'; c.lineWidth = q * 1.2; c.beginPath(); c.arc(mm.x, mm.y, mm.r + q * 0.35, 0, 7); c.stroke(); c.strokeStyle = 'rgba(255,255,255,0.92)'; c.lineWidth = q * 0.35; c.beginPath(); c.arc(mm.x, mm.y, mm.r, 0, 7); c.stroke();
     // l'auto
     const a = car.a + V.phi; c.save(); c.translate(mm.x, mm.y); c.rotate(a); c.fillStyle = '#ffd23f'; c.strokeStyle = 'rgba(0,0,0,0.75)'; c.lineWidth = q * 0.35; c.lineJoin = 'round'; c.beginPath(); c.moveTo(q * 2.5, 0); c.lineTo(-q * 1.8, -q * 1.7); c.lineTo(-q * 0.9, 0); c.lineTo(-q * 1.8, q * 1.7); c.closePath(); c.fill(); c.stroke(); c.restore();
+    // la base, segnata in giallo (sul bordo, se è lontana)
+    if (M.base) { const dx = M.base.x - car.x, dy = M.base.y - car.y, sc2 = mm.r / 260; let bx = (dx * Math.cos(V.phi) - dy * Math.sin(V.phi)) * sc2, by = (dx * Math.sin(V.phi) + dy * Math.cos(V.phi)) * sc2; const dl = Math.hypot(bx, by), lim = mm.r - q * 1.8; if (dl > lim) { bx *= lim / dl; by *= lim / dl; }
+      c.fillStyle = '#ffd23f'; c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = q * 0.3; c.beginPath(); c.roundRect(mm.x + bx - q * 1.5, mm.y + by - q * 1.5, q * 3, q * 3, q * 0.7); c.fill(); c.stroke(); scr('G', mm.x + bx, mm.y + by + q * 0.92, q * 2.5, '#14161c', 1, 800); }
     // il nord
     const nx = mm.x + Math.cos(-Math.PI / 2 + V.phi) * (mm.r - q * 2.6), ny = mm.y + Math.sin(-Math.PI / 2 + V.phi) * (mm.r - q * 2.6); scr('N', nx, ny + q * 1.0, q * 2.8, '#ffffff', 1, 800);
   }
@@ -443,9 +464,9 @@ function apriMenu() {
   const v = document.getElementById('voci'); v.innerHTML = '';
   const voce = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { PD.audioUnlock(); f(); }; v.appendChild(b); return b; };
   voce('RIPRENDI', chiudiTutto);
-  if (window.__SITO) voce('GARAGE: SCEGLI E MONTA I PEZZI', () => { location.href = 'garage.html'; });
-  voce('AUTO: ' + PD.AUTO[opt.auto].nome, () => { opt.auto = 1 - opt.auto; salva('isola_opt', opt); cambiaAuto(); apriMenu(); });
-  voce('COLORE: ' + AUTO3D.VERNICI[opt.vernice[opt.auto]][0].toUpperCase(), () => { opt.vernice[opt.auto] = (opt.vernice[opt.auto] + 1) % AUTO3D.VERNICI.length; opt.colori[opt.auto] = V2C[opt.vernice[opt.auto]]; salva('isola_opt', opt); cambiaAuto(); apriMenu(); });
+  if (MONDO && M.base) voce('VAI ALLA BASE (IL GARAGE)', () => { const p = M.partenze.find(q => q.nome === 'LA BASE'); if (p) { metti(p.x, p.y, p.a); fumo = []; } chiudiTutto(); });
+  if (!(MONDO && M.base)) voce('AUTO: ' + PD.AUTO[opt.auto].nome, () => { opt.auto = 1 - opt.auto; salva('isola_opt', opt); cambiaAuto(); apriMenu(); });
+  if (!(MONDO && M.base)) voce('COLORE: ' + AUTO3D.VERNICI[opt.vernice[opt.auto]][0].toUpperCase(), () => { opt.vernice[opt.auto] = (opt.vernice[opt.auto] + 1) % AUTO3D.VERNICI.length; opt.colori[opt.auto] = V2C[opt.vernice[opt.auto]]; salva('isola_opt', opt); cambiaAuto(); apriMenu(); });
   if (MONDO) voce('VISUALE: ' + MONDO.VISUALI[opt.visuale % MONDO.VISUALI.length].nome, () => { opt.visuale = (opt.visuale + 1) % MONDO.VISUALI.length; salva('isola_opt', opt); apriMenu(); });
   voce('FUMO: ' + PD.FUMI[opt.fumo][0], () => { opt.fumo = (opt.fumo + 1) % PD.FUMI.length; salva('isola_opt', opt); apriMenu(); });
   voce('GAS: ' + (opt.gasAuto ? 'AUTOMATICO' : 'TASTO A'), () => { opt.gasAuto = 1 - opt.gasAuto; salva('isola_opt', opt); apriMenu(); });
@@ -464,7 +485,7 @@ document.getElementById('chiudiCarta').onclick = chiudiTutto;
 let ultimo = performance.now(), acc = 0, lenti = 0, contati = 0;
 function ciclo(t) {
   requestAnimationFrame(ciclo);
-  if (window.__fermo) { ultimo = t; return; }
+  if (window.__fermo || inGarage) { ultimo = t; return; }
   let dt = (t - ultimo) / 1000; ultimo = t; if (dt > 0.1) dt = 0.1;
   if (!pausa) { acc += dt; while (acc >= 1 / 60) { passo(1 / 60); acc -= 1 / 60; } }
   const t0 = performance.now(); disegna(); const td = performance.now() - t0;
@@ -492,6 +513,6 @@ function avvia() {
     requestAnimationFrame(t => { ultimo = t; requestAnimationFrame(ciclo); });
   }, 30);
 }
-window.__demo = { get M() { return M; }, get car() { return car; }, get G() { return G; }, cam, metti, saltaA, passo: n => { for (let i = 0; i < n; i++) passo(1 / 60); }, disegna, apriCarta, apriMenu, chiudiTutto, opt, get mondo() { return MONDO; }, get fumo() { return fumo; }, get traffico() { return TRAF; } };
+window.__demo = { get M() { return M; }, get car() { return car; }, get G() { return G; }, cam, metti, saltaA, passo: n => { for (let i = 0; i < n; i++) passo(1 / 60); }, disegna, apriCarta, apriMenu, chiudiTutto, opt, get mondo() { return MONDO; }, get fumo() { return fumo; }, get traffico() { return TRAF; }, get inGarage() { return inGarage; }, get garage() { return garage; }, entraInGarage };
 avvia();
 })();

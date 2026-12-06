@@ -10,6 +10,7 @@
   html, body { margin: 0; height: 100%; background: #1b1f24; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
   canvas#cv, canvas#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; }
   canvas#gl { z-index: 0; } canvas#cv { z-index: 1; }
+  #garage { position: fixed; inset: 0; z-index: 40; background: #090a0c; } #garage[hidden] { display: none; }
   :root { --f: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
   .bt { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); z-index: 5; font: 700 12px/1 var(--f); letter-spacing: 0.08em; color: #fff;
     background: rgba(12,14,20,0.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.4); padding: 10px 14px; border-radius: 999px; }
@@ -42,6 +43,7 @@
 <body>
 <canvas id="gl"></canvas>
 <canvas id="cv"></canvas>
+<div id="garage" hidden></div>
 <div id="notch"></div>
 <button class="bt" id="bcarta">CARTA</button>
 <button class="bt" id="bmenu">MENU</button>
@@ -1868,6 +1870,24 @@ function creaIsola() {
     // ======================================================================
     B.dopo(() => {
       const r = rng(121);
+      // LA BASE: il nostro garage. Un capannone scuro con la serranda sulla strada, il più vicino possibile alla partenza: ci si ferma davanti e si entra.
+      {
+        const P0 = [1110, 1250], LB = 16, DB = 12; let best = null;
+        for (const Rs of M.strade) { if (!Rs.marc || Rs.fondo === 'pave' || (Rs.tipo !== 'viale' && Rs.tipo !== 'strada')) continue;
+          for (const [a, b] of B.liberi(Rs)) for (let s = a + 12; s < b - 12; s += 6) { const q = puntoA(Rs.Ln, s); if (Math.abs(Math.sin(2 * q.h)) > 0.05) continue;   // solo lungo le strade dritte, nord-sud o est-ovest
+            for (const lato of [-1, 1]) { const nx = -Math.sin(q.h) * lato, ny = Math.cos(q.h) * lato, d = Rs.hw + Rs.marc + 0.5 + DB / 2, cx = q.x + nx * d, cy = q.y + ny * d, dist = Math.hypot(cx - P0[0], cy - P0[1]);
+              if ((best && dist >= best.dist) || !B.libero(rett(cx, cy, LB + 3, DB + 2, q.h), 1 | 2 | 8 | 16)) continue; best = { dist, Rs, q, nx, ny, cx, cy }; } } }
+        if (best) { const { Rs, q, nx, ny, cx, cy } = best, ex = -nx, ey = -ny, f = rett(cx, cy, LB, DB, q.h);   // (ex, ey): dalla base verso la strada
+          const px = cx + ex * DB / 2, py = cy + ey * DB / 2, fondo = Rs.marc + 0.7, zx = px + ex * fondo / 2, zy = py + ey * fondo / 2, piazz = rett(zx, zy, 8.4, fondo + 0.4, q.h);   // la serranda, e il piazzale che va dal muro all'asfalto
+          B.edificio(f, 6.5, { muro: '#2b2e36', fin: 'nessuna', coltetto: '#20232a', nudo: true, bordo: '#ffd23f' });
+          B.poli(piazz, 'asfaltoV', 6.4); B.occPoli(piazz, 2 | 8);
+          B.segno(7.2, scatola(piazz, 1), g => { g.strokeStyle = '#ffd23f'; g.lineWidth = 0.24; g.beginPath(); piazz.forEach((v, i) => i ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1])); g.closePath(); g.stroke();
+            g.save(); g.translate(zx, zy); g.rotate(Math.atan2(nx, -ny)); g.scale(0.1, 0.1); g.font = '800 15px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffd23f'; g.fillText('GARAGE', 0, 1); g.restore(); });
+          M.base = { x: px, y: py, nx: ex, ny: ey, tx: Math.cos(q.h), ty: Math.sin(q.h), zona: [zx, zy], esce: Math.atan2(ey, ex), larg: 5.4, alto: 3.7, poli: f, alt: 6.5, cx, cy, lato: Math.min(LB, DB) - 1.5,
+            fuori: [zx + ex * (fondo / 2 + Rs.hw * 0.5), zy + ey * (fondo / 2 + Rs.hw * 0.5), Math.atan2(ex, -ey)] };   // dove ci si ritrova uscendo: in strada, nella corsia davanti alla base
+          B.luogo('LA BASE', rett(cx + ex * 5, cy + ey * 5, LB + 8, DB + 16, q.h), { liv: 2 });
+          B.partenzaIn('LA BASE', zx + ex * (fondo / 2 + Rs.hw * 0.5), zy + ey * (fondo / 2 + Rs.hw * 0.5), Math.atan2(ny, nx)); }
+      }
       for (const Rs of M.strade) {
         if (!Rs.marc || Rs.fondo === 'pave') continue;
         const liberi = B.liberi(Rs), passoL = Rs.tipo === 'viale' ? 26 : 30;
@@ -3269,6 +3289,17 @@ function creaMondo(M, canvas) {
   }
   for (const e of M.edifici) for (const P of e.parti) parte(P);
   for (const s of M.muri) muretto(s);
+  let texBase3 = null;
+  if (M.base) { const b = M.base, K = cella(b.cx, b.cy), N = [b.nx, b.ny, 0], GI = col3('#ffd23f'), at = (u, z, o) => [b.x + b.tx * u + b.nx * o, b.y + b.ty * u + b.ny * o, z], hw = b.larg / 2, za = b.alto;
+    for (let q = 0; q < 12; q++) K.quad(at(-hw, q * za / 12, 0.06), at(hw, q * za / 12, 0.06), at(hw, (q + 1) * za / 12, 0.06), at(-hw, (q + 1) * za / 12, 0.06), N, col3(q % 2 ? '#8b9199' : '#777d85'));   // la serranda, a doghe
+    K.quad(at(-hw - 0.3, 0, 0.09), at(-hw, 0, 0.09), at(-hw, za + 0.3, 0.09), at(-hw - 0.3, za + 0.3, 0.09), N, GI); K.quad(at(hw, 0, 0.09), at(hw + 0.3, 0, 0.09), at(hw + 0.3, za + 0.3, 0.09), at(hw, za + 0.3, 0.09), N, GI); K.quad(at(-hw, za, 0.09), at(hw, za, 0.09), at(hw, za + 0.3, 0.09), at(-hw, za + 0.3, 0.09), N, GI);
+    const p = b.poli, n = p.length; for (let i = 0; i < n; i++) { const a = p[i], c = p[(i + 1) % n], L = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; let wx = (c[1] - a[1]) / L, wy = -(c[0] - a[0]) / L; if ((a[0] - b.cx) * wx + (a[1] - b.cy) * wy < 0) { wx = -wx; wy = -wy; }
+      K.quad([a[0] + wx * 0.07, a[1] + wy * 0.07, b.alt - 1.15], [c[0] + wx * 0.07, c[1] + wy * 0.07, b.alt - 1.15], [c[0] + wx * 0.07, c[1] + wy * 0.07, b.alt - 0.5], [a[0] + wx * 0.07, a[1] + wy * 0.07, b.alt - 0.5], [wx, wy, 0], GI); }   // la fascia gialla tutt'intorno
+    // la scritta sul tetto, che si legge arrivando dalla strada
+    const cv = tela(512, 512), g = cv.getContext('2d'); g.fillStyle = '#20232a'; g.fillRect(0, 0, 512, 512); g.translate(256, 256); g.rotate(Math.atan2(-b.nx, b.ny));
+    g.strokeStyle = '#ffd23f'; g.lineWidth = 10; g.strokeRect(-236, -150, 472, 300); g.fillStyle = '#ffd23f'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = 'italic 800 76px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; g.fillText('DRIFTLAND', 0, -22); g.font = '700 34px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; g.fillStyle = '#e8e6e0'; g.fillText('G A R A G E', 0, 62);
+    texBase3 = tess(cv, true); }
   const nEd = cant.map(K => K ? K.i.length : 0);
   for (const o of M.alti) { if (o.t === 'albero') albero(o); else if (o.t === 'pino') pino(o); else if (o.t === 'palma') palma(o); }
   const celle = []; let nTri = 0;
@@ -3369,7 +3400,7 @@ function creaMondo(M, canvas) {
     gl.useProgram(pC.p); gl.uniformMatrix4fv(pC.U.uInv, false, inv); gl.uniform3fv(pC.U.uSoleD, SOLE); gl.uniform4fv(pC.U.uNeb, NEB); gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0);
     // il terreno, dal più largo al più fino (ognuno copre il precedente dove c'è)
     gl.useProgram(pT.p); gl.uniformMatrix4fv(pT.U.uVP, false, VPm); gl.uniform3fv(pT.U.uCam, eye); gl.uniform4fv(pT.U.uNeb, NEB); gl.uniform1i(pT.U.uT, 0); gl.uniform1i(pT.U.uNub, 1); gl.uniform3fv(pT.U.uNubi, nubi); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texNubi); gl.activeTexture(gl.TEXTURE0);
-    const pezzo = (tex, x0, y0, lato, u0, du) => { gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform4f(pT.U.uQ, x0, y0, lato, 0); gl.uniform4f(pT.U.uUV, u0, u0, du, du); gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0); };
+    const pezzo = (tex, x0, y0, lato, u0, du, z = 0) => { gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform4f(pT.U.uQ, x0, y0, lato, z); gl.uniform4f(pT.U.uUV, u0, u0, du, du); gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0); };
     pezzo(texMare, -12000, -12000, 26048, 0, 1); pezzo(texBase, 0, 0, M.W, 0, 1);
     const daFare = [], t0 = performance.now();
     for (let li = 0; li < LIV.length; li++) { const Lv = LIV[li], la = Lv.lato, n = Math.ceil(M.W / la);
@@ -3401,6 +3432,10 @@ function creaMondo(M, canvas) {
     gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW);
     gl.useProgram(pM.p); gl.uniformMatrix4fv(pM.U.uVP, false, VPm); gl.uniformMatrix4fv(pM.U.uM, false, ID); gl.uniform3fv(pM.U.uCam, eye); gl.uniform3fv(pM.U.uSoleD, SOLE); gl.uniform4fv(pM.U.uNeb, NEB); gl.uniform1i(pM.U.uNub, 1); gl.uniform3fv(pM.U.uNubi, nubi); gl.uniform4f(pM.U.uAuto, car.x, -car.y, 0.7, Math.max(3.0, CAM.dist * 0.2));
     stat.celle = 0; for (const c of celle) { const d = Math.hypot(c.cx - ex, c.cy - ey) - c.rad; if (d > 950 || !vede(c.cx, c.cy, c.rad, c.alta)) continue; stat.celle++; gl.bindVertexArray(c.vao); gl.drawElements(gl.TRIANGLES, d > 430 ? c.nEd : c.nTot, gl.UNSIGNED_INT, 0); }
+    // la scritta sul tetto della base
+    if (texBase3 && vede(M.base.cx, M.base.cy, 14, 6)) { const b = M.base, tb = (eye[2] - b.alt) / (eye[2] - 0.7), ix = ex + (car.x - ex) * tb, iy = ey + (car.y - ey) * tb;
+      if (eye[2] > b.alt && Math.abs(ix - b.cx) < b.lato / 2 + 3 && Math.abs(iy - b.cy) < b.lato / 2 + 3) { /* la scritta coprirebbe l'auto: non si disegna, e il tetto sotto si apre da solo */ } else {
+      gl.disable(gl.CULL_FACE); gl.useProgram(pT.p); gl.bindVertexArray(quadro.vao); pezzo(texBase3, b.cx - b.lato / 2, b.cy - b.lato / 2, b.lato, 0, 1, b.alt + 0.04); gl.enable(gl.CULL_FACE); gl.useProgram(pM.p); } }
     // i pali, in piedi o stesi a terra
     stat.pali = 0; for (const o of MAPPA.altiVicini(M, ex + fx * 120, ey + fy * 120, 150)) { if (!o.C || !o.C.palo || !vede(o.x, o.y, 5, 3.5)) continue; let g = PALI[o.t] || PALI.cartello; stat.pali++;
       if (o.t === 'semaforo' && !o.giu) { const tq = ((S.t !== undefined ? S.t : tempo) + ((Math.round(((o.a || 0) - PI * 1.25) / (PI / 2)) & 1) ? 8 : 0)) % 16; g = PALI.sem[tq < 6.5 ? 2 : tq < 8 ? 1 : 0]; }   // verde, giallo, rosso: a turno le due direzioni dell'incrocio
@@ -3438,7 +3473,168 @@ function creaMondo(M, canvas) {
   return { disegna, ruote: (q, ala, cer) => prep(q, ala, cer).ruote, VERNICI, stat, VISUALI, info: { triangoli: nTri, celle: celle.length, base: Math.round(tempoBase) } };
 }
 
-return { mondo: creaMondo, VERNICI };
+// ---------- il garage, dentro il gioco: la stessa pagina del garage, chiusa in un riquadro tutto suo (stili e nomi non si mescolano con quelli del gioco) ----------
+const GARAGE_STILE = `html, body { margin: 0; height: 100%; background: #090a0c; overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: #f2f3f5; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#ui { position: fixed; inset: 0; pointer-events: none; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); box-sizing: border-box; }
+#ui button { pointer-events: auto; font: inherit; color: inherit; border: 0; cursor: pointer; }
+#marchio { position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(18px, env(safe-area-inset-left)); font-weight: 800; font-style: italic; letter-spacing: 0.22em; font-size: 15px; }
+#marchio span { font-weight: 400; font-style: normal; letter-spacing: 0.16em; opacity: 0.55; text-transform: uppercase; font-size: 11px; margin-left: 2px; }
+.freccia { position: absolute; top: 50%; width: 46px; height: 64px; margin-top: -32px; border-radius: 14px; background: rgba(255, 255, 255, 0.07); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font-size: 34px !important; line-height: 1; padding: 0 0 6px; }
+.freccia:active, #pezzi button:active { background: rgba(255, 255, 255, 0.2); }
+#prima { left: max(12px, env(safe-area-inset-left)); } #dopo { right: max(12px, env(safe-area-inset-right)); }
+#scheda { position: absolute; left: max(22px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); max-width: 46%; }
+#conta { font-size: 11px; letter-spacing: 0.2em; opacity: 0.5; }
+#nome { font-weight: 800; font-style: italic; font-size: clamp(22px, 5.2vh + 8px, 40px); letter-spacing: 0.04em; line-height: 1.05; text-transform: uppercase; }
+#sotto { font-size: 13px; opacity: 0.66; margin-top: 2px; }
+#scelte { position: absolute; right: max(22px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; max-width: 52%; }
+#colori { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; pointer-events: auto; }
+#colori button { width: 28px; height: 28px; border-radius: 50%; padding: 0; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.22), inset 0 6px 8px rgba(255, 255, 255, 0.25); }
+#colori button.sel { box-shadow: 0 0 0 2px #090a0c, 0 0 0 4px #fff, inset 0 6px 8px rgba(255, 255, 255, 0.25); }
+#pezzi { display: flex; gap: 8px; }
+#pezzi button { background: rgba(255, 255, 255, 0.08); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-radius: 12px; padding: 7px 14px 8px; text-align: left; min-width: 118px; }
+#pezzi small { display: block; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.55; }
+#pezzi b { font-size: 13px; letter-spacing: 0.04em; }
+#aiuto { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(20px, env(safe-area-inset-right)); font-size: 12px; opacity: 0.5; transition: opacity 0.8s; }
+#attesa { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(9, 10, 12, 0.72); font-size: 15px; letter-spacing: 0.08em; transition: opacity 0.35s; }
+#attesa.via { opacity: 0; pointer-events: none; }
+#attesa i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.25); border-top-color: #fff; margin-right: 10px; vertical-align: -3px; animation: gira 0.8s linear infinite; }
+@keyframes gira { to { transform: rotate(360deg); } }
+@media (orientation: portrait) {
+  #scheda { bottom: auto; top: max(54px, env(safe-area-inset-top) + 42px); max-width: 90%; }
+  #scelte { left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); max-width: none; align-items: center; bottom: max(22px, env(safe-area-inset-bottom)); }
+  #colori { justify-content: center; } .freccia { top: 38%; } #aiuto { top: auto; bottom: max(150px, env(safe-area-inset-bottom) + 140px); right: 0; left: 0; text-align: center; }
+}
+@media (max-height: 400px) and (orientation: landscape) { #colori { gap: 6px; } #colori button { width: 22px; height: 22px; } #pezzi button { min-width: 104px; padding: 5px 12px 6px; } #nome { font-size: 22px; } #sotto { font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+`, GARAGE_CORPO = `<canvas id="c"></canvas>
+<div id="ui">
+  <div id="marchio">DRIFTLAND <span>garage</span></div>
+  <button id="prima" class="freccia" aria-label="Auto precedente">&#8249;</button>
+  <button id="dopo" class="freccia" aria-label="Auto successiva">&#8250;</button>
+  <div id="scheda"><div id="conta"></div><div id="nome"></div><div id="sotto"></div></div>
+  <div id="scelte">
+    <div id="colori"></div>
+    <div id="pezzi"><button id="bAla"><small>Alettone</small><b></b></button><button id="bCerchi"><small>Cerchi</small><b></b></button></div>
+  </div>
+  <div id="aiuto">Trascina per girare &middot; pizzica per avvicinare</div>
+</div>
+<div id="attesa"><div><i></i>Preparo l'auto&hellip;</div></div>
+`;
+function creaGarage(ospite, opz) {
+  const radice = ospite.attachShadow({ mode: 'open' });
+  radice.innerHTML = '<style>' + GARAGE_STILE.replace('html, body {', ':host {').replace('\nbody {', '\n:host {') + ' #esci { position: absolute; top: calc(max(14px, env(safe-area-inset-top)) + 30px); right: max(20px, env(safe-area-inset-right)); font-weight: 800 !important; font-size: 13px !important; letter-spacing: 0.1em; color: #14161c !important; background: #ffd23f; border-radius: 999px; padding: 12px 20px; } #esci:active { background: #fff; }</style>' + GARAGE_CORPO;
+  const esci = window.document.createElement('button'); esci.id = 'esci'; esci.innerHTML = 'ESCI IN STRADA &#9654;'; radice.getElementById('ui').appendChild(esci);
+  // per il codice del garage «la pagina» è il suo riquadro, e i tasti della tastiera contano solo quando il garage è aperto
+  const document = new Proxy(window.document, { get(t, k) { if (k === 'getElementById') return id => radice.getElementById(id); const v = t[k]; return typeof v === 'function' ? v.bind(t) : v; } });
+  const addEventListener = (tipo, f, o) => window.addEventListener(tipo, e => { if (!ospite.hidden) f(e); }, o);
+// ---------- il garage: la scena, la telecamera, le scelte ----------
+const canvas = document.getElementById('c'), $ = id => document.getElementById(id), R = creaGL(canvas);
+const MODELLI = [disegnoGT, disegnoFuretto];
+const LS = 'drift3d_garage', stato = Object.assign({ modello: 0, colori: [4, 8], ala: [1, 1], cerchi: [0, 1] }, (() => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } })());
+stato.modello = clamp(stato.modello | 0, 0, MODELLI.length - 1);
+for (const k of ['colori', 'ala', 'cerchi']) { if (!Array.isArray(stato[k])) stato[k] = [0, 0]; for (let i = 0; i < MODELLI.length; i++) stato[k][i] = Math.max(0, stato[k][i] | 0); }
+const salva = () => { try { localStorage.setItem(LS, JSON.stringify(stato)); } catch (e) {} };
+
+const cam = { az: 0.72, el: 0.17, dist: 6.6, zoom: 1, bers: [-0.05, 0, 0.5], fov: 28, orto: 0, fissa: false };
+const corpi = [];                       // le carrozzerie già costruite (la forma si calcola una volta sola per auto)
+let auto = null, oggetti = [], pezzi = null, ruote = null, sterzo = 0.30, fermo = false, scalaDisegno = 1, tocco = 0, ultimo = 0, lento = 0, svelto = 0;
+const ombra = new Float32Array([2.3, 1.0, 0, 0]), ombreRuote = new Float32Array(16), vernice = { tipo: 0, col: [0.5, 0.5, 0.5], par: [0.5, 0.6, 1, 0], linee: true }, mats = [];
+mats[K.VERNICE] = vernice;
+
+function montaAuto() {   // la carrozzeria (da memoria, se c'è già) e poi pezzi e ruote
+  const q = stato.modello;
+  if (!corpi[q]) { const D = MODELLI[q](), t0 = performance.now(), c = carrozzeria(D, 0.02); corpi[q] = { D, c, geo: R.carica(c.m), punti: c.m.O.length, triangoli: c.m.K.length, ms: Math.round(performance.now() - t0) }; c.m = null; c.ctx.m = null; }
+  auto = corpi[q]; const D = auto.D;
+  stato.colori[q] = Math.min(stato.colori[q], VERNICI.length - 1); stato.ala[q] = Math.min(stato.ala[q], D.ali.length - 1); stato.cerchi[q] = Math.min(stato.cerchi[q], CERCHI.length - 1);
+  ombra[0] = (D.xF - D.xR) / 2; ombra[1] = D.largMax; ombra[2] = (D.xF + D.xR) / 2; cam.bers = [(D.xF + D.xR) / 2 + 0.05, 0, D.alt * 0.40];
+  D.assi.forEach((xa, i) => [1, -1].forEach((s, j) => ombreRuote.set([xa, s * D.carr, D.rr * 0.9, D.lg * 0.9], (i * 2 + j) * 4)));
+  montaPezzi(); montaRuote(); colora(); scrivi();
+}
+function montaPezzi() { if (pezzi) pezzi.libera(); pezzi = R.carica(auto.D.parti(auto.c.ctx, { ala: stato.ala[stato.modello] })); componi(); }
+function montaRuote() {
+  if (ruote) { ruote.gira.libera(); ruote.ferma.libera(); }
+  const D = auto.D, ru = ruota(D.rr, D.lg, D.rc, stato.cerchi[stato.modello]);
+  ruote = { gira: R.carica(ru.gira), ferma: R.carica(ru.ferma), extra: { perK: { [K.GOMMA]: { el: [ru.R, ru.w / 2 - 0.03, 0, 0] }, [K.DISCO]: { el: [ru.rd[0] + 0.012, ru.rd[1] - 0.004, 0, 0] } } } };
+  componi();
+}
+function componi() {   // l'elenco delle cose da disegnare
+  if (!auto || !pezzi || !ruote) return; const D = auto.D;
+  oggetti = [{ geo: auto.geo, M: M4.id(), extra: { linee: D._linee || (D._linee = { S: tratti(D.linee.S, 28), T: tratti(D.linee.T, 16), F: tratti(D.linee.F, 12) }), perK: D.perK } }, { geo: pezzi, M: M4.id() }];
+  D.assi.forEach((xa, i) => [1, -1].forEach(lato => {   // le ruote: una maglia sola, disegnata quattro volte (a destra girata di mezzo giro)
+    const Mr = M4.di(M4.tras(xa, lato * D.carr, D.rr), M4.rotZ((i ? sterzo : 0) + (lato < 0 ? PI : 0)), M4.rotX(-0.035));
+    oggetti.push({ geo: ruote.gira, M: M4.mul(Mr, M4.rotY(i * 1.3 + lato)), extra: ruote.extra }, { geo: ruote.ferma, M: M4.mul(Mr, M4.rotY(lato < 0 ? (i ? 0.25 : PI - 0.25) : (i ? PI - 0.25 : 0.25))) });
+  }));
+}
+function colora() { const v = VERNICI[stato.colori[stato.modello]]; vernice.col = v[1]; vernice.par[1] = v[2]; }
+
+// ---- quello che si legge e si tocca ----
+const sRGB = c => 'rgb(' + c.map(v => Math.round(255 * Math.pow(clamp(v * 1.25, 0, 1), 1 / 2.2))).join(',') + ')';
+const minuscolo = s => s.charAt(0) + s.slice(1).toLowerCase();
+function scrivi() {
+  const q = stato.modello, D = auto.D;
+  $('conta').textContent = (q + 1) + ' / ' + MODELLI.length; $('nome').textContent = D.nome; $('sotto').textContent = D.sotto;
+  $('bAla').lastElementChild.textContent = minuscolo(D.ali[stato.ala[q]]); $('bCerchi').lastElementChild.textContent = minuscolo(CERCHI[stato.cerchi[q]].nome);
+  [...$('colori').children].forEach((b, i) => b.classList.toggle('sel', i === stato.colori[q]));
+}
+function conAttesa(f) { $('attesa').classList.remove('via'); setTimeout(() => { try { f(); } finally { $('attesa').classList.add('via'); __D.pronto = true; } }, 40); }
+function cambiaModello(d) { stato.modello = (stato.modello + d + MODELLI.length) % MODELLI.length; salva(); __D.pronto = false; if (corpi[stato.modello]) { montaAuto(); __D.pronto = true; } else conAttesa(montaAuto); }
+function interfaccia() {
+  VERNICI.forEach((v, i) => { const b = document.createElement('button'); b.style.background = sRGB(v[1]); b.title = v[0]; b.setAttribute('aria-label', v[0]); b.onclick = () => { stato.colori[stato.modello] = i; colora(); scrivi(); salva(); }; $('colori').appendChild(b); });
+  $('prima').onclick = () => cambiaModello(-1); $('dopo').onclick = () => cambiaModello(1);
+  $('bAla').onclick = () => { const q = stato.modello; stato.ala[q] = (stato.ala[q] + 1) % auto.D.ali.length; montaPezzi(); scrivi(); salva(); };
+  $('bCerchi').onclick = () => { const q = stato.modello; stato.cerchi[q] = (stato.cerchi[q] + 1) % CERCHI.length; montaRuote(); scrivi(); salva(); };
+  // il dito: uno gira attorno all'auto, due avvicinano e allontanano
+  const dita = new Map(); let pizzico = 0;
+  const giu = e => { dita.set(e.pointerId, [e.clientX, e.clientY]); try { canvas.setPointerCapture(e.pointerId); } catch (x) {} tocco = performance.now(); $('aiuto').style.opacity = 0; if (dita.size === 2) { const [a, b] = [...dita.values()]; pizzico = Math.hypot(a[0] - b[0], a[1] - b[1]); } };
+  const muovi = e => { const p = dita.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; tocco = performance.now();
+    if (dita.size === 1) { cam.az -= dx * 0.0075; cam.el = clamp(cam.el + dy * 0.005, 0.03, 1.25); }
+    else if (dita.size === 2) { const [a, b] = [...dita.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pizzico > 0 && d > 0) cam.zoom = clamp(cam.zoom * pizzico / d, 0.62, 1.9); pizzico = d; } };
+  const su = e => { dita.delete(e.pointerId); pizzico = 0; };
+  canvas.addEventListener('pointerdown', giu); canvas.addEventListener('pointermove', muovi); canvas.addEventListener('pointerup', su); canvas.addEventListener('pointercancel', su);
+  canvas.addEventListener('wheel', e => { cam.zoom = clamp(cam.zoom * Math.exp(e.deltaY * 0.001), 0.62, 1.9); tocco = performance.now(); e.preventDefault(); }, { passive: false });
+  addEventListener('keydown', e => { if (e.key === 'ArrowLeft') cambiaModello(-1); else if (e.key === 'ArrowRight') cambiaModello(1); });
+}
+
+function misure() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 3) * scalaDisegno, w = Math.max(2, Math.round(canvas.clientWidth * dpr)), h = Math.max(2, Math.round(canvas.clientHeight * dpr));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+}
+function fotogramma(ms) {
+  misure();
+  const w = canvas.width, h = canvas.height, asp = w / h, dt = Math.min(0.1, (ms - ultimo) / 1000 || 0); ultimo = ms;
+  if (!fermo) {
+    if (performance.now() - tocco > 2500) cam.az += dt * 0.13;                       // lasciata stare, l'auto gira piano da sola
+    // se il telefono fatica, si disegna a meno punti; se va liscio, si torna su
+    if (dt > 0.030) { if (++lento > 20 && scalaDisegno > 0.55) { scalaDisegno *= 0.85; lento = 0; } svelto = 0; } else if (dt < 0.019) { lento = 0; if (++svelto > 240 && scalaDisegno < 1) { scalaDisegno = Math.min(1, scalaDisegno * 1.1); svelto = 0; } }
+  }
+  // la telecamera: in orizzontale l'auto riempie la larghezza; in verticale l'obiettivo si allarga per farcela stare
+  let fov = cam.fov * PI / 180, dist = cam.dist;
+  if (!cam.orto && !cam.fissa && auto) { const vuole = 0.47; if (Math.atan(Math.tan(fov / 2) * asp) < vuole) fov = Math.min(1.25, 2 * Math.atan(Math.tan(vuole) / asp));
+    const L = (auto.D.xF - auto.D.xR) / 2 + 0.7; dist = Math.max(L / Math.tan(Math.atan(Math.tan(fov / 2) * asp)), 1.95 / Math.tan(fov / 2)) * cam.zoom; }
+  const ce = Math.cos(cam.el), occhio = [cam.bers[0] + dist * ce * Math.cos(cam.az), cam.bers[1] + dist * ce * Math.sin(cam.az), cam.bers[2] + dist * Math.sin(cam.el)];
+  const V = M4.guarda(occhio, cam.bers, [0, 0, 1]), Pm = cam.orto ? M4.orto(cam.orto * asp, cam.orto, 0.1, 80) : M4.prosp(fov, asp, 0.3, 80); if (!cam.orto && !cam.fissa) Pm[9] = asp > 1 ? -0.16 : 0.04;   // l'auto un po' più su (o più giù, in verticale) del centro: sotto ci sono le scritte
+  const VP = M4.mul(Pm, V);
+  R.inizio(w, h, VP, cam.orto ? null : M4.inv(VP), occhio);
+  if (!cam.orto) { for (const o of oggetti) R.disegna(o.geo, o.M, mats, o.extra, true); R.pavimento(ombra, ombreRuote, 0); }
+  for (const o of oggetti) R.disegna(o.geo, o.M, mats, o.extra, false);
+  if (!fermo) requestAnimationFrame(fotogramma);
+}
+const __D = window.__D = { cam, R, K, MATERIALI, VERNICI, CERCHI, stato, pronto: false, get auto() { return auto; }, get oggetti() { return oggetti; }, get scala() { return scalaDisegno; },
+  ridisegna: () => fotogramma(performance.now()), set fermo(v) { const era = fermo; fermo = v; if (era && !v) requestAnimationFrame(fotogramma); }, set sterzo(v) { sterzo = v; componi(); },
+  modello(q) { stato.modello = q; montaAuto(); return { punti: auto.punti, triangoli: auto.triangoli, ms: auto.ms }; }, colore(i) { stato.colori[stato.modello] = i; colora(); scrivi(); },
+  ala(i) { stato.ala[stato.modello] = i; montaPezzi(); scrivi(); }, cerchi(i) { stato.cerchi[stato.modello] = i; montaRuote(); scrivi(); } };
+if (!R) { $('attesa').innerHTML = '<div style="padding:2em;text-align:center;line-height:1.5">Questo telefono (o questo browser) non sa disegnare in 3D:<br>manca WebGL 2.</div>'; __D.pronto = true; }
+else {
+  canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', () => location.reload());   // se il telefono si riprende la scheda grafica, si riparte puliti
+  interfaccia(); conAttesa(() => { montaAuto(); requestAnimationFrame(fotogramma); });
+}
+
+  esci.onclick = () => { salva(); opz.esci(JSON.parse(JSON.stringify(stato))); };
+  return { stato, apri() { __D.fermo = false; }, chiudi() { __D.fermo = true; } };
+}
+return { mondo: creaMondo, VERNICI, garage: creaGarage };
 })();
 </script>
 <script>// ===================== DEMO: un giro sull'Isola del Traverso =====================
@@ -3457,7 +3653,7 @@ let MONDO = null, tempoDis = 0, scala3 = 1; const GLC = document.getElementById(
 const opt = Object.assign({ auto: 0, colori: [0, 4], vernice: [0, 6], visuale: 0, fumo: 0, gasAuto: 0, suoni: 1, qualita: 1 }, LS('isola_opt', {}));
 const V2C = [0, 1, 1, 7, 3, 8, 4, 6, 2, 5, 9];
 // le scelte fatte nel garage (modello, vernice, alettone, cerchi): si leggono quando garage e gioco stanno sullo stesso sito
-const GAR = LS('drift3d_garage', null), pezzoGar = (nome, serie) => GAR && Array.isArray(GAR[nome]) && GAR[nome][opt.auto] != null ? GAR[nome][opt.auto] : serie;
+let GAR = LS('drift3d_garage', null) || { modello: 0, colori: [4, 8], ala: [1, 1], cerchi: [0, 1] }; const pezzoGar = (nome, serie) => GAR && Array.isArray(GAR[nome]) && GAR[nome][opt.auto] != null ? GAR[nome][opt.auto] : serie;
 if (GAR) { if (GAR.modello === 0 || GAR.modello === 1) opt.auto = GAR.modello; if (Array.isArray(GAR.colori)) opt.vernice = [GAR.colori[0] || 0, GAR.colori[1] || 0]; }   // la vernice nuova e il colore più vicino dell'auto vecchia (che resta di scorta)
 const scoperti = new Set(LS('isola_scoperti', []));
 const G = { punti: 0, best: 0, rotti: 0, der: { on: false, p: 0, m: 1, lato: 0, fine: 0, dur: 0 }, zonaT: 0, sfioraT: 0, tempo: 0 };
@@ -3663,8 +3859,26 @@ function traffico(dt) {
   }
   if (tolte) MAPPA.rifaiGrigliaCose(M);
 }
+// ---------- la base: ci si ferma davanti alla serranda e si entra nel garage (che sta dentro il gioco) ----------
+let garage = null, inGarage = false, baseArmata = true, baseVista = false;
+function entraInGarage() {
+  if (inGarage || !AUTO3D.garage) return; inGarage = true; pausa = true; PD.setVolume(0);
+  const ospite = document.getElementById('garage'); ospite.hidden = false;
+  if (!garage) garage = AUTO3D.garage(ospite, { esci: esciDalGarage }); else garage.apri();
+}
+function esciDalGarage(st) {   // si torna in strada con l'auto montata: sul piazzale, col muso verso la via
+  GAR = st; opt.auto = st.modello; opt.vernice = st.colori.slice(); opt.colori[opt.auto] = V2C[opt.vernice[opt.auto]] || 0; salva('isola_opt', opt);
+  document.getElementById('garage').hidden = true; garage.chiudi(); inGarage = false; pausa = false; PD.setVolume(opt.suoni ? 2 : 0);
+  const b = M.base; metti(b.fuori[0], b.fuori[1], b.fuori[2]); baseArmata = false; fumo = []; msg = null; ultimo = performance.now();
+}
+function base() {
+  const b = M.base; if (!b || !MONDO || inGarage) return; const d = Math.hypot(car.x - b.zona[0], car.y - b.zona[1]);
+  if (!baseArmata) { if (d > 9) baseArmata = true; return; }   // appena usciti: prima ci si allontana, poi la serranda torna a funzionare
+  if (d < 26 && !baseVista) { baseVista = true; dici('FERMATI DAVANTI ALLA SERRANDA PER ENTRARE', '#ffd23f'); } else if (d > 40) baseVista = false;
+  if (d < 3.4 && car.sp < 2.2) entraInGarage();
+}
 function passo(dt) {
-  traffico(dt);
+  traffico(dt); base();
   time += dt; G.tempo += dt;
   if (msg && (msg.l += dt) > 1.6) msg = null;
   if (banner && (banner.l += dt) > 3) banner = null;
@@ -3825,6 +4039,9 @@ function hud(V) {
     c.setTransform(1, 0, 0, 1, 0, 0); c.strokeStyle = 'rgba(8,10,16,0.5)'; c.lineWidth = q * 1.2; c.beginPath(); c.arc(mm.x, mm.y, mm.r + q * 0.35, 0, 7); c.stroke(); c.strokeStyle = 'rgba(255,255,255,0.92)'; c.lineWidth = q * 0.35; c.beginPath(); c.arc(mm.x, mm.y, mm.r, 0, 7); c.stroke();
     // l'auto
     const a = car.a + V.phi; c.save(); c.translate(mm.x, mm.y); c.rotate(a); c.fillStyle = '#ffd23f'; c.strokeStyle = 'rgba(0,0,0,0.75)'; c.lineWidth = q * 0.35; c.lineJoin = 'round'; c.beginPath(); c.moveTo(q * 2.5, 0); c.lineTo(-q * 1.8, -q * 1.7); c.lineTo(-q * 0.9, 0); c.lineTo(-q * 1.8, q * 1.7); c.closePath(); c.fill(); c.stroke(); c.restore();
+    // la base, segnata in giallo (sul bordo, se è lontana)
+    if (M.base) { const dx = M.base.x - car.x, dy = M.base.y - car.y, sc2 = mm.r / 260; let bx = (dx * Math.cos(V.phi) - dy * Math.sin(V.phi)) * sc2, by = (dx * Math.sin(V.phi) + dy * Math.cos(V.phi)) * sc2; const dl = Math.hypot(bx, by), lim = mm.r - q * 1.8; if (dl > lim) { bx *= lim / dl; by *= lim / dl; }
+      c.fillStyle = '#ffd23f'; c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = q * 0.3; c.beginPath(); c.roundRect(mm.x + bx - q * 1.5, mm.y + by - q * 1.5, q * 3, q * 3, q * 0.7); c.fill(); c.stroke(); scr('G', mm.x + bx, mm.y + by + q * 0.92, q * 2.5, '#14161c', 1, 800); }
     // il nord
     const nx = mm.x + Math.cos(-Math.PI / 2 + V.phi) * (mm.r - q * 2.6), ny = mm.y + Math.sin(-Math.PI / 2 + V.phi) * (mm.r - q * 2.6); scr('N', nx, ny + q * 1.0, q * 2.8, '#ffffff', 1, 800);
   }
@@ -3886,9 +4103,9 @@ function apriMenu() {
   const v = document.getElementById('voci'); v.innerHTML = '';
   const voce = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { PD.audioUnlock(); f(); }; v.appendChild(b); return b; };
   voce('RIPRENDI', chiudiTutto);
-  if (window.__SITO) voce('GARAGE: SCEGLI E MONTA I PEZZI', () => { location.href = 'garage.html'; });
-  voce('AUTO: ' + PD.AUTO[opt.auto].nome, () => { opt.auto = 1 - opt.auto; salva('isola_opt', opt); cambiaAuto(); apriMenu(); });
-  voce('COLORE: ' + AUTO3D.VERNICI[opt.vernice[opt.auto]][0].toUpperCase(), () => { opt.vernice[opt.auto] = (opt.vernice[opt.auto] + 1) % AUTO3D.VERNICI.length; opt.colori[opt.auto] = V2C[opt.vernice[opt.auto]]; salva('isola_opt', opt); cambiaAuto(); apriMenu(); });
+  if (MONDO && M.base) voce('VAI ALLA BASE (IL GARAGE)', () => { const p = M.partenze.find(q => q.nome === 'LA BASE'); if (p) { metti(p.x, p.y, p.a); fumo = []; } chiudiTutto(); });
+  if (!(MONDO && M.base)) voce('AUTO: ' + PD.AUTO[opt.auto].nome, () => { opt.auto = 1 - opt.auto; salva('isola_opt', opt); cambiaAuto(); apriMenu(); });
+  if (!(MONDO && M.base)) voce('COLORE: ' + AUTO3D.VERNICI[opt.vernice[opt.auto]][0].toUpperCase(), () => { opt.vernice[opt.auto] = (opt.vernice[opt.auto] + 1) % AUTO3D.VERNICI.length; opt.colori[opt.auto] = V2C[opt.vernice[opt.auto]]; salva('isola_opt', opt); cambiaAuto(); apriMenu(); });
   if (MONDO) voce('VISUALE: ' + MONDO.VISUALI[opt.visuale % MONDO.VISUALI.length].nome, () => { opt.visuale = (opt.visuale + 1) % MONDO.VISUALI.length; salva('isola_opt', opt); apriMenu(); });
   voce('FUMO: ' + PD.FUMI[opt.fumo][0], () => { opt.fumo = (opt.fumo + 1) % PD.FUMI.length; salva('isola_opt', opt); apriMenu(); });
   voce('GAS: ' + (opt.gasAuto ? 'AUTOMATICO' : 'TASTO A'), () => { opt.gasAuto = 1 - opt.gasAuto; salva('isola_opt', opt); apriMenu(); });
@@ -3907,7 +4124,7 @@ document.getElementById('chiudiCarta').onclick = chiudiTutto;
 let ultimo = performance.now(), acc = 0, lenti = 0, contati = 0;
 function ciclo(t) {
   requestAnimationFrame(ciclo);
-  if (window.__fermo) { ultimo = t; return; }
+  if (window.__fermo || inGarage) { ultimo = t; return; }
   let dt = (t - ultimo) / 1000; ultimo = t; if (dt > 0.1) dt = 0.1;
   if (!pausa) { acc += dt; while (acc >= 1 / 60) { passo(1 / 60); acc -= 1 / 60; } }
   const t0 = performance.now(); disegna(); const td = performance.now() - t0;
@@ -3935,7 +4152,7 @@ function avvia() {
     requestAnimationFrame(t => { ultimo = t; requestAnimationFrame(ciclo); });
   }, 30);
 }
-window.__demo = { get M() { return M; }, get car() { return car; }, get G() { return G; }, cam, metti, saltaA, passo: n => { for (let i = 0; i < n; i++) passo(1 / 60); }, disegna, apriCarta, apriMenu, chiudiTutto, opt, get mondo() { return MONDO; }, get fumo() { return fumo; }, get traffico() { return TRAF; } };
+window.__demo = { get M() { return M; }, get car() { return car; }, get G() { return G; }, cam, metti, saltaA, passo: n => { for (let i = 0; i < n; i++) passo(1 / 60); }, disegna, apriCarta, apriMenu, chiudiTutto, opt, get mondo() { return MONDO; }, get fumo() { return fumo; }, get traffico() { return TRAF; }, get inGarage() { return inGarage; }, get garage() { return garage; }, entraInGarage };
 avvia();
 })();
 </script>

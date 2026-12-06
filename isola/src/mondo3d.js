@@ -236,6 +236,17 @@ function creaMondo(M, canvas) {
   }
   for (const e of M.edifici) for (const P of e.parti) parte(P);
   for (const s of M.muri) muretto(s);
+  let texBase3 = null;
+  if (M.base) { const b = M.base, K = cella(b.cx, b.cy), N = [b.nx, b.ny, 0], GI = col3('#ffd23f'), at = (u, z, o) => [b.x + b.tx * u + b.nx * o, b.y + b.ty * u + b.ny * o, z], hw = b.larg / 2, za = b.alto;
+    for (let q = 0; q < 12; q++) K.quad(at(-hw, q * za / 12, 0.06), at(hw, q * za / 12, 0.06), at(hw, (q + 1) * za / 12, 0.06), at(-hw, (q + 1) * za / 12, 0.06), N, col3(q % 2 ? '#8b9199' : '#777d85'));   // la serranda, a doghe
+    K.quad(at(-hw - 0.3, 0, 0.09), at(-hw, 0, 0.09), at(-hw, za + 0.3, 0.09), at(-hw - 0.3, za + 0.3, 0.09), N, GI); K.quad(at(hw, 0, 0.09), at(hw + 0.3, 0, 0.09), at(hw + 0.3, za + 0.3, 0.09), at(hw, za + 0.3, 0.09), N, GI); K.quad(at(-hw, za, 0.09), at(hw, za, 0.09), at(hw, za + 0.3, 0.09), at(-hw, za + 0.3, 0.09), N, GI);
+    const p = b.poli, n = p.length; for (let i = 0; i < n; i++) { const a = p[i], c = p[(i + 1) % n], L = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; let wx = (c[1] - a[1]) / L, wy = -(c[0] - a[0]) / L; if ((a[0] - b.cx) * wx + (a[1] - b.cy) * wy < 0) { wx = -wx; wy = -wy; }
+      K.quad([a[0] + wx * 0.07, a[1] + wy * 0.07, b.alt - 1.15], [c[0] + wx * 0.07, c[1] + wy * 0.07, b.alt - 1.15], [c[0] + wx * 0.07, c[1] + wy * 0.07, b.alt - 0.5], [a[0] + wx * 0.07, a[1] + wy * 0.07, b.alt - 0.5], [wx, wy, 0], GI); }   // la fascia gialla tutt'intorno
+    // la scritta sul tetto, che si legge arrivando dalla strada
+    const cv = tela(512, 512), g = cv.getContext('2d'); g.fillStyle = '#20232a'; g.fillRect(0, 0, 512, 512); g.translate(256, 256); g.rotate(Math.atan2(-b.nx, b.ny));
+    g.strokeStyle = '#ffd23f'; g.lineWidth = 10; g.strokeRect(-236, -150, 472, 300); g.fillStyle = '#ffd23f'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = 'italic 800 76px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; g.fillText('DRIFTLAND', 0, -22); g.font = '700 34px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; g.fillStyle = '#e8e6e0'; g.fillText('G A R A G E', 0, 62);
+    texBase3 = tess(cv, true); }
   const nEd = cant.map(K => K ? K.i.length : 0);
   for (const o of M.alti) { if (o.t === 'albero') albero(o); else if (o.t === 'pino') pino(o); else if (o.t === 'palma') palma(o); }
   const celle = []; let nTri = 0;
@@ -336,7 +347,7 @@ function creaMondo(M, canvas) {
     gl.useProgram(pC.p); gl.uniformMatrix4fv(pC.U.uInv, false, inv); gl.uniform3fv(pC.U.uSoleD, SOLE); gl.uniform4fv(pC.U.uNeb, NEB); gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0);
     // il terreno, dal più largo al più fino (ognuno copre il precedente dove c'è)
     gl.useProgram(pT.p); gl.uniformMatrix4fv(pT.U.uVP, false, VPm); gl.uniform3fv(pT.U.uCam, eye); gl.uniform4fv(pT.U.uNeb, NEB); gl.uniform1i(pT.U.uT, 0); gl.uniform1i(pT.U.uNub, 1); gl.uniform3fv(pT.U.uNubi, nubi); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texNubi); gl.activeTexture(gl.TEXTURE0);
-    const pezzo = (tex, x0, y0, lato, u0, du) => { gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform4f(pT.U.uQ, x0, y0, lato, 0); gl.uniform4f(pT.U.uUV, u0, u0, du, du); gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0); };
+    const pezzo = (tex, x0, y0, lato, u0, du, z = 0) => { gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform4f(pT.U.uQ, x0, y0, lato, z); gl.uniform4f(pT.U.uUV, u0, u0, du, du); gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0); };
     pezzo(texMare, -12000, -12000, 26048, 0, 1); pezzo(texBase, 0, 0, M.W, 0, 1);
     const daFare = [], t0 = performance.now();
     for (let li = 0; li < LIV.length; li++) { const Lv = LIV[li], la = Lv.lato, n = Math.ceil(M.W / la);
@@ -368,6 +379,10 @@ function creaMondo(M, canvas) {
     gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW);
     gl.useProgram(pM.p); gl.uniformMatrix4fv(pM.U.uVP, false, VPm); gl.uniformMatrix4fv(pM.U.uM, false, ID); gl.uniform3fv(pM.U.uCam, eye); gl.uniform3fv(pM.U.uSoleD, SOLE); gl.uniform4fv(pM.U.uNeb, NEB); gl.uniform1i(pM.U.uNub, 1); gl.uniform3fv(pM.U.uNubi, nubi); gl.uniform4f(pM.U.uAuto, car.x, -car.y, 0.7, Math.max(3.0, CAM.dist * 0.2));
     stat.celle = 0; for (const c of celle) { const d = Math.hypot(c.cx - ex, c.cy - ey) - c.rad; if (d > 950 || !vede(c.cx, c.cy, c.rad, c.alta)) continue; stat.celle++; gl.bindVertexArray(c.vao); gl.drawElements(gl.TRIANGLES, d > 430 ? c.nEd : c.nTot, gl.UNSIGNED_INT, 0); }
+    // la scritta sul tetto della base
+    if (texBase3 && vede(M.base.cx, M.base.cy, 14, 6)) { const b = M.base, tb = (eye[2] - b.alt) / (eye[2] - 0.7), ix = ex + (car.x - ex) * tb, iy = ey + (car.y - ey) * tb;
+      if (eye[2] > b.alt && Math.abs(ix - b.cx) < b.lato / 2 + 3 && Math.abs(iy - b.cy) < b.lato / 2 + 3) { /* la scritta coprirebbe l'auto: non si disegna, e il tetto sotto si apre da solo */ } else {
+      gl.disable(gl.CULL_FACE); gl.useProgram(pT.p); gl.bindVertexArray(quadro.vao); pezzo(texBase3, b.cx - b.lato / 2, b.cy - b.lato / 2, b.lato, 0, 1, b.alt + 0.04); gl.enable(gl.CULL_FACE); gl.useProgram(pM.p); } }
     // i pali, in piedi o stesi a terra
     stat.pali = 0; for (const o of MAPPA.altiVicini(M, ex + fx * 120, ey + fy * 120, 150)) { if (!o.C || !o.C.palo || !vede(o.x, o.y, 5, 3.5)) continue; let g = PALI[o.t] || PALI.cartello; stat.pali++;
       if (o.t === 'semaforo' && !o.giu) { const tq = ((S.t !== undefined ? S.t : tempo) + ((Math.round(((o.a || 0) - PI * 1.25) / (PI / 2)) & 1) ? 8 : 0)) % 16; g = PALI.sem[tq < 6.5 ? 2 : tq < 8 ? 1 : 0]; }   // verde, giallo, rosso: a turno le due direzioni dell'incrocio

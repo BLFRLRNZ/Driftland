@@ -10,6 +10,7 @@
   html, body { margin: 0; height: 100%; background: #1b1f24; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
   canvas#cv, canvas#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; }
   canvas#gl { z-index: 0; } canvas#cv { z-index: 1; }
+  #garage { position: fixed; inset: 0; z-index: 40; background: #090a0c; } #garage[hidden] { display: none; }
   :root { --f: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
   .bt { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); z-index: 5; font: 700 12px/1 var(--f); letter-spacing: 0.08em; color: #fff;
     background: rgba(12,14,20,0.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.4); padding: 10px 14px; border-radius: 999px; }
@@ -37,6 +38,7 @@
 <body>
 <canvas id="gl"></canvas>
 <canvas id="cv"></canvas>
+<div id="garage" hidden></div>
 <div id="notch"></div>
 <button class="bt" id="bcarta">CARTA</button>
 <button class="bt" id="bmenu">MENU</button>
@@ -52,7 +54,20 @@ const AUTO3D = (() => {
 'use strict';
 /*@auto:00_base.js,10_maglia.js,20_gl.js,30_carrozzeria.js,35_ruote.js,40_gt.js,41_furetto.js,45_vernici.js,50_parti.js@*/
 /*@mondo3d.js@*/
-return { mondo: creaMondo, VERNICI };
+// ---------- il garage, dentro il gioco: la stessa pagina del garage, chiusa in un riquadro tutto suo (stili e nomi non si mescolano con quelli del gioco) ----------
+const GARAGE_STILE = `/*@auto:stile.css@*/`, GARAGE_CORPO = `/*@auto:corpo.html@*/`;
+function creaGarage(ospite, opz) {
+  const radice = ospite.attachShadow({ mode: 'open' });
+  radice.innerHTML = '<style>' + GARAGE_STILE.replace('html, body {', ':host {').replace('\nbody {', '\n:host {') + ' #esci { position: absolute; top: calc(max(14px, env(safe-area-inset-top)) + 30px); right: max(20px, env(safe-area-inset-right)); font-weight: 800 !important; font-size: 13px !important; letter-spacing: 0.1em; color: #14161c !important; background: #ffd23f; border-radius: 999px; padding: 12px 20px; } #esci:active { background: #fff; }</style>' + GARAGE_CORPO;
+  const esci = window.document.createElement('button'); esci.id = 'esci'; esci.innerHTML = 'ESCI IN STRADA &#9654;'; radice.getElementById('ui').appendChild(esci);
+  // per il codice del garage «la pagina» è il suo riquadro, e i tasti della tastiera contano solo quando il garage è aperto
+  const document = new Proxy(window.document, { get(t, k) { if (k === 'getElementById') return id => radice.getElementById(id); const v = t[k]; return typeof v === 'function' ? v.bind(t) : v; } });
+  const addEventListener = (tipo, f, o) => window.addEventListener(tipo, e => { if (!ospite.hidden) f(e); }, o);
+/*@auto:90_garage.js@*/
+  esci.onclick = () => { salva(); opz.esci(JSON.parse(JSON.stringify(stato))); };
+  return { stato, apri() { __D.fermo = false; }, chiudi() { __D.fermo = true; } };
+}
+return { mondo: creaMondo, VERNICI, garage: creaGarage };
 })();
 </script>
 <script>/*@demo.js@*/</script>
