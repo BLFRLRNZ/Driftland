@@ -307,7 +307,22 @@ function modelli() {   // tutti i modelli delle cose della mappa, fatti una volt
     for (let x = 0; x < 26; x++) { const c = Math.floor(x / 3) % 2 ? 1 : 2; M.box(x, x, 0, 15, 20, 21, c); M.box(x, x, 0, 1, 17, 19, c); }
   }, pal(a, b, '#b88a52', '#5d636b', '#e05a2b', '#7fc24a', '#f2d23a')));
   // un pezzo di steccato di legno, per i campi
-  MOD.steccato = pila(20, 2, 10, M => { M.box(0, 19, 0, 0, 3, 4, 1); M.box(0, 19, 0, 0, 7, 8, 1); for (const x of [1, 9, 10, 18]) M.box(x, x, 0, 1, 0, 9, 2); }, pal('#b08a5a', '#8a6238'));
+  MOD.steccato = [['#b08a5a', '#8a6238'], ['#f4f1e8', '#dcd8cc']].map(([a, b]) => pila(20, 2, 10, M => { M.box(0, 19, 0, 0, 3, 4, 1); M.box(0, 19, 0, 0, 7, 8, 1); for (const x of [1, 5, 9, 10, 14, 18]) M.box(x, x, 0, 1, 0, 9, 2); }, pal(a, b)));   // di legno, o bianco davanti alle villette
+  // le cose dei giardini: la griglia, il tavolo con le panche, la piscinetta, l'altalena, la cuccia, lo stendino, il tappeto elastico, i bidoni con le ruote, la cassetta delle lettere
+  MOD.griglia = pila(7, 7, 10, M => { for (const [x, y] of [[1, 1], [5, 1], [3, 5]]) M.box(x, x, y, y, 0, 4, 1); M.disco(5, 3.2, 1, 3, 3); M.disco(6, 3.4, 2, 3, 3); M.disco(7, 3, 2, 3, 3); M.disco(8, 2, 2, 3, 3); M.set(3, 3, 9, 1); }, pal('#2a2c30', '#b8322a'));
+  MOD.tavolo = pila(18, 16, 8, M => { M.box(0, 17, 5, 10, 6, 7, 1); M.box(0, 17, 1, 3, 3, 4, 1); M.box(0, 17, 12, 14, 3, 4, 1); for (const x of [2, 15]) { M.box(x, x, 2, 13, 2, 2, 2); M.box(x, x, 6, 9, 0, 5, 2); M.box(x, x, 2, 2, 0, 2, 2); M.box(x, x, 13, 13, 0, 2, 2); } }, pal('#a8733f', '#7a5230'));
+  MOD.piscinetta = pila(22, 22, 4, M => { for (let z = 0; z < 4; z++) M.disco(z, 10.6, 1, 10.5, 10.5); M.disco(3, 9, 2, 10.5, 10.5); M.disco(2, 9, 2, 10.5, 10.5); }, pal('#e86aa8', '#7fd0ee'));
+  MOD.altalena = pila(22, 10, 22, M => { for (const x of [1, 20]) for (let z = 0; z < 21; z++) { const d = Math.round(4.5 * (1 - z / 20)); M.set(x, 4 - d + 0, z, 1); M.set(x, 5 + d, z, 1); } M.box(1, 20, 4, 5, 20, 21, 1); for (const x of [6, 15]) { for (let z = 6; z < 20; z++) { M.set(x - 1, 4, z, 2); M.set(x + 1, 4, z, 2); } M.box(x - 2, x + 2, 3, 5, 5, 5, 3); } }, pal('#d8443c', '#2a2c30', '#f2c230'));
+  MOD.cuccia = pila(10, 12, 10, M => { M.box(1, 8, 1, 10, 0, 5, 1); M.box(3, 6, 0, 1, 0, 3, 3); for (let z = 6; z < 10; z++) { const d = z - 6; M.box(d, 9 - d, 0, 11, z, z, 2); } }, pal('#b8322a', '#3a3d44', '#1d1a16'));
+  MOD.stendino = pila(16, 8, 11, M => { for (const x of [1, 14]) for (let z = 0; z < 10; z++) { M.set(x, Math.round(z * 0.7), z, 1); M.set(x, 7 - Math.round(z * 0.7), z, 1); } M.box(0, 15, 0, 7, 10, 10, 1); for (let k = 0; k < 4; k++) M.box(1 + k * 4, 3 + k * 4, 1 + (k % 2) * 4, 1 + (k % 2) * 4, 5 + (k % 3), 9, 2 + k); }, pal('#cfd3d8', '#e8483c', '#2f7fd8', '#f2c230', '#f4f0e6'));
+  MOD.trampolino = pila(24, 24, 7, M => { for (const [x, y] of [[4, 4], [19, 4], [4, 19], [19, 19]]) M.box(x, x, y, y, 0, 4, 3); M.disco(5, 11.6, 1, 11.5, 11.5); M.disco(5, 9.4, 2, 11.5, 11.5); }, pal('#2f6fd8', '#1d1f24', '#8a8e96'));
+  MOD.pattumiera = ['#3f7d4e', '#5a6470', '#2f6fb8'].map(c => pila(6, 7, 11, M => { M.box(0, 5, 1, 6, 1, 8, 1); M.box(0, 5, 0, 6, 9, 9, 2); M.box(0, 0, 0, 0, 0, 1, 2); M.box(5, 5, 0, 0, 0, 1, 2); }, pal(c, '#2a2c30')));
+  MOD.cassetta = ['#2f6fd8', '#c8362e', '#3a3d44'].map(c => pila(3, 6, 12, M => { M.box(1, 1, 2, 3, 0, 8, 1); M.box(0, 2, 0, 5, 9, 11, 2); M.set(1, 0, 12 - 1, 3); }, pal('#8a6238', c, '#f2c230')));
+  // davanti ai negozi: il cavalletto col menù, l'espositore delle cartoline e dei giornali, lo stender coi vestiti, la botte dell'enoteca
+  MOD.cavalletto = [['#2a2c30', '#f4f1e8', '#b8322a'], ['#7a5230', '#23262b', '#f4f1e8'], ['#b8322a', '#f4f1e8', '#2a2c30'], ['#1f5c46', '#f2e9c8', '#1f5c46']].map(([a, b, c]) => pila(6, 7, 10, M => { for (let z = 0; z < 10; z++) { const d = Math.round(3 * (1 - z / 9)); for (const y of [3 - d, 3 + d]) { M.box(0, 5, y, y, z, z, z > 1 && z < 9 ? 2 : 1); M.set(0, y, z, 1); M.set(5, y, z, 1); if (z === 4 || z === 6) M.box(1, 3 + (z === 4 ? 1 : 0), y, y, z, z, 3); } } }, pal(a, b, c)));
+  MOD.espositore = [['#3b3e44', '#f4f1e8', '#e8483c', '#2f7fd8', '#f2c230'], ['#3b3e44', '#e9e6de', '#c9c6be', '#9aa0a8', '#f4f1e8']].map(c => pila(5, 5, 16, M => { M.box(2, 2, 2, 2, 0, 15, 1); M.disco(0, 2.2, 1, 2, 2); for (let z = 4; z < 15; z += 2) for (const [x, y, k] of [[0, 2, 2], [4, 2, 3], [2, 0, 4], [2, 4, 5], [1, 1, 3], [3, 3, 2], [1, 3, 5], [3, 1, 4]]) M.box(x, x, y, y, z, z + 1, 2 + (k + z) % 4); }, pal(...c)));
+  MOD.stender = [['#e8483c', '#2f7fd8', '#f4f0e6', '#f2c230'], ['#2a2c30', '#8a5a9a', '#3fae5a', '#f07a28'], ['#f4f0e6', '#e8a0b8', '#9ad0e8', '#2a2c30']].map(c => pila(15, 5, 15, M => { for (const x of [0, 14]) { M.box(x, x, 2, 2, 0, 14, 1); M.box(x, x, 0, 4, 0, 0, 1); } M.box(0, 14, 2, 2, 14, 14, 1); for (let x = 1; x < 14; x++) { const k = Math.floor((x - 1) / 2) % 4, giu = 4 + (k * 2) % 5; M.box(x, x, 1, 3, giu, 12, 2 + k); M.set(x, 2, 13, 1); } }, pal('#9aa0a8', ...c)));
+  MOD.botte = pila(9, 9, 10, M => { const R = [3.2, 3.7, 4.1, 4.3, 4.3, 4.3, 4.1, 3.7, 3.2, 3.2]; for (let z = 0; z < 10; z++) M.disco(z, R[z], z === 1 || z === 7 ? 2 : z === 9 ? 3 : 1, 4, 4); }, pal('#9a6a3a', '#3b3e44', '#c49a62'));
   MOD.cassaFrutta = pila(6, 4, 3, M => { M.box(0, 5, 0, 3, 0, 2, 1); M.box(1, 4, 1, 2, 2, 2, 2); }, pal('#b88a52', '#e05a2b'));
   MOD.balla = pila(13, 13, 12, M => { for (let z = 0; z < 12; z++) for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) { const d = Math.hypot(x - 6, z - 5.5); if (d <= 6 && y > 0 && y < 12) M.set(x, y, z, d > 5 ? 1 : (y === 1 || y === 11) ? 2 : 1); } }, pal('#d9b860', '#b8963c'), 1);
   MOD.boa = pila(7, 7, 6, M => { for (let z = 0; z < 6; z++) M.disco(z, z < 4 ? 3.2 : 2, z < 3 ? 1 : 2, 3, 3); }, pal('#e8483c', '#f4f0e6'));
@@ -365,7 +380,9 @@ const COSE = {
   albero: { r: 0.45, come: 'fisso', alto: true }, pino: { r: 0.4, come: 'fisso', alto: true }, palma: { r: 0.3, come: 'fisso', alto: true },
   cesp: { r: 0, come: 'nessuno' }, fiori: { r: 0, come: 'nessuno' },
   tavolino: { r: 0.42, come: 'vola', m: 9 }, sedia: { r: 0.26, come: 'vola', m: 4 }, bici: { r: 0.5, come: 'vola', m: 12 }, posta: { r: 0.22, come: 'abbatti', m: 50 }, fioriera: { r: 0.6, come: 'spinge', m: 160 }, vaso: { r: 0.36, come: 'vola', m: 14 },
-  bancarella: { r: 1.05, come: 'vola', m: 45 }, steccato: { r: 0.9, come: 'vola', m: 14 }, lanterna: { r: 0.1, come: 'abbatti', m: 30, alto: true, palo: true },
+  bancarella: { r: 1.05, come: 'vola', m: 45 }, steccato: { r: 0.9, come: 'vola', m: 14 },
+  cavalletto: { r: 0.32, come: 'vola', m: 5 }, espositore: { r: 0.28, come: 'vola', m: 8 }, stender: { r: 0.6, come: 'vola', m: 9 }, botte: { r: 0.44, come: 'spinge', m: 70 },
+  griglia: { r: 0.35, come: 'vola', m: 9 }, tavolo: { r: 0.9, come: 'vola', m: 28 }, piscinetta: { r: 1.1, come: 'vola', m: 6 }, altalena: { r: 1.1, come: 'vola', m: 22 }, cuccia: { r: 0.6, come: 'vola', m: 18 }, stendino: { r: 0.7, come: 'vola', m: 5 }, trampolino: { r: 1.2, come: 'vola', m: 20 }, pattumiera: { r: 0.35, come: 'vola', m: 9 }, cassetta: { r: 0.2, come: 'vola', m: 4 }, lanterna: { r: 0.1, come: 'abbatti', m: 30, alto: true, palo: true },
   stop: { r: 0.1, come: 'abbatti', m: 20, alto: true, palo: true },
   lampione: { r: 0.14, come: 'abbatti', m: 120, alto: true, palo: true }, semaforo: { r: 0.14, come: 'abbatti', m: 120, alto: true, palo: true },
   cartello: { r: 0.1, come: 'abbatti', m: 20, alto: true, palo: true }, bandiera: { r: 0.12, come: 'fisso', alto: true, palo: true }, manica: { r: 0.12, come: 'fisso', alto: true, palo: true }
@@ -494,6 +511,7 @@ function nuovoMondo(W, def) {
   B.strada = o => strada(B, M, o);
   const dopo = []; B.dopo = f => dopo.push(f);   // cose da fare dopo aver chiuso le strade (quando si sanno gli incroci)
   B.liberi = (R, s0, s1) => intervalliLiberi(R, s0, s1);
+  B.botteghe = r => botteghe(B, M, r); B.versoStrada = (x, y, nx, ny, rc) => versoStrada(M, x, y, nx, ny, rc);
   def(B);
   chiudiStrade(B, M);
   for (const f of dopo) f();
@@ -618,6 +636,59 @@ function chiudiStrade(B, M) {
     if (X.a.marc || X.b.marc) B.cerchio(X.x, X.y, r, f, 6);
   }
 }
+// Quanto dista una strada dal punto (x, y), guardando nel verso (nx, ny): [fino al bordo del marciapiede, fino alla carreggiata]; 99 se lì davanti non ce n'è.
+// (le strade si campionano ogni due metri, una volta sola: va chiamata quando sono tutte al loro posto)
+function versoStrada(M, x, y, nx, ny, rc = 1) {
+  let G = M.gStr; if (!G) { G = M.gStr = new Map(); for (const R of M.strade) { if (R.hw < 2.2) continue; for (let s = 0; s <= R.Ln.L; s += 2) { const q = puntoA(R.Ln, s), k = Math.floor(q.x / 24) + ',' + Math.floor(q.y / 24); let l = G.get(k); if (!l) G.set(k, l = []); l.push(q.x, q.y, R.hw, R.marc || 0); } } }
+  let d = 99, dc = 99; const gx = Math.floor(x / 24), gy = Math.floor(y / 24);
+  for (let j = gy - rc; j <= gy + rc; j++) for (let i = gx - rc; i <= gx + rc; i++) { const l = G.get(i + ',' + j); if (!l) continue;
+    for (let q = 0; q < l.length; q += 4) { const dx = l[q] - x, dy = l[q + 1] - y, av = dx * nx + dy * ny; if (av <= 0) continue; const D = Math.hypot(dx, dy); if (av < D * 0.6) continue; if (D - l[q + 2] < dc) { dc = D - l[q + 2]; d = dc - l[q + 3]; } } }
+  return [d, dc]; }
+// il lato di una parte di edificio che guarda meglio verso un punto
+function latoVerso(P, pt) { let b = -2, k = -1; P.lati.forEach((l, i) => { const dx = pt[0] - (l.ax + l.bx) / 2, dy = pt[1] - (l.ay + l.by) / 2, c = (dx * l.nx + dy * l.ny) / (Math.hypot(dx, dy) || 1); if (c > b) { b = c; k = i; } }); return k; }
+// Le botteghe: al piano terra dei palazzi coi negozi, sui lati che danno sulla strada, una fila di negozi (l.neg). Ognuno ha il suo nome (per l'insegna), la sua tenda,
+// e davanti la sua roba: i tavolini del bar, le cassette del fruttivendolo, i vasi del fiorista, le bici, i vestiti... tutta roba che vola via.
+const NEGOZI = [['BAR', 'bar'], ['CAFFÈ', 'bar'], ['PIZZERIA', 'tavoli'], ['GELATERIA', 'bar'], ['FARMACIA', ''], ['TABACCHI', ''], ['PANIFICIO', 'vasi'], ['MACELLERIA', ''], ['FRUTTA E VERDURA', 'frutta'], ['PESCHERIA', 'casse'], ['LIBRERIA', 'espositore'], ['FERRAMENTA', 'attrezzi'],
+  ['FIORISTA', 'fiori'], ['OTTICA', ''], ['BARBIERE', ''], ['PARRUCCHIERE', ''], ['EDICOLA', 'espositore'], ['ALIMENTARI', 'frutta'], ['TRATTORIA', 'tavoli'], ['OSTERIA', 'tavoli'], ['RISTORANTE', 'tavoli'], ['PASTICCERIA', 'bar'], ['ENOTECA', 'botti'], ['MODA', 'stender'],
+  ['SCARPE', 'stender'], ['GIOCATTOLI', ''], ['BICICLETTE', 'bici'], ['MOTO', 'bici'], ['RICAMBI', 'gomme'], ['LAVANDERIA', ''], ['BANCA', ''], ['POSTA', 'posta'], ['HOTEL', 'vasi'], ['CINEMA', 'cavalletto'], ['PALESTRA', ''], ['MERCATINO', 'casse'],
+  ['OFFICINA', 'gomme'], ['GOMMISTA', 'gomme'], ['NOLEGGIO', 'bici'], ['PIADINERIA', 'bar'], ['ROSTICCERIA', ''], ['PUB', 'tavoli'], ['FOTO', 'cavalletto'], ['TELEFONI', ''], ['MUSICA', 'cavalletto'], ['DISCHI', 'casse'], ['ANTIQUARIO', 'casse'], ['GIOIELLI', ''],
+  ['OROLOGI', ''], ['ERBORISTERIA', 'vasi'], ['SARTORIA', 'stender'], ['CALZOLAIO', ''], ['CARTOLERIA', 'espositore'], ['PROFUMERIA', 'vasi'], ['FORNO', ''], ['LATTERIA', ''], ['SALUMERIA', ''], ['VINI', 'botti'], ['TÈ E CAFFÈ', 'bar'], ['GALLERIA', 'cavalletto']];
+function botteghe(B, M, r) {
+  const ultimi = [], tra = (a, b) => a + (b - a) * r(); let quante = 0;
+  for (const e of M.edifici) for (const P of e.parti) { const st = P.st; if (!st.negozi || P.z0 > 0.1 || P.z1 - P.z0 <= 3.4) continue;
+    const fronte = st.fronte ? latoVerso(P, st.fronte) : -1;
+    P.lati.forEach((l, i) => { if (!(l.L > 5)) return; const vs = versoStrada(M, (l.ax + l.bx) / 2 + l.nx * 0.5, (l.ay + l.by) / 2 + l.ny * 0.5, l.nx, l.ny);
+      if (!(vs[0] + 0.5 < 10) && i !== fronte) return;
+      const nu = Math.max(1, Math.round(l.L / 6.8)), wb = l.L / nu, tx = (l.bx - l.ax) / l.L, ty = (l.by - l.ay) / l.L, ang = Math.atan2(ty, tx), libero = i === fronte && vs[1] > 20 ? 6 : vs[1] + 0.5;   // libero: quanto spazio c'è dal muro alla carreggiata
+      const at = (s, o) => [l.ax + tx * s + l.nx * o, l.ay + ty * s + l.ny * o]; l.neg = [];
+      const scelta = st.botteghe ? st.botteghe.map(t => NEGOZI.findIndex(q => q[0] === t)).filter(k => k >= 0) : null;   // (i chioschi e i bar della spiaggia scelgono tra pochi mestieri)
+      for (let q = 0; q < nu; q++) { let k, giri = 0; do k = scelta && scelta.length ? scelta[Math.floor(r() * scelta.length)] : Math.floor(r() * NEGOZI.length); while (ultimi.includes(k) && giri++ < 30); ultimi.push(k); if (ultimi.length > 14) ultimi.shift();
+        const s0 = q * wb + 0.5, s1 = (q + 1) * wb - 0.5, lungo = s1 - s0, tipo = NEGOZI[k][1], pv = lungo > 3.2 ? s0 + 1.25 : s0;   // pv: dove comincia la vetrina (dopo la porta)
+        const N = { k, s0, s1, tenda: r() < 0.66 ? Math.floor(r() * 7) : -1, sp: 1.25 + r() * 0.6, righe: r() < 0.62, bandiera: r() < 0.3 ? Math.floor(r() * 12) : -1, st: Math.floor(r() * 5), porta: Math.floor(r() * 6), seme: Math.floor(r() * 32) };
+        l.neg.push(N); quante++;
+        // davanti: solo se lo spazio non è già preso da altro, e mai sulla carreggiata
+        const zona = [at(s0 - 0.4, 0.25), at(s1 + 0.4, 0.25), at(s1 + 0.4, Math.min(2.3, libero - 0.3)), at(s0 - 0.4, Math.min(2.3, libero - 0.3))];
+        if (libero < 1.3 || !B.libero(zona, 8)) continue;
+        const posa = (t, s, o, extra) => { const C = COSE[t], rg = Math.max(0.2, C.r || 0.25); if (o + rg > libero - 0.45 || o < rg + 0.05) return false; const c = at(s, o); if (B.occ(c[0], c[1]) & 2) return false; B.cosa(t, c[0], c[1], extra); return true; };
+        if (tipo === 'bar' || tipo === 'tavoli') { const o = libero >= 3.4 ? 1.35 : 0.85, nt = Math.min(tipo === 'bar' ? 2 : 3, Math.floor((s1 - pv) / 2.1)); let messi = 0;
+          for (let t = 0; t < nt; t++) { const s = pv + 1.0 + t * 2.1; if (posa('tavolino', s, o, { a: ang })) { messi++; for (const sg of [-1, 1]) posa('sedia', s + sg * 0.72, o, { a: ang + (sg > 0 ? Math.PI : 0) }); } }
+          if (messi && libero >= 3.4) { N.tenda = -1; for (let t = 0; t < messi; t += 2) posa('ombrellone', pv + 1.0 + t * 2.1 + (t + 1 < messi ? 1.05 : 0.55), o + (t + 1 < messi ? 0.1 : 0.75), { k: N.seme % 5 }); }
+          if (tipo === 'tavoli' && r() < 0.7) posa('cavalletto', s0 + 0.5, Math.min(1.5, libero - 1), { a: ang + tra(-0.3, 0.3), k: Math.floor(r() * 4) }); }
+        else if (tipo === 'frutta') { N.sp = 1.0; for (let s = pv + 0.45; s < s1 - 0.3; s += 0.72) if (r() < 0.85) posa('cassaFrutta', s, 0.5, { a: ang + tra(-0.15, 0.15) }); for (let s = pv + 0.8; s < s1 - 0.5; s += 0.72) if (r() < 0.4) posa('cassaFrutta', s, 1.1, { a: ang + tra(-0.15, 0.15) }); }
+        else if (tipo === 'casse') { posa('cassa', pv + 0.7, 0.7, { a: ang + tra(-0.3, 0.3) }); posa('cassaFrutta', pv + 1.8, 0.5, { a: ang }); if (r() < 0.5) posa('cassa', pv + 2.9, 0.7, { a: ang + tra(-0.3, 0.3) }); }
+        else if (tipo === 'fiori') { N.sp = 1.0; let j = 0; for (let s = pv + 0.45; s < s1 - 0.3; s += 0.8, j++) posa(j % 3 === 2 ? 'vaso' : 'fiori', s, 0.55, { k: Math.floor(r() * 2), a: r() * 6 }); posa('vaso', s0 - 0.3, 0.5); }
+        else if (tipo === 'espositore') { posa('espositore', pv + 0.6, 0.6, { a: ang, k: Math.floor(r() * 2) }); if (lungo > 4.5 && r() < 0.6) posa('espositore', s1 - 0.6, 0.6, { a: ang, k: Math.floor(r() * 2) }); }
+        else if (tipo === 'attrezzi') { posa('bancale', pv + 0.8, 0.8, { a: ang + tra(-0.2, 0.2) }); posa(r() < 0.5 ? 'cassa' : 'barile', pv + 2.2, 0.7, { a: r() * 3 }); }
+        else if (tipo === 'gomme') { posa('gomme', pv + 0.7, 0.7); if (r() < 0.6) posa('gomme', pv + 1.8, 0.7); }
+        else if (tipo === 'bici') { for (let t = 0, nb = 2 + Math.floor(r() * 2); t < nb; t++) posa('bici', pv + 0.6 + t * 0.75, 1.0, { a: ang + Math.PI / 2 + tra(-0.2, 0.2) }); }
+        else if (tipo === 'stender') { posa('stender', pv + 1.0, 0.75, { a: ang, k: Math.floor(r() * 3) }); if (lungo > 4.6 && r() < 0.5) posa('stender', pv + 2.8, 0.75, { a: ang, k: Math.floor(r() * 3) }); }
+        else if (tipo === 'botti') { posa('botte', pv + 0.7, 0.75); if (r() < 0.7) posa('botte', s1 - 0.6, 0.75); }
+        else if (tipo === 'vasi') { posa('vaso', s0 - 0.25, 0.5); posa('vaso', s0 + 1.25, 0.5); }
+        else if (tipo === 'posta') posa('posta', s0 + 1.5, 0.5, { a: ang });
+        else if (tipo === 'cavalletto') posa('cavalletto', pv + 0.8, Math.min(1.4, libero - 1), { a: ang + tra(-0.3, 0.3), k: Math.floor(r() * 4) });
+        else { const k2 = r(); if (k2 < 0.3) posa('vaso', s0 - 0.25, 0.5); else if (k2 < 0.5) posa('cavalletto', pv + 0.8, Math.min(1.3, libero - 1), { a: ang + tra(-0.3, 0.3), k: Math.floor(r() * 4) }); else if (k2 < 0.6) posa('cestino', s1 + 0.2, 0.45); }
+      } }); }
+  return quante; }
 function intervalliLiberi(R, s0 = 0, s1 = R.Ln.L) {   // i pezzi di strada senza incroci, tra s0 e s1
   const t = R.tagli.map(a => [Math.max(s0, a[0]), Math.min(s1, a[1])]).filter(a => a[1] > a[0]).sort((a, b) => a[0] - b[0]), out = []; let c = s0;
   for (const [a, b] of t) { if (a > c) out.push([c, a]); c = Math.max(c, b); }
@@ -1055,6 +1126,6 @@ function carta(M, ppm = 0.5) {   // ppm: punti per metro
 }
 
 return { PXM, TS, TM, GM, MU, FRENA, FONDI, COSE, MURI, STILI, stile, contorno, via, clamp, lerp, sstep, angd, rng, hash, rumore, fbm, liscia, ricampiona, tartaruga, linea, puntoA, scosta, rett, tondo, arrotondato, dentro, scatola,
-  nuovoMondo, fondoIn, muroVicino, coseVicine, spostaCosa, rifaiGrigliaCose, altiVicini, luogoIn, segna, vista, preparaRiquadri, sistemaPali, riquadro, dipingi, maschera, RQ, BD, disegnaTerra, disegnaCose, disegnaAlti, pilaSu, pila, modelli, modelloDi, proietta, pianoA, carta, trame, tono, mescola, tela };
+  nuovoMondo, fondoIn, muroVicino, coseVicine, spostaCosa, rifaiGrigliaCose, altiVicini, luogoIn, segna, vista, preparaRiquadri, sistemaPali, riquadro, dipingi, maschera, RQ, BD, disegnaTerra, disegnaCose, disegnaAlti, pilaSu, pila, modelli, modelloDi, versoStrada, latoVerso, NEGOZI, proietta, pianoA, carta, trame, tono, mescola, tela };
 })();
 if (typeof module !== 'undefined') module.exports = MAPPA;

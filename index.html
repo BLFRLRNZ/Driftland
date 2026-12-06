@@ -359,7 +359,22 @@ function modelli() {   // tutti i modelli delle cose della mappa, fatti una volt
     for (let x = 0; x < 26; x++) { const c = Math.floor(x / 3) % 2 ? 1 : 2; M.box(x, x, 0, 15, 20, 21, c); M.box(x, x, 0, 1, 17, 19, c); }
   }, pal(a, b, '#b88a52', '#5d636b', '#e05a2b', '#7fc24a', '#f2d23a')));
   // un pezzo di steccato di legno, per i campi
-  MOD.steccato = pila(20, 2, 10, M => { M.box(0, 19, 0, 0, 3, 4, 1); M.box(0, 19, 0, 0, 7, 8, 1); for (const x of [1, 9, 10, 18]) M.box(x, x, 0, 1, 0, 9, 2); }, pal('#b08a5a', '#8a6238'));
+  MOD.steccato = [['#b08a5a', '#8a6238'], ['#f4f1e8', '#dcd8cc']].map(([a, b]) => pila(20, 2, 10, M => { M.box(0, 19, 0, 0, 3, 4, 1); M.box(0, 19, 0, 0, 7, 8, 1); for (const x of [1, 5, 9, 10, 14, 18]) M.box(x, x, 0, 1, 0, 9, 2); }, pal(a, b)));   // di legno, o bianco davanti alle villette
+  // le cose dei giardini: la griglia, il tavolo con le panche, la piscinetta, l'altalena, la cuccia, lo stendino, il tappeto elastico, i bidoni con le ruote, la cassetta delle lettere
+  MOD.griglia = pila(7, 7, 10, M => { for (const [x, y] of [[1, 1], [5, 1], [3, 5]]) M.box(x, x, y, y, 0, 4, 1); M.disco(5, 3.2, 1, 3, 3); M.disco(6, 3.4, 2, 3, 3); M.disco(7, 3, 2, 3, 3); M.disco(8, 2, 2, 3, 3); M.set(3, 3, 9, 1); }, pal('#2a2c30', '#b8322a'));
+  MOD.tavolo = pila(18, 16, 8, M => { M.box(0, 17, 5, 10, 6, 7, 1); M.box(0, 17, 1, 3, 3, 4, 1); M.box(0, 17, 12, 14, 3, 4, 1); for (const x of [2, 15]) { M.box(x, x, 2, 13, 2, 2, 2); M.box(x, x, 6, 9, 0, 5, 2); M.box(x, x, 2, 2, 0, 2, 2); M.box(x, x, 13, 13, 0, 2, 2); } }, pal('#a8733f', '#7a5230'));
+  MOD.piscinetta = pila(22, 22, 4, M => { for (let z = 0; z < 4; z++) M.disco(z, 10.6, 1, 10.5, 10.5); M.disco(3, 9, 2, 10.5, 10.5); M.disco(2, 9, 2, 10.5, 10.5); }, pal('#e86aa8', '#7fd0ee'));
+  MOD.altalena = pila(22, 10, 22, M => { for (const x of [1, 20]) for (let z = 0; z < 21; z++) { const d = Math.round(4.5 * (1 - z / 20)); M.set(x, 4 - d + 0, z, 1); M.set(x, 5 + d, z, 1); } M.box(1, 20, 4, 5, 20, 21, 1); for (const x of [6, 15]) { for (let z = 6; z < 20; z++) { M.set(x - 1, 4, z, 2); M.set(x + 1, 4, z, 2); } M.box(x - 2, x + 2, 3, 5, 5, 5, 3); } }, pal('#d8443c', '#2a2c30', '#f2c230'));
+  MOD.cuccia = pila(10, 12, 10, M => { M.box(1, 8, 1, 10, 0, 5, 1); M.box(3, 6, 0, 1, 0, 3, 3); for (let z = 6; z < 10; z++) { const d = z - 6; M.box(d, 9 - d, 0, 11, z, z, 2); } }, pal('#b8322a', '#3a3d44', '#1d1a16'));
+  MOD.stendino = pila(16, 8, 11, M => { for (const x of [1, 14]) for (let z = 0; z < 10; z++) { M.set(x, Math.round(z * 0.7), z, 1); M.set(x, 7 - Math.round(z * 0.7), z, 1); } M.box(0, 15, 0, 7, 10, 10, 1); for (let k = 0; k < 4; k++) M.box(1 + k * 4, 3 + k * 4, 1 + (k % 2) * 4, 1 + (k % 2) * 4, 5 + (k % 3), 9, 2 + k); }, pal('#cfd3d8', '#e8483c', '#2f7fd8', '#f2c230', '#f4f0e6'));
+  MOD.trampolino = pila(24, 24, 7, M => { for (const [x, y] of [[4, 4], [19, 4], [4, 19], [19, 19]]) M.box(x, x, y, y, 0, 4, 3); M.disco(5, 11.6, 1, 11.5, 11.5); M.disco(5, 9.4, 2, 11.5, 11.5); }, pal('#2f6fd8', '#1d1f24', '#8a8e96'));
+  MOD.pattumiera = ['#3f7d4e', '#5a6470', '#2f6fb8'].map(c => pila(6, 7, 11, M => { M.box(0, 5, 1, 6, 1, 8, 1); M.box(0, 5, 0, 6, 9, 9, 2); M.box(0, 0, 0, 0, 0, 1, 2); M.box(5, 5, 0, 0, 0, 1, 2); }, pal(c, '#2a2c30')));
+  MOD.cassetta = ['#2f6fd8', '#c8362e', '#3a3d44'].map(c => pila(3, 6, 12, M => { M.box(1, 1, 2, 3, 0, 8, 1); M.box(0, 2, 0, 5, 9, 11, 2); M.set(1, 0, 12 - 1, 3); }, pal('#8a6238', c, '#f2c230')));
+  // davanti ai negozi: il cavalletto col menù, l'espositore delle cartoline e dei giornali, lo stender coi vestiti, la botte dell'enoteca
+  MOD.cavalletto = [['#2a2c30', '#f4f1e8', '#b8322a'], ['#7a5230', '#23262b', '#f4f1e8'], ['#b8322a', '#f4f1e8', '#2a2c30'], ['#1f5c46', '#f2e9c8', '#1f5c46']].map(([a, b, c]) => pila(6, 7, 10, M => { for (let z = 0; z < 10; z++) { const d = Math.round(3 * (1 - z / 9)); for (const y of [3 - d, 3 + d]) { M.box(0, 5, y, y, z, z, z > 1 && z < 9 ? 2 : 1); M.set(0, y, z, 1); M.set(5, y, z, 1); if (z === 4 || z === 6) M.box(1, 3 + (z === 4 ? 1 : 0), y, y, z, z, 3); } } }, pal(a, b, c)));
+  MOD.espositore = [['#3b3e44', '#f4f1e8', '#e8483c', '#2f7fd8', '#f2c230'], ['#3b3e44', '#e9e6de', '#c9c6be', '#9aa0a8', '#f4f1e8']].map(c => pila(5, 5, 16, M => { M.box(2, 2, 2, 2, 0, 15, 1); M.disco(0, 2.2, 1, 2, 2); for (let z = 4; z < 15; z += 2) for (const [x, y, k] of [[0, 2, 2], [4, 2, 3], [2, 0, 4], [2, 4, 5], [1, 1, 3], [3, 3, 2], [1, 3, 5], [3, 1, 4]]) M.box(x, x, y, y, z, z + 1, 2 + (k + z) % 4); }, pal(...c)));
+  MOD.stender = [['#e8483c', '#2f7fd8', '#f4f0e6', '#f2c230'], ['#2a2c30', '#8a5a9a', '#3fae5a', '#f07a28'], ['#f4f0e6', '#e8a0b8', '#9ad0e8', '#2a2c30']].map(c => pila(15, 5, 15, M => { for (const x of [0, 14]) { M.box(x, x, 2, 2, 0, 14, 1); M.box(x, x, 0, 4, 0, 0, 1); } M.box(0, 14, 2, 2, 14, 14, 1); for (let x = 1; x < 14; x++) { const k = Math.floor((x - 1) / 2) % 4, giu = 4 + (k * 2) % 5; M.box(x, x, 1, 3, giu, 12, 2 + k); M.set(x, 2, 13, 1); } }, pal('#9aa0a8', ...c)));
+  MOD.botte = pila(9, 9, 10, M => { const R = [3.2, 3.7, 4.1, 4.3, 4.3, 4.3, 4.1, 3.7, 3.2, 3.2]; for (let z = 0; z < 10; z++) M.disco(z, R[z], z === 1 || z === 7 ? 2 : z === 9 ? 3 : 1, 4, 4); }, pal('#9a6a3a', '#3b3e44', '#c49a62'));
   MOD.cassaFrutta = pila(6, 4, 3, M => { M.box(0, 5, 0, 3, 0, 2, 1); M.box(1, 4, 1, 2, 2, 2, 2); }, pal('#b88a52', '#e05a2b'));
   MOD.balla = pila(13, 13, 12, M => { for (let z = 0; z < 12; z++) for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) { const d = Math.hypot(x - 6, z - 5.5); if (d <= 6 && y > 0 && y < 12) M.set(x, y, z, d > 5 ? 1 : (y === 1 || y === 11) ? 2 : 1); } }, pal('#d9b860', '#b8963c'), 1);
   MOD.boa = pila(7, 7, 6, M => { for (let z = 0; z < 6; z++) M.disco(z, z < 4 ? 3.2 : 2, z < 3 ? 1 : 2, 3, 3); }, pal('#e8483c', '#f4f0e6'));
@@ -417,7 +432,9 @@ const COSE = {
   albero: { r: 0.45, come: 'fisso', alto: true }, pino: { r: 0.4, come: 'fisso', alto: true }, palma: { r: 0.3, come: 'fisso', alto: true },
   cesp: { r: 0, come: 'nessuno' }, fiori: { r: 0, come: 'nessuno' },
   tavolino: { r: 0.42, come: 'vola', m: 9 }, sedia: { r: 0.26, come: 'vola', m: 4 }, bici: { r: 0.5, come: 'vola', m: 12 }, posta: { r: 0.22, come: 'abbatti', m: 50 }, fioriera: { r: 0.6, come: 'spinge', m: 160 }, vaso: { r: 0.36, come: 'vola', m: 14 },
-  bancarella: { r: 1.05, come: 'vola', m: 45 }, steccato: { r: 0.9, come: 'vola', m: 14 }, lanterna: { r: 0.1, come: 'abbatti', m: 30, alto: true, palo: true },
+  bancarella: { r: 1.05, come: 'vola', m: 45 }, steccato: { r: 0.9, come: 'vola', m: 14 },
+  cavalletto: { r: 0.32, come: 'vola', m: 5 }, espositore: { r: 0.28, come: 'vola', m: 8 }, stender: { r: 0.6, come: 'vola', m: 9 }, botte: { r: 0.44, come: 'spinge', m: 70 },
+  griglia: { r: 0.35, come: 'vola', m: 9 }, tavolo: { r: 0.9, come: 'vola', m: 28 }, piscinetta: { r: 1.1, come: 'vola', m: 6 }, altalena: { r: 1.1, come: 'vola', m: 22 }, cuccia: { r: 0.6, come: 'vola', m: 18 }, stendino: { r: 0.7, come: 'vola', m: 5 }, trampolino: { r: 1.2, come: 'vola', m: 20 }, pattumiera: { r: 0.35, come: 'vola', m: 9 }, cassetta: { r: 0.2, come: 'vola', m: 4 }, lanterna: { r: 0.1, come: 'abbatti', m: 30, alto: true, palo: true },
   stop: { r: 0.1, come: 'abbatti', m: 20, alto: true, palo: true },
   lampione: { r: 0.14, come: 'abbatti', m: 120, alto: true, palo: true }, semaforo: { r: 0.14, come: 'abbatti', m: 120, alto: true, palo: true },
   cartello: { r: 0.1, come: 'abbatti', m: 20, alto: true, palo: true }, bandiera: { r: 0.12, come: 'fisso', alto: true, palo: true }, manica: { r: 0.12, come: 'fisso', alto: true, palo: true }
@@ -546,6 +563,7 @@ function nuovoMondo(W, def) {
   B.strada = o => strada(B, M, o);
   const dopo = []; B.dopo = f => dopo.push(f);   // cose da fare dopo aver chiuso le strade (quando si sanno gli incroci)
   B.liberi = (R, s0, s1) => intervalliLiberi(R, s0, s1);
+  B.botteghe = r => botteghe(B, M, r); B.versoStrada = (x, y, nx, ny, rc) => versoStrada(M, x, y, nx, ny, rc);
   def(B);
   chiudiStrade(B, M);
   for (const f of dopo) f();
@@ -670,6 +688,59 @@ function chiudiStrade(B, M) {
     if (X.a.marc || X.b.marc) B.cerchio(X.x, X.y, r, f, 6);
   }
 }
+// Quanto dista una strada dal punto (x, y), guardando nel verso (nx, ny): [fino al bordo del marciapiede, fino alla carreggiata]; 99 se lì davanti non ce n'è.
+// (le strade si campionano ogni due metri, una volta sola: va chiamata quando sono tutte al loro posto)
+function versoStrada(M, x, y, nx, ny, rc = 1) {
+  let G = M.gStr; if (!G) { G = M.gStr = new Map(); for (const R of M.strade) { if (R.hw < 2.2) continue; for (let s = 0; s <= R.Ln.L; s += 2) { const q = puntoA(R.Ln, s), k = Math.floor(q.x / 24) + ',' + Math.floor(q.y / 24); let l = G.get(k); if (!l) G.set(k, l = []); l.push(q.x, q.y, R.hw, R.marc || 0); } } }
+  let d = 99, dc = 99; const gx = Math.floor(x / 24), gy = Math.floor(y / 24);
+  for (let j = gy - rc; j <= gy + rc; j++) for (let i = gx - rc; i <= gx + rc; i++) { const l = G.get(i + ',' + j); if (!l) continue;
+    for (let q = 0; q < l.length; q += 4) { const dx = l[q] - x, dy = l[q + 1] - y, av = dx * nx + dy * ny; if (av <= 0) continue; const D = Math.hypot(dx, dy); if (av < D * 0.6) continue; if (D - l[q + 2] < dc) { dc = D - l[q + 2]; d = dc - l[q + 3]; } } }
+  return [d, dc]; }
+// il lato di una parte di edificio che guarda meglio verso un punto
+function latoVerso(P, pt) { let b = -2, k = -1; P.lati.forEach((l, i) => { const dx = pt[0] - (l.ax + l.bx) / 2, dy = pt[1] - (l.ay + l.by) / 2, c = (dx * l.nx + dy * l.ny) / (Math.hypot(dx, dy) || 1); if (c > b) { b = c; k = i; } }); return k; }
+// Le botteghe: al piano terra dei palazzi coi negozi, sui lati che danno sulla strada, una fila di negozi (l.neg). Ognuno ha il suo nome (per l'insegna), la sua tenda,
+// e davanti la sua roba: i tavolini del bar, le cassette del fruttivendolo, i vasi del fiorista, le bici, i vestiti... tutta roba che vola via.
+const NEGOZI = [['BAR', 'bar'], ['CAFFÈ', 'bar'], ['PIZZERIA', 'tavoli'], ['GELATERIA', 'bar'], ['FARMACIA', ''], ['TABACCHI', ''], ['PANIFICIO', 'vasi'], ['MACELLERIA', ''], ['FRUTTA E VERDURA', 'frutta'], ['PESCHERIA', 'casse'], ['LIBRERIA', 'espositore'], ['FERRAMENTA', 'attrezzi'],
+  ['FIORISTA', 'fiori'], ['OTTICA', ''], ['BARBIERE', ''], ['PARRUCCHIERE', ''], ['EDICOLA', 'espositore'], ['ALIMENTARI', 'frutta'], ['TRATTORIA', 'tavoli'], ['OSTERIA', 'tavoli'], ['RISTORANTE', 'tavoli'], ['PASTICCERIA', 'bar'], ['ENOTECA', 'botti'], ['MODA', 'stender'],
+  ['SCARPE', 'stender'], ['GIOCATTOLI', ''], ['BICICLETTE', 'bici'], ['MOTO', 'bici'], ['RICAMBI', 'gomme'], ['LAVANDERIA', ''], ['BANCA', ''], ['POSTA', 'posta'], ['HOTEL', 'vasi'], ['CINEMA', 'cavalletto'], ['PALESTRA', ''], ['MERCATINO', 'casse'],
+  ['OFFICINA', 'gomme'], ['GOMMISTA', 'gomme'], ['NOLEGGIO', 'bici'], ['PIADINERIA', 'bar'], ['ROSTICCERIA', ''], ['PUB', 'tavoli'], ['FOTO', 'cavalletto'], ['TELEFONI', ''], ['MUSICA', 'cavalletto'], ['DISCHI', 'casse'], ['ANTIQUARIO', 'casse'], ['GIOIELLI', ''],
+  ['OROLOGI', ''], ['ERBORISTERIA', 'vasi'], ['SARTORIA', 'stender'], ['CALZOLAIO', ''], ['CARTOLERIA', 'espositore'], ['PROFUMERIA', 'vasi'], ['FORNO', ''], ['LATTERIA', ''], ['SALUMERIA', ''], ['VINI', 'botti'], ['TÈ E CAFFÈ', 'bar'], ['GALLERIA', 'cavalletto']];
+function botteghe(B, M, r) {
+  const ultimi = [], tra = (a, b) => a + (b - a) * r(); let quante = 0;
+  for (const e of M.edifici) for (const P of e.parti) { const st = P.st; if (!st.negozi || P.z0 > 0.1 || P.z1 - P.z0 <= 3.4) continue;
+    const fronte = st.fronte ? latoVerso(P, st.fronte) : -1;
+    P.lati.forEach((l, i) => { if (!(l.L > 5)) return; const vs = versoStrada(M, (l.ax + l.bx) / 2 + l.nx * 0.5, (l.ay + l.by) / 2 + l.ny * 0.5, l.nx, l.ny);
+      if (!(vs[0] + 0.5 < 10) && i !== fronte) return;
+      const nu = Math.max(1, Math.round(l.L / 6.8)), wb = l.L / nu, tx = (l.bx - l.ax) / l.L, ty = (l.by - l.ay) / l.L, ang = Math.atan2(ty, tx), libero = i === fronte && vs[1] > 20 ? 6 : vs[1] + 0.5;   // libero: quanto spazio c'è dal muro alla carreggiata
+      const at = (s, o) => [l.ax + tx * s + l.nx * o, l.ay + ty * s + l.ny * o]; l.neg = [];
+      const scelta = st.botteghe ? st.botteghe.map(t => NEGOZI.findIndex(q => q[0] === t)).filter(k => k >= 0) : null;   // (i chioschi e i bar della spiaggia scelgono tra pochi mestieri)
+      for (let q = 0; q < nu; q++) { let k, giri = 0; do k = scelta && scelta.length ? scelta[Math.floor(r() * scelta.length)] : Math.floor(r() * NEGOZI.length); while (ultimi.includes(k) && giri++ < 30); ultimi.push(k); if (ultimi.length > 14) ultimi.shift();
+        const s0 = q * wb + 0.5, s1 = (q + 1) * wb - 0.5, lungo = s1 - s0, tipo = NEGOZI[k][1], pv = lungo > 3.2 ? s0 + 1.25 : s0;   // pv: dove comincia la vetrina (dopo la porta)
+        const N = { k, s0, s1, tenda: r() < 0.66 ? Math.floor(r() * 7) : -1, sp: 1.25 + r() * 0.6, righe: r() < 0.62, bandiera: r() < 0.3 ? Math.floor(r() * 12) : -1, st: Math.floor(r() * 5), porta: Math.floor(r() * 6), seme: Math.floor(r() * 32) };
+        l.neg.push(N); quante++;
+        // davanti: solo se lo spazio non è già preso da altro, e mai sulla carreggiata
+        const zona = [at(s0 - 0.4, 0.25), at(s1 + 0.4, 0.25), at(s1 + 0.4, Math.min(2.3, libero - 0.3)), at(s0 - 0.4, Math.min(2.3, libero - 0.3))];
+        if (libero < 1.3 || !B.libero(zona, 8)) continue;
+        const posa = (t, s, o, extra) => { const C = COSE[t], rg = Math.max(0.2, C.r || 0.25); if (o + rg > libero - 0.45 || o < rg + 0.05) return false; const c = at(s, o); if (B.occ(c[0], c[1]) & 2) return false; B.cosa(t, c[0], c[1], extra); return true; };
+        if (tipo === 'bar' || tipo === 'tavoli') { const o = libero >= 3.4 ? 1.35 : 0.85, nt = Math.min(tipo === 'bar' ? 2 : 3, Math.floor((s1 - pv) / 2.1)); let messi = 0;
+          for (let t = 0; t < nt; t++) { const s = pv + 1.0 + t * 2.1; if (posa('tavolino', s, o, { a: ang })) { messi++; for (const sg of [-1, 1]) posa('sedia', s + sg * 0.72, o, { a: ang + (sg > 0 ? Math.PI : 0) }); } }
+          if (messi && libero >= 3.4) { N.tenda = -1; for (let t = 0; t < messi; t += 2) posa('ombrellone', pv + 1.0 + t * 2.1 + (t + 1 < messi ? 1.05 : 0.55), o + (t + 1 < messi ? 0.1 : 0.75), { k: N.seme % 5 }); }
+          if (tipo === 'tavoli' && r() < 0.7) posa('cavalletto', s0 + 0.5, Math.min(1.5, libero - 1), { a: ang + tra(-0.3, 0.3), k: Math.floor(r() * 4) }); }
+        else if (tipo === 'frutta') { N.sp = 1.0; for (let s = pv + 0.45; s < s1 - 0.3; s += 0.72) if (r() < 0.85) posa('cassaFrutta', s, 0.5, { a: ang + tra(-0.15, 0.15) }); for (let s = pv + 0.8; s < s1 - 0.5; s += 0.72) if (r() < 0.4) posa('cassaFrutta', s, 1.1, { a: ang + tra(-0.15, 0.15) }); }
+        else if (tipo === 'casse') { posa('cassa', pv + 0.7, 0.7, { a: ang + tra(-0.3, 0.3) }); posa('cassaFrutta', pv + 1.8, 0.5, { a: ang }); if (r() < 0.5) posa('cassa', pv + 2.9, 0.7, { a: ang + tra(-0.3, 0.3) }); }
+        else if (tipo === 'fiori') { N.sp = 1.0; let j = 0; for (let s = pv + 0.45; s < s1 - 0.3; s += 0.8, j++) posa(j % 3 === 2 ? 'vaso' : 'fiori', s, 0.55, { k: Math.floor(r() * 2), a: r() * 6 }); posa('vaso', s0 - 0.3, 0.5); }
+        else if (tipo === 'espositore') { posa('espositore', pv + 0.6, 0.6, { a: ang, k: Math.floor(r() * 2) }); if (lungo > 4.5 && r() < 0.6) posa('espositore', s1 - 0.6, 0.6, { a: ang, k: Math.floor(r() * 2) }); }
+        else if (tipo === 'attrezzi') { posa('bancale', pv + 0.8, 0.8, { a: ang + tra(-0.2, 0.2) }); posa(r() < 0.5 ? 'cassa' : 'barile', pv + 2.2, 0.7, { a: r() * 3 }); }
+        else if (tipo === 'gomme') { posa('gomme', pv + 0.7, 0.7); if (r() < 0.6) posa('gomme', pv + 1.8, 0.7); }
+        else if (tipo === 'bici') { for (let t = 0, nb = 2 + Math.floor(r() * 2); t < nb; t++) posa('bici', pv + 0.6 + t * 0.75, 1.0, { a: ang + Math.PI / 2 + tra(-0.2, 0.2) }); }
+        else if (tipo === 'stender') { posa('stender', pv + 1.0, 0.75, { a: ang, k: Math.floor(r() * 3) }); if (lungo > 4.6 && r() < 0.5) posa('stender', pv + 2.8, 0.75, { a: ang, k: Math.floor(r() * 3) }); }
+        else if (tipo === 'botti') { posa('botte', pv + 0.7, 0.75); if (r() < 0.7) posa('botte', s1 - 0.6, 0.75); }
+        else if (tipo === 'vasi') { posa('vaso', s0 - 0.25, 0.5); posa('vaso', s0 + 1.25, 0.5); }
+        else if (tipo === 'posta') posa('posta', s0 + 1.5, 0.5, { a: ang });
+        else if (tipo === 'cavalletto') posa('cavalletto', pv + 0.8, Math.min(1.4, libero - 1), { a: ang + tra(-0.3, 0.3), k: Math.floor(r() * 4) });
+        else { const k2 = r(); if (k2 < 0.3) posa('vaso', s0 - 0.25, 0.5); else if (k2 < 0.5) posa('cavalletto', pv + 0.8, Math.min(1.3, libero - 1), { a: ang + tra(-0.3, 0.3), k: Math.floor(r() * 4) }); else if (k2 < 0.6) posa('cestino', s1 + 0.2, 0.45); }
+      } }); }
+  return quante; }
 function intervalliLiberi(R, s0 = 0, s1 = R.Ln.L) {   // i pezzi di strada senza incroci, tra s0 e s1
   const t = R.tagli.map(a => [Math.max(s0, a[0]), Math.min(s1, a[1])]).filter(a => a[1] > a[0]).sort((a, b) => a[0] - b[0]), out = []; let c = s0;
   for (const [a, b] of t) { if (a > c) out.push([c, a]); c = Math.max(c, b); }
@@ -1107,7 +1178,7 @@ function carta(M, ppm = 0.5) {   // ppm: punti per metro
 }
 
 return { PXM, TS, TM, GM, MU, FRENA, FONDI, COSE, MURI, STILI, stile, contorno, via, clamp, lerp, sstep, angd, rng, hash, rumore, fbm, liscia, ricampiona, tartaruga, linea, puntoA, scosta, rett, tondo, arrotondato, dentro, scatola,
-  nuovoMondo, fondoIn, muroVicino, coseVicine, spostaCosa, rifaiGrigliaCose, altiVicini, luogoIn, segna, vista, preparaRiquadri, sistemaPali, riquadro, dipingi, maschera, RQ, BD, disegnaTerra, disegnaCose, disegnaAlti, pilaSu, pila, modelli, modelloDi, proietta, pianoA, carta, trame, tono, mescola, tela };
+  nuovoMondo, fondoIn, muroVicino, coseVicine, spostaCosa, rifaiGrigliaCose, altiVicini, luogoIn, segna, vista, preparaRiquadri, sistemaPali, riquadro, dipingi, maschera, RQ, BD, disegnaTerra, disegnaCose, disegnaAlti, pilaSu, pila, modelli, modelloDi, versoStrada, latoVerso, NEGOZI, proietta, pianoA, carta, trame, tono, mescola, tela };
 })();
 if (typeof module !== 'undefined') module.exports = MAPPA;
 </script>
@@ -1258,9 +1329,33 @@ function creaIsola() {
         n--;
       }
     };
-    const eliporto = (P, x, y) => { P.dettagli = (c) => { c.fillStyle = '#4b5058'; c.beginPath(); c.arc(x, y, 7, 0, 7); c.fill(); c.strokeStyle = '#e8c33a'; c.lineWidth = 0.4; c.beginPath(); c.arc(x, y, 6, 0, 7); c.stroke(); c.fillStyle = '#f2f2ea'; c.fillRect(x - 2.2, y - 2.6, 0.9, 5.2); c.fillRect(x + 1.3, y - 2.6, 0.9, 5.2); c.fillRect(x - 1.3, y - 0.45, 2.6, 0.9); }; };
-    const piscina = (P, x, y, w, l) => { P.dettagli = (c) => { c.fillStyle = '#d8d2c4'; c.fillRect(x - w / 2 - 1, y - l / 2 - 1, w + 2, l + 2); c.fillStyle = '#3fb4d8'; c.fillRect(x - w / 2, y - l / 2, w, l); c.fillStyle = 'rgba(255,255,255,0.45)'; for (let i = 0; i < 4; i++) c.fillRect(x - w / 2 + 0.5 + i * w / 4, y - l / 2 + 0.6 + (i % 2), w / 6, 0.15); c.fillStyle = '#e8483c'; for (let i = 0; i < 3; i++) c.fillRect(x + w / 2 + 1.5, y - l / 2 + i * 2.2, 1.6, 0.8); }; };
+    const eliporto = (P, x, y) => { P.sopra = { t: 'eliporto', x, y }; P.dettagli = (c) => { c.fillStyle = '#4b5058'; c.beginPath(); c.arc(x, y, 7, 0, 7); c.fill(); c.strokeStyle = '#e8c33a'; c.lineWidth = 0.4; c.beginPath(); c.arc(x, y, 6, 0, 7); c.stroke(); c.fillStyle = '#f2f2ea'; c.fillRect(x - 2.2, y - 2.6, 0.9, 5.2); c.fillRect(x + 1.3, y - 2.6, 0.9, 5.2); c.fillRect(x - 1.3, y - 0.45, 2.6, 0.9); }; };
+    const piscina = (P, x, y, w, l) => { P.sopra = { t: 'piscina', x, y, w, l }; P.dettagli = (c) => { c.fillStyle = '#d8d2c4'; c.fillRect(x - w / 2 - 1, y - l / 2 - 1, w + 2, l + 2); c.fillStyle = '#3fb4d8'; c.fillRect(x - w / 2, y - l / 2, w, l); c.fillStyle = 'rgba(255,255,255,0.45)'; for (let i = 0; i < 4; i++) c.fillRect(x - w / 2 + 0.5 + i * w / 4, y - l / 2 + 0.6 + (i % 2), w / 6, 0.15); c.fillStyle = '#e8483c'; for (let i = 0; i < 3; i++) c.fillRect(x + w / 2 + 1.5, y - l / 2 + i * 2.2, 1.6, 0.8); }; };
     const palazzo = (f, h, st, r, quanti = 1) => { const e = B.edificio(f, h, st); sulTetto(e, f, h, r, quanti); return e; };
+    // ---- per riempire i terreni attorno ai palazzi (tutta roba che vola via, tranne le vasche e i chioschi) ----
+    // (il posto della BASE, che si sceglie più tardi lungo il viale vicino alla partenza, resta libero: lo segna il 32)
+    B.occPoli([[1081, 1153], [1104, 1153], [1104, 1181], [1081, 1181]], 32);
+    const posa = (t, x, y, extra, rg = 0.6, maschera = 1 | 2 | 8) => B.libero([x, y, rg], maschera | 32) ? B.cosa(t, x, y, extra) : null;
+    // una terrazza coi tavolini (lunga w nel verso «ang», larga l), con sedie e ombrelloni
+    const terrazza = (cx, cy, w, l, ang, r, fondo = 'mattonelle') => { const ca = Math.cos(ang), sa = Math.sin(ang), f = rett(cx, cy, w, l, ang); if (!B.libero(f, 1 | 2 | 8 | 32)) return false; if (fondo) B.poli(f, fondo, 3.25);
+      for (let u = -w / 2 + 1.7; u <= w / 2 - 1.7; u += 3.3) for (let v = -l / 2 + 1.6; v <= l / 2 - 1.6; v += 3.2) { if (r() < 0.2) continue; const x = cx + ca * u - sa * v, y = cy + sa * u + ca * v;
+        B.cosa('tavolino', x, y, { a: ang }); for (const sg of [-1, 1]) B.cosa('sedia', x + ca * 0.75 * sg, y + sa * 0.75 * sg, { a: ang + (sg > 0 ? PI : 0) }); if (r() < 0.6) B.cosa('ombrellone', x - sa * 0.95, y + ca * 0.95, { k: Math.floor(r() * 5) }); }
+      return true; };
+    // una piscina a terra: la vasca col bordo di mattonelle, i lettini e gli ombrelloni (chi ci finisce dentro fa SPLASH)
+    const vasca = (cx, cy, w, l, ang, r) => { const f = rett(cx, cy, w + 4.6, l + 4.6, ang); if (!B.libero(f, 1 | 2 | 8 | 32)) return false; B.poli(f, 'mattonelle', 3.25); B.poli(rett(cx, cy, w, l, ang), 'acquaBassa', 3.3);
+      const ca = Math.cos(ang), sa = Math.sin(ang); for (let u = -w / 2 + 1; u <= w / 2 - 1; u += 2.1) for (const sg of [-1, 1]) { if (r() < 0.25) continue; const v = sg * (l / 2 + 1.15); B.cosa('lettino', cx + ca * u - sa * v, cy + sa * u + ca * v, { a: ang + PI / 2 }); if (r() < 0.4) B.cosa('ombrellone', cx + ca * (u + 1.05) - sa * v, cy + sa * (u + 1.05) + ca * v, { k: Math.floor(r() * 5) }); }
+      B.occPoli(f, 8); return true; };
+    // un'aiuola tonda: l'erba, un albero o una palma in mezzo, i fiori attorno
+    const aiuola = (x, y, rg, r, pianta = 'albero') => { if (!B.libero([x, y, rg + 0.8], 1 | 2 | 8 | 32)) return false; B.cerchio(x, y, rg, 'prato', 3.4); for (let k = 0, n = Math.round(rg * 3.2); k < n; k++) { const a = k / n * PI * 2 + r(); B.cosa(r() < 0.6 ? 'fiori' : 'cesp', x + Math.cos(a) * rg * 0.68, y + Math.sin(a) * rg * 0.68, { k: Math.floor(r() * 2), a: r() * 6 }); }
+      if (pianta) B.cosa(pianta, x, y, pianta === 'albero' ? { k: Math.floor(r() * 4), s: tra(r, 0.75, 1) } : { s: tra(r, 0.9, 1.15) }); return true; };
+    // una fontana: la vasca tonda con l'acqua e la colonna, e le panchine attorno
+    const fontana = (x, y, r) => { if (!B.libero([x, y, 6.5], 1 | 2 | 8 | 32)) return false; B.edificio(tondo(x, y, 2.6, 18), 0.7, { muro: '#d9d2c2', fin: 'nessuna', coltetto: '#5aa6c9', nudo: true, senzaBordo: true }); B.edificio(tondo(x, y, 0.5, 8), 2.3, { muro: '#e6dfd0', fin: 'nessuna', nudo: true, senzaBordo: true });
+      for (let k = 0; k < 4; k++) { const a = k * PI / 2 + PI / 4; B.cosa('panchina', x + Math.cos(a) * 5.2, y + Math.sin(a) * 5.2, { a: a + PI / 2 }); } return true; };
+    // un chiosco: una casetta con la bottega da una parte (il bar, l'edicola, i gelati, i fiori) e la sua roba davanti
+    const chiosco = (x, y, ang, r) => { const f = rett(x, y, 5.6, 3.4, ang), nx = -Math.sin(ang), ny = Math.cos(ang); if (!B.libero(rett(x + nx * 2.5, y + ny * 2.5, 8, 9, ang), 1 | 2 | 8 | 32)) return false;
+      B.edificio(f, 3.7, { muro: pick(r, ['#2f6b4a', '#b8322a', '#24456e', '#e8e2d2', '#d9a52f']), fin: 'finestre', vetro: '#3f5168', passoF: 9, negozi: true, fronte: [x + nx * 12, y + ny * 12], botteghe: ['BAR', 'EDICOLA', 'GELATERIA', 'FIORISTA', 'TABACCHI', 'PIADINERIA', 'CAFFÈ'], coltetto: pick(r, ['#3a3d44', '#7a3b1e', '#2f6b4a']), chiosco: true }); return true; };
+    // una rastrelliera: una fila di biciclette e un cestino
+    const rastrelliera = (x, y, ang, r) => { if (!B.libero(rett(x, y, 5, 2.4, ang), 1 | 2 | 8 | 32)) return false; const ca = Math.cos(ang), sa = Math.sin(ang); for (let k = 0, n = 3 + Math.floor(r() * 3); k < n; k++) B.cosa('bici', x + ca * (k - n / 2 + 0.5) * 0.8, y + sa * (k - n / 2 + 0.5) * 0.8, { a: ang + PI / 2 + tra(r, -0.15, 0.15) }); B.cosa('cestino', x + ca * 2.6, y + sa * 2.6); return true; };
     const fuoriPiazza = (f, m = 0) => f.every(q => Math.hypot(q[0] - PZ[0], q[1] - PZ[1]) > PR + 14 + m);
     const isolatoCorte = (x0, y0, x1, y1, r, hmin, hmax) => {
       const d = tra(r, 12, 15);
@@ -1293,10 +1388,16 @@ function creaIsola() {
         if (!fuoriPiazza(f, 4)) { sw *= 0.7; sl *= 0.7; f = rett(cx, cy, sw, sl); if (!fuoriPiazza(f, 2)) continue; }
         const e = B.edificio(f, h, stTorre(r)); sulTetto(e, rett(cx, cy, sw * 0.8, sl * 0.8), h, r, 0.6);
         if (!piu || h > piu.h) piu = { e, h, cx, cy, sw, sl };
+        // ai piedi del grattacielo: fioriere, vasi e panchine lungo i muri (davanti agli ingressi si passa)
+        for (const [ux, uy, hu, hv] of [[1, 0, sw / 2, sl / 2], [0, 1, sl / 2, sw / 2]]) for (const sg of [-1, 1]) for (let u = -hu + 2.2; u <= hu - 2.2; u += 4.4) { if (Math.abs(u) < 3.4) continue; const k = r(), v = sg * (hv + 1.7), x = cx + ux * u + uy * v, y = cy + uy * u + ux * v, lungoMuro = ux ? 0 : PI / 2;
+          if (k < 0.42) posa('fioriera', x, y, { a: lungoMuro }, 0.9); else if (k < 0.62) posa('vaso', x, y, {}, 0.6); else if (k < 0.8) posa('panchina', x, y, { a: lungoMuro }, 0.9); }
       }
+      // e nella piazza: un chiosco, una fontana, aiuole fiorite, rastrelliere
+      { let fatti = 0; const cose = [chiosco, fontana, aiuola, aiuola, rastrelliera, aiuola, chiosco]; for (let i = 0; i < 26 && fatti < (due ? 6 : 4); i++) { const x = tra(r, x0 + 6, x1 - 6), y = tra(r, y0 + 6, y1 - 6); if (!fuoriPiazza([[x, y]], -2)) continue; const quale = cose[(fatti + i) % cose.length];
+          const ok = quale === chiosco ? chiosco(x, y, r() < 0.5 ? 0 : PI / 2, r) : quale === fontana ? fontana(x, y, r) : quale === aiuola ? aiuola(x, y, tra(r, 2.4, 3.6), r, r() < 0.7 ? 'albero' : 'palma') : rastrelliera(x, y, r() < 0.5 ? 0 : PI / 2, r); if (ok) fatti++; } }
       if (piu) { const P = piu.e.parti[0]; if (r() < 0.5) eliporto(P, piu.cx, piu.cy); else piscina(P, piu.cx - piu.sw * 0.15, piu.cy, piu.sw * 0.3, piu.sl * 0.4); }
-      for (let i = 0; i < 14; i++) { const x = tra(r, x0 + 3, x1 - 3), y = tra(r, y0 + 3, y1 - 3); if (B.libero([x, y, 3.5], 2 | 8 | 1) && fuoriPiazza([[x, y]], -6)) { B.cerchio(x, y, 2.2, 'prato', 3.4); B.cosa('albero', x, y, { k: 2, s: 0.75 }); } }
-      for (let i = 0; i < 6; i++) { const x = tra(r, x0 + 4, x1 - 4), y = tra(r, y0 + 4, y1 - 4); if (B.libero([x, y, 1.2], 2 | 8 | 1)) B.cosa('panchina', x, y, { a: r() < 0.5 ? 0 : PI / 2 }); }
+      for (let i = 0; i < 14; i++) { const x = tra(r, x0 + 3, x1 - 3), y = tra(r, y0 + 3, y1 - 3); if (B.libero([x, y, 3.5], 2 | 8 | 1 | 32) && fuoriPiazza([[x, y]], -6)) { B.cerchio(x, y, 2.2, 'prato', 3.4); B.cosa('albero', x, y, { k: 2, s: 0.75 }); } }
+      for (let i = 0; i < 6; i++) { const x = tra(r, x0 + 4, x1 - 4), y = tra(r, y0 + 4, y1 - 4); if (B.libero([x, y, 1.2], 2 | 8 | 1 | 32)) B.cosa('panchina', x, y, { a: r() < 0.5 ? 0 : PI / 2 }); }
     };
     const parcheggio = (x0, y0, x1, y1, r, nome, zona) => {
       B.poli([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], 'asfaltoV', 3.3);
@@ -1330,7 +1431,7 @@ function creaIsola() {
     const grandeMagazzino = (x0, y0, x1, y1, r) => {
       B.poli([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], 'asfaltoV', 3.3);
       const f = [[x0 + 6, y0 + 6], [x1 - 6, y0 + 6], [x1 - 6, y0 + (y1 - y0) * 0.62], [x0 + 6, y0 + (y1 - y0) * 0.62]];
-      const e = B.edificio(f, 16, { muro: '#e8e6e0', fin: 'nastro', vetro: '#3f6683', coltetto: '#b8bcc2', trama: 'ghiaiaTetto', negozi: true });
+      const e = B.edificio(f, 16, { muro: '#e8e6e0', fin: 'nastro', vetro: '#3f6683', coltetto: '#b8bcc2', trama: 'ghiaiaTetto', negozi: true, fronte: [(x0 + x1) / 2, y1 - 10], insegna: 'SUPERMERCATO' });
       sulTetto(e, f, 16, r, 1.2);
       e.parti[0].dettagli = c => { c.fillStyle = '#e8483c'; c.fillRect(x0 + 12, y0 + 10, 26, 7); c.fillStyle = '#ffffff'; c.font = 'bold 5px sans-serif'; c.fillText('SUPER', x0 + 13.5, y0 + 15.5); };
       for (let x = x0 + 8; x < x1 - 8; x += 2.7) for (const y of [y1 - 18, y1 - 8]) if (r() < 0.5) B.cosa('auto', x, y, { k: Math.floor(r() * 48), a: r() < 0.5 ? PI / 2 : -PI / 2 });
@@ -1385,7 +1486,7 @@ function creaIsola() {
       B.poli(tondo(c.x, c.y - 22, 30, 24), 'piazzale', 3.3);
       B.strada({ tipo: 'servizio', larg: 8, p: ricampiona(tondo(c.x, c.y - 22, 22, 72), 1.5, true), chiusa: true, nome: 'BELVEDERE' });
       B.cerchio(c.x, c.y - 22, 17.6, 'roccia', 6.5);
-      const torre = B.edificio(rett(c.x, c.y - 22, 9, 9, 0.3), 16, { muro: '#b9ad96', fin: 'finestre', vetro: '#2e3440', passoF: 3, largF: 0.8, altoF: 1.4, trama: 'pave', coltetto: '#8d8270' });
+      const torre = B.edificio(rett(c.x, c.y - 22, 9, 9, 0.3), 16, { muro: '#b9ad96', fin: 'finestre', vetro: '#2e3440', passoF: 3, largF: 0.8, altoF: 1.4, trama: 'pave', coltetto: '#8d8270', cat: 'mon' });
       for (let k = 0; k < 4; k++) { const a = 0.3 + k * PI / 2, f = rett(c.x + Math.cos(a) * 3.8 - Math.sin(a) * 3.8, c.y - 22 + Math.sin(a) * 3.8 + Math.cos(a) * 3.8, 1.4, 1.4, 0.3); B.parte(torre, f, 16, 17.4, { muro: '#b9ad96', fin: 'nessuna', coltetto: '#a59a84', nudo: true, senzaMuri: true }); }
       B.cosa('bandiera', c.x, c.y - 22, { h: 23, a: 0.4 });
       for (let k = 0; k < 10; k++) { const a = k / 10 * PI * 2; B.cosa('panchina', c.x + Math.cos(a) * 28, c.y - 22 + Math.sin(a) * 28, { a: a + PI / 2 }); }
@@ -1429,12 +1530,12 @@ function creaIsola() {
       const ap = [lungo(-150, tx + 8), lungo(182, tx + 8), lungo(182, tx + 150), lungo(-150, tx + 150)];
       B.poli(ap, 'cemento', 3.4);
       B.segno(7, scatola(ap), g => { g.save(); g.translate(...lungo(-5, tx + 79)); g.rotate(a); g.strokeStyle = 'rgba(232,195,58,0.85)'; g.lineWidth = 0.3; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(-140, k * 26); g.lineTo(140, k * 26); g.stroke(); } g.strokeStyle = 'rgba(0,0,0,0.1)'; g.lineWidth = 0.15; for (let s = -145; s < 145; s += 7.5) { g.beginPath(); g.moveTo(s, -71); g.lineTo(s, 71); g.stroke(); } g.restore(); });
-      for (let k = 0; k < 4; k++) { const c = lungo(-120 + k * 70, tx + 175); B.edificio(rett(c[0], c[1], 48, 36, a), 9, { muro: '#9aa3ab', fin: 'nastro', vetro: '#3f5168', coltetto: '#a9b2b8', alzata: 0.32 }, { tetto: 'volta' }); }
-      const tc = lungo(150, tx + 120), torreC = B.edificio(rett(tc[0], tc[1], 8, 8, a), 20, { muro: '#e2dccf', fin: 'finestre', vetro: '#3f5168', passoF: 3, coltetto: '#cfc8b8' });
+      for (let k = 0; k < 4; k++) { const c = lungo(-120 + k * 70, tx + 175); B.edificio(rett(c[0], c[1], 48, 36, a), 9, { muro: '#9aa3ab', fin: 'nastro', vetro: '#3f5168', coltetto: '#a9b2b8', alzata: 0.32, insegna: 'HANGAR ' + (k + 1) }, { tetto: 'volta' }); }
+      const tc = lungo(150, tx + 120), torreC = B.edificio(rett(tc[0], tc[1], 8, 8, a), 20, { muro: '#e2dccf', fin: 'finestre', vetro: '#3f5168', passoF: 3, coltetto: '#cfc8b8', cat: 'liscio' });
       B.parte(torreC, rett(tc[0], tc[1], 11, 11, a), 20, 24, { muro: '#e2dccf', fin: 'vetrata', vetro: '#5aa0c8', passoF: 1.3, coltetto: '#7a7f88' });
       B.parte(torreC, rett(tc[0], tc[1], 2, 2, a), 24, 27, { muro: '#cfd3d8', fin: 'nessuna', nudo: true, senzaMuri: true });
-      const term = lungo(80, tx + 165); palazzo(rett(term[0], term[1], 40, 16, a), 8, { muro: '#e8e2d4', fin: 'finestre', vetro: '#3f6683', passoF: 2.4, largF: 2, trama: 'guaina' }, r, 1);
-      const aereo = (x, y, ang) => { const e = B.edificio(rett(x, y, 30, 3.4, ang), 3.4, { muro: '#e8e6e0', fin: 'finestre', vetro: '#3a4c60', passoF: 1.4, largF: 0.5, altoF: 0.6, primo: 1.8, coltetto: '#f2f0ea' });
+      const term = lungo(80, tx + 165); palazzo(rett(term[0], term[1], 40, 16, a), 8, { muro: '#e8e2d4', fin: 'finestre', vetro: '#3f6683', passoF: 2.4, largF: 2, trama: 'guaina', cat: 'liscio', insegna: 'AEROPORTO', negozi: true }, r, 1);
+      const aereo = (x, y, ang) => { const e = B.edificio(rett(x, y, 30, 3.4, ang), 3.4, { muro: '#e8e6e0', fin: 'finestre', vetro: '#3a4c60', passoF: 1.4, largF: 0.5, altoF: 0.6, primo: 1.8, coltetto: '#f2f0ea', cat: 'aereo' });
         const ca2 = Math.cos(ang), sa2 = Math.sin(ang); B.parte(e, rett(x + ca2 * 2, y + sa2 * 2, 4, 32, ang), 1.4, 2.0, { muro: '#cfd3d8', fin: 'nessuna', coltetto: '#e2e2dc', nudo: true });
         B.parte(e, rett(x - ca2 * 13, y - sa2 * 13, 3, 10, ang), 2.6, 3, { muro: '#cfd3d8', fin: 'nessuna', coltetto: '#e2e2dc', nudo: true });
         B.parte(e, rett(x - ca2 * 13.5, y - sa2 * 13.5, 3, 0.5, ang), 3.4, 7, { muro: '#d8443c', fin: 'nessuna', coltetto: '#d8443c', nudo: true, senzaMuri: true }); };
@@ -1490,11 +1591,17 @@ function creaIsola() {
         if (tipo === 'capannoni') {
           const n = w > 100 ? 2 : 1;
           for (let k = 0; k < n; k++) { const cw = w / n - 14, f = [[x0 + 7 + k * w / n, y0 + 10], [x0 + 7 + k * w / n + cw, y0 + 10], [x0 + 7 + k * w / n + cw, y0 + l * 0.6], [x0 + 7 + k * w / n, y0 + l * 0.6]];
-            const e = B.edificio(f, Math.round(tra(rr, 9, 14)), { muro: pick(rr, ['#a9b2b8', '#8d99a3', '#b7aa92', '#7f9aa3', '#9fa88f', '#b3a48a']), fin: 'nastro', vetro: '#3f5168', trama: 'lamiera', coltetto: pick(rr, ['#9aa3ab', '#7d8a96', '#a6b3b8', '#5f8a8f']), velo: 0.5 });
+            const e = B.edificio(f, Math.round(tra(rr, 9, 14)), { muro: pick(rr, ['#a9b2b8', '#8d99a3', '#b7aa92', '#7f9aa3', '#9fa88f', '#b3a48a']), fin: 'nastro', vetro: '#3f5168', trama: 'lamiera', coltetto: pick(rr, ['#9aa3ab', '#7d8a96', '#a6b3b8', '#5f8a8f']), velo: 0.5, fronte: [x0 + 7 + k * w / n + cw / 2, y0 + l * 0.8] });
             e.parti[0].dettagli = c => { c.fillStyle = 'rgba(255,255,255,0.5)'; for (let x = f[0][0] + 4; x < f[1][0] - 4; x += 8) c.fillRect(x, f[0][1] + 3, 2.2, (f[2][1] - f[0][1]) - 6); };
             for (let x = f[0][0] + 6; x < f[1][0] - 6; x += 9) B.cosa('bancale', x + tra(rr, -1, 1), y0 + l * 0.6 + 5, { a: tra(rr, -0.2, 0.2) });
           }
-          for (let x = x0 + 8; x < x1 - 8; x += 6) if (rr() < 0.3) B.cosa(pick(rr, ['barile', 'cassa', 'gomme', 'bancale']), x, y1 - 6 - rr() * 6, { a: rr() * 3 });
+          // nel piazzale: i rimorchi fermi in fila (cassoni colorati sulle loro ruote), e cataste di bancali, casse e bidoni
+          { const COLR = ['#d8443c', '#2f6fd8', '#e8e6e0', '#3fae5a', '#e8c33a', '#f07a28', '#7f95a8']; let xr = x0 + 12 + rr() * 8;
+            while (xr < x1 - 14) { if (rr() < 0.62) { const yr = y1 - 14 - rr() * 3, f = rett(xr, yr, 12.2, 2.5, PI / 2); if (B.libero(f, 1 | 2 | 8 | 16)) { const c = pick(rr, COLR), e = B.edificio(rett(xr, yr, 12.2, 2.3, PI / 2), 1.25, { muro: '#2a2c30', fin: 'nessuna', coltetto: '#2a2c30', nudo: true, senzaBordo: true, carta: c });
+                  B.parte(e, f, 1.25, 4.0, { muro: c, fin: 'nessuna', trama: 'containerTop', coltetto: c, velo: 0.75, nudo: true, senzaBordo: true }); } }
+              xr += 4.2 + rr() * 5; } }
+          for (let x = x0 + 8; x < x1 - 8; x += 4) if (rr() < 0.42) { const y = y0 + l * 0.6 + 2.2 + rr() * 1.5, t = pick(rr, ['bancale', 'cassa', 'barile', 'bancale', 'gomme']); if (B.libero([x, y, 0.8], 2 | 8)) { B.cosa(t, x, y, { a: rr() * 3 }); if (t === 'bancale' && rr() < 0.6) B.cosa('cassa', x + 0.1, y + 0.1, { a: rr() * 3 }); } }
+          for (let x = x0 + 8; x < x1 - 8; x += 6) if (rr() < 0.3) { const y = y1 - 6 - rr() * 3; if (B.libero([x, y, 0.8], 2 | 8)) B.cosa(pick(rr, ['barile', 'cassa', 'gomme', 'bancale']), x, y, { a: rr() * 3 }); }
         } else if (tipo === 'container') {
           contenitori(x0 + 6, y0 + 6, x1 - 6, y1 - 6, rr, 3);
         } else if (tipo === 'serbatoi') {
@@ -1552,8 +1659,8 @@ function creaIsola() {
         B.parte(sc, tondo(x, y1 - 10, 2.4, 12), 24, 30, { muro: '#d8443c', fin: 'nessuna', coltetto: '#2a2c30', nudo: true, senzaMuri: true });
       }
       for (let k = 0; k < 3; k++) { const x0 = 1684 + k * 88; const f = [[x0, 1815], [x0 + 76, 1815], [x0 + 76, 1848], [x0, 1848]];   // tra le due strade del porto, senza salirci sopra
-        const e = B.edificio(f, 11, { muro: pick(r, ['#9aa3ab', '#b7aa92', '#8d99a3']), fin: 'nastro', vetro: '#3f5168', trama: 'lamiera', coltetto: '#7d8a96', velo: 0.4 });
-        const nn = 'ABC'[k]; e.parti[0].dettagli = c => { c.fillStyle = '#f2f2ea'; c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillText(nn, x0 + 38, 1838); }; }
+        const nn = 'ABC'[k]; const e = B.edificio(f, 11, { muro: pick(r, ['#9aa3ab', '#b7aa92', '#8d99a3']), fin: 'nastro', vetro: '#3f5168', trama: 'lamiera', coltetto: '#7d8a96', velo: 0.4, insegna: 'MAGAZZINO ' + nn });
+        e.parti[0].dettagli = c => { c.fillStyle = '#f2f2ea'; c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.fillText(nn, x0 + 38, 1838); }; }
       for (let y = 1440; y < 1860; y += 18) B.cosa('dissuasore', 1985, y);
       B.luogo('IL PORTO', PT, { liv: 1 });
     }
@@ -1577,10 +1684,10 @@ function creaIsola() {
       B.strada({ tipo: 'vicolo', larg: 5, via: [[1470, 1500], [1530, 1490], [1590, 1470]] });
       const pz = [1530, 1600];
       B.poli(tondo(pz[0], pz[1], 22, 24), 'mattonelle', 3.4); B.occPoli(tondo(pz[0], pz[1], 22, 24), 16);
-      const duomo = B.edificio(rett(1556, 1592, 34, 18, -0.15), 17, { muro: '#efe6d2', fin: 'finestre', vetro: '#4a3a5a', passoF: 4, largF: 1, altoF: 3, primo: 6, piano: 8, trama: 'tegole', coltetto: '#b55d3e', velo: 0.2 });
-      B.parte(duomo, tondo(1561, 1590, 7.5, 20), 17, 22, { muro: '#efe6d2', fin: 'finestre', vetro: '#4a3a5a', passoF: 2.5, largF: 0.8, altoF: 2, primo: 18 }, 'piano');
-      B.parte(duomo, tondo(1561, 1590, 7.5, 20), 22, 22.01, { colcupola: '#9a8a6a', lanterna: true, costoloni: true, alta: 0.9, muro: '#efe6d2', fin: 'nessuna' }, 'cupola');
-      B.edificio(rett(1536, 1572, 6, 6, -0.15), 34, { muro: '#e2d4b8', fin: 'finestre', vetro: '#2e3440', passoF: 2.5, largF: 1, altoF: 2.4, primo: 26, piano: 9, coltegole: '#a9492f', pendenza: 1.1 }, { tetto: 'falde' });
+      const duomo = B.edificio(rett(1556, 1592, 34, 18, -0.15), 17, { muro: '#efe6d2', fin: 'finestre', vetro: '#4a3a5a', passoF: 4, largF: 1, altoF: 3, primo: 6, piano: 8, coltegole: '#b55d3e', pendenza: 0.2, cat: 'mon', facciata: pz }, { tetto: 'capanna' });
+      B.parte(duomo, tondo(1561, 1590, 7.5, 20), 17, 22.6, { muro: '#efe6d2', fin: 'finestre', vetro: '#4a3a5a', passoF: 2.5, largF: 0.8, altoF: 2, primo: 19.6, cat: 'mon' }, 'piano');
+      B.parte(duomo, tondo(1561, 1590, 7.5, 20), 22.6, 22.61, { colcupola: '#9a8a6a', lanterna: true, costoloni: true, alta: 0.9, muro: '#efe6d2', fin: 'nessuna' }, 'cupola');
+      B.edificio(rett(1536, 1572, 6, 6, -0.15), 34, { muro: '#e2d4b8', fin: 'finestre', vetro: '#2e3440', passoF: 2.5, largF: 1, altoF: 2.4, primo: 26, piano: 9, coltegole: '#a9492f', pendenza: 1.1, cat: 'mon' }, { tetto: 'falde' });
       B.edificio(tondo(1528, 1601, 2.6, 18), 0.7, { muro: '#d9d2c2', fin: 'nessuna', coltetto: '#5aa6c9', nudo: true, senzaBordo: true });   // la fontana: la vasca con l'acqua e la colonna
       B.edificio(tondo(1528, 1601, 0.5, 8), 2.3, { muro: '#e6dfd0', fin: 'nessuna', nudo: true, senzaBordo: true });
       B.luogo('PIAZZA DEL DUOMO', tondo(pz[0], pz[1], 26, 16), { liv: 2 });
@@ -1611,7 +1718,7 @@ function creaIsola() {
       const bg = B.edificio(rett(1000, 1795, 3, 3), 4, { muro: '#e8483c', fin: 'nessuna', coltetto: '#f4f0e6', nudo: true }, { senzaMuri: true }); bg.parti[0].z0 = 2.4;
       for (const [dx, dy] of [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]]) B.parte(bg, rett(1000 + dx, 1795 + dy, 0.3, 0.3), 0, 2.4, { muro: '#cfd3d8', fin: 'nessuna', nudo: true });
       B.poli([[1164, 1752], [1174, 1752], [1174, 1904], [1164, 1904]], 'legno', 3.5); SUL_MARE.push([[1164, 1752], [1174, 1752], [1174, 1904], [1164, 1904]]); B.muro([[1164, 1790], [1164, 1904], [1174, 1904], [1174, 1790]], 'ringhiera');
-      B.edificio(rett(905, 1752, 12, 8), 3.4, { muro: '#f4f0e6', fin: 'finestre', vetro: '#3f6683', passoF: 2, negozi: true, coltegole: '#c9a87a', pendenza: 0.25 }, { tetto: 'falde' });
+      B.edificio(rett(905, 1752, 12, 8), 3.7, { muro: '#f4f0e6', fin: 'finestre', vetro: '#3f6683', passoF: 2, negozi: true, fronte: [905, 1775], botteghe: ['BAR', 'GELATERIA', 'PIADINERIA', 'CAFFÈ'], coltegole: '#c9a87a', pendenza: 0.25, cat: 'liscio' }, { tetto: 'falde' });
       B.zona([[1060, 1754], [1150, 1756], [1150, 1776], [1060, 1774]]);
       B.luogo('LA SPIAGGIA', [[700, 1742], [1260, 1742], [1260, 1860], [700, 1860]], { liv: 1 });
       B.luogo('IL LUNGOMARE', [[700, 1700], [1340, 1660], [1340, 1742], [700, 1742]], { liv: 1 });
@@ -1646,7 +1753,8 @@ function creaIsola() {
       const sx = 330, sy = 1340;
       B.poli(rett(sx, sy, 64, 40, 0.2), 'campo', 3.2); B.occPoli(rett(sx, sy, 64, 40, 0.2), 16);
       B.segno(3.3, scatola(rett(sx, sy, 64, 40, 0.2)), g => { g.save(); g.translate(sx, sy); g.rotate(0.2); g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 0.15; g.strokeRect(-29, -17, 58, 34); g.beginPath(); g.moveTo(0, -17); g.lineTo(0, 17); g.stroke(); g.beginPath(); g.arc(0, 0, 5, 0, 7); g.stroke(); g.strokeRect(-29, -8, 8, 16); g.strokeRect(21, -8, 8, 16); g.restore(); });
-      B.edificio(rett(262, 1296, 40, 14, 0.2), 10, { muro: '#e8c39a', fin: 'finestre', vetro: '#3f6683', passoF: 3, largF: 2, trama: 'guaina' });
+      B.edificio(rett(262, 1296, 40, 14, 0.2), 10, { muro: '#e8c39a', fin: 'finestre', vetro: '#3f6683', passoF: 3, largF: 2, trama: 'guaina', cat: 'liscio', insegna: 'SCUOLA', fronte: [300, 1340] });
+      for (let k = 0; k < 5; k++) posa('bici', 286 + k * 0.8, 1316 + k * 0.16, { a: 0.2 + PI / 2 }, 0.5, 2 | 8); for (const [dx, dy] of [[-6, 18], [8, 21]]) posa('panchina', 262 + dx, 1296 + dy, { a: 0.2 }, 0.9, 2 | 8);
       B.luogo('LA SCUOLA', rett(300, 1320, 110, 80, 0.2), { liv: 2 });
       B.cosa('bandiera', 280, 1310, { h: 8 });
       const COLV = ['#f2e6d0', '#f0d9a8', '#e8c39a', '#f4f0e6', '#dcd4c0', '#e6d0c0', '#d8e2d0', '#f0e0d0'];
@@ -1656,14 +1764,33 @@ function creaIsola() {
         const lotto = rett(q.x + nx * (d0 + 9), q.y + ny * (d0 + 9), l + 7, 22, q.h);
         if (!lotto.every(p => terra(p[0], p[1])) || !B.libero(lotto, 1 | 2 | 16)) continue;
         B.poli(lotto, 'prato', 3.1);
-        B.edificio(f, tra(r, 5.5, 7), { muro: pick(r, COLV), fin: 'casa', vetro: '#3f5168', coltegole: pick(r, ['#b85a3a', '#a9492f', '#c06848', '#8a5a4a', '#6a6a72']), pendenza: tra(r, 0.3, 0.42) }, { tetto: r() < 0.55 ? 'falde' : 'capanna' });
+        // il lotto, visto dal marciapiede: «a» corre lungo la strada (zero davanti alla porta), «d» entra nel lotto
+        const O0 = [q.x + nx * (R2.hw + 1.8), q.y + ny * (R2.hw + 1.8)], ax = Math.cos(q.h), ay = Math.sin(q.h), pt = (a, d) => [O0[0] + ax * a + nx * d, O0[1] + ay * a + ny * d], la = l / 2, largo = la + 3.4, sd = r() < 0.5 ? 1 : -1;
+        const pa = pt(sd * (la + 1.75), 4.3);
+        B.edificio(f, tra(r, 5.5, 7), { muro: pick(r, COLV), fin: 'casa', vetro: '#3f5168', coltegole: pick(r, ['#b85a3a', '#a9492f', '#c06848', '#8a5a4a', '#6a6a72', '#4f6a5a', '#5a6f8a']), pendenza: tra(r, 0.3, 0.42), vialetto: pt(sd * (la + 1.75), 6.9) }, { tetto: r() < 0.55 ? 'falde' : 'capanna' });
         B.occPoli(lotto, 16);
-        const vx = q.x + nx * (R2.hw + 1.8), vy = q.y + ny * (R2.hw + 1.8), ox = Math.cos(q.h) * (l / 2 + 1.6), oy = Math.sin(q.h) * (l / 2 + 1.6);
-        B.poli(rett(vx + nx * 2.3 + ox, vy + ny * 2.3 + oy, 2.8, 5, q.h + PI / 2), 'cemento', 3.15);
-        if (r() < 0.6) B.cosa('auto', vx + nx * 2.6 + ox, vy + ny * 2.6 + oy, { k: Math.floor(r() * 48), a: q.h + PI / 2 * lato + (r() < 0.5 ? PI : 0) });
-        if (r() < 0.7) B.muro([lotto[lato > 0 ? 2 : 0], lotto[lato > 0 ? 3 : 1]], 'siepe');
-        if (r() < 0.8) { const tx = cx + nx * 8 - ox * 0.6, ty = cy + ny * 8 - oy * 0.6; if (B.libero([tx, ty, 2.5], 2 | 1)) B.cosa('albero', tx, ty, { k: Math.floor(r() * 4), s: tra(r, 0.7, 1) }); }
-        if (r() < 0.25) { const px = cx + nx * 7 + ox * 0.5, py = cy + ny * 7 + oy * 0.5; B.poli(rett(px, py, 6, 3.4, q.h), 'acquaBassa', 3.2); }
+        // il posto dell'auto di fianco alla casa (lì si apre il garage) e il vialetto di mattonelle fino alla porta
+        B.poli(rett(pa[0], pa[1], 8.6, 3.0, q.h + PI / 2), 'cemento', 3.15);
+        if (r() < 0.6) { const c = pt(sd * (la + 1.75), 3 + r() * 2.2); B.cosa('auto', c[0], c[1], { k: Math.floor(r() * 48), a: Math.atan2(ny, nx) + (r() < 0.5 ? PI : 0) }); }
+        { const c = pt(0, 2.25); B.poli(rett(c[0], c[1], 4.6, 1.3, q.h + PI / 2), 'mattonelle', 3.16); }
+        // lo steccato (bianco o di legno): davanti, aperto dove passano il vialetto e l'auto; sui fianchi e in fondo
+        const kS = r() < 0.6 ? 1 : 0, posa = (a, d, ang) => { const c = pt(a, d); if (B.libero([c[0], c[1], 0.9], 1 | 2)) B.cosa('steccato', c[0], c[1], { a: ang, k: kS }); };
+        if (r() < 0.7) for (let a = -largo + 1.03; a < largo; a += 2.06) { if (Math.abs(a) < 1.25 || Math.abs(a - sd * (la + 1.75)) < 2.05) continue; posa(a, 2.7, q.h); }
+        for (const sg of [-1, 1]) if (r() < 0.55) for (let d = 3.75; d < 24; d += 2.06) posa(sg * largo, d, q.h + PI / 2);
+        if (r() < 0.6) for (let a = -largo + 1.03; a < largo; a += 2.06) posa(a, 24.3, q.h);
+        // cespugli e fiori sotto le finestre, la cassetta delle lettere al cancello, i bidoni dove passa il camion
+        for (const a of [-la + 1.3, la - 1.3, -2.3, 2.3]) if (r() < 0.75) { const c = pt(a, 3.7); if (B.libero([c[0], c[1], 0.5], 2)) B.cosa(r() < 0.6 ? 'cesp' : 'fiori', c[0], c[1], { k: Math.floor(r() * 2) }); }
+        { const c = pt(1.2, 0.75); B.cosa('cassetta', c[0], c[1], { a: q.h + PI / 2, k: Math.floor(r() * 3) }); }
+        for (let k = 0, nb = 1 + Math.floor(r() * 2); k < nb; k++) { const c = pt(sd * (la - 0.4 - k * 0.8), 1.15); B.cosa('pattumiera', c[0], c[1], { a: q.h, k: Math.floor(r() * 3) }); }
+        // dietro casa: ogni giardino ha le sue cose (e tutte volano via)
+        const dietro = 4.5 + w + 1.4, metti = (t, rg, extra) => { for (let k = 0; k < 7; k++) { const c = pt(tra(r, -largo + 1.8, largo - 1.8), tra(r, dietro + 0.6, 22.6)); if (B.libero([c[0], c[1], rg], 2 | 8)) { B.cosa(t, c[0], c[1], Object.assign({ a: q.h + tra(r, -0.5, 0.5) }, extra)); return c; } } return null; };
+        if (r() < 0.25) { const px = cx + nx * 7, py = cy + ny * 7; B.poli(rett(px, py, 6, 3.4, q.h), 'acquaBassa', 3.2); B.poli(rett(px, py, 7, 4.4, q.h), 'mattonelle', 3.18); B.poli(rett(px, py, 6, 3.4, q.h), 'acquaBassa', 3.2); B.occPoli(rett(px, py, 7, 4.4, q.h), 8); }
+        if (r() < 0.55) { const c = metti('tavolo', 1.4); if (c) { const g = [c[0] + ax * 2.1, c[1] + ay * 2.1]; if (B.libero([g[0], g[1], 0.6], 2 | 8)) B.cosa('griglia', g[0], g[1], { a: r() * 6 }); } }
+        if (r() < 0.35) metti('piscinetta', 1.6); if (r() < 0.32) metti('altalena', 1.8); if (r() < 0.22) metti('trampolino', 1.7); if (r() < 0.32) metti('stendino', 1.1); if (r() < 0.3) metti('cuccia', 1.0);
+        if (r() < 0.3) { const c = metti('ombrellone', 1.6, { k: Math.floor(r() * 5) }); if (c) B.cosa('lettino', c[0] + ax * 1.7, c[1] + ay * 1.7, { a: q.h + PI / 2 }); }
+        if (r() < 0.8) { const c = pt(-sd * (largo - 3), 20 + r() * 2); if (B.libero([c[0], c[1], 2.5], 2 | 1 | 8)) B.cosa('albero', c[0], c[1], { k: Math.floor(r() * 4), s: tra(r, 0.7, 1) }); }
+        // la casetta degli attrezzi in un angolo
+        if (r() < 0.38) { const c = pt(sd * (largo - 2.4), 21.6), fs = rett(c[0], c[1], 3, 2.4, q.h); if (B.libero(fs, 1 | 2 | 8)) B.edificio(fs, 2.1, { muro: pick(r, ['#7a5a3a', '#4f6a4a', '#8a3a30', '#5a6a7a']), fin: 'nessuna', coltegole: '#5a5a62', pendenza: 0.3, mat: 246 }, { tetto: 'capanna' }); }
       }
       B.luogo('I GIARDINI', liscia([[240, 1240], [680, 1370], [760, 1460], [730, 1650], [470, 1700], [280, 1580], [220, 1400]], true, 4), { liv: 1 });
     }
@@ -1713,7 +1840,7 @@ function creaIsola() {
       B.strada({ tipo: 'servizio', larg: 10, via: [[1540, 655], [1560, 600], [1578, 540], [1586, 489]], nome: 'IL CIRCUITO' });
       const pad = [[1606, 506], [1700, 506], [1700, 566], [1606, 566]];
       B.poli(pad, 'asfaltoV', 3.3); B.occPoli(pad, 16);
-      for (let k = 0; k < 5; k++) { const x = 1616 + k * 17; B.edificio(rett(x, 558, 14, 10), 4.5, { muro: '#e8e6e0', fin: 'nastro', vetro: '#3f5168', coltetto: '#d8443c' }); }
+      for (let k = 0; k < 5; k++) { const x = 1616 + k * 17; B.edificio(rett(x, 558, 14, 10), 4.5, { muro: '#e8e6e0', fin: 'nastro', vetro: '#3f5168', coltetto: '#d8443c', fronte: [x, 530], box: k + 1 }); }
       for (let k = 0; k < 12; k++) B.cosa('gomme', 1690 + (k % 3) * 1.1, 516 + Math.floor(k / 3) * 1.1);
       for (let k = 0; k < 6; k++) B.cosa('transenna', 1612 + k * 6, 512, { a: 0 });
       B.luogo('IL PADDOCK', pad, { liv: 2 });
@@ -1758,6 +1885,19 @@ function creaIsola() {
           if (!B.libero(f, 1 | 2 | 16)) continue;
           const st = { muro: pick(rr, ['#e8d9bc', '#f0e2c4', '#d9c2a0', '#e6e0d2', '#cfd8d0', '#e8cfb8', '#d7cbe0']), fin: 'finestre', vetro: pick(rr, VETRI), passoF: 3.2, largF: 1.6, piano: 3, trama: 'guaina', negozi: rr() < 0.4 };
           palazzo(f, 3 * Math.round(tra(rr, 4, 7)) + 1, st, rr, 0.8);
+          { // il terreno della stecca: «u» corre lungo il palazzo, «v» di traverso
+            const P2 = (u, v) => lungoX ? [cx + u, cy + v] : [cx + v, cy + u], ang = lungoX ? 0 : PI / 2, sgP = rr() < 0.5 ? 1 : -1, hl = L / 2;
+            // da una parte i posti auto: l'asfalto, le righe, le macchine
+            const pk = P2(0, sgP * (sp / 2 + 6)), fpk = rett(pk[0], pk[1], L - 10, 5.4, ang);
+            if (B.libero(fpk, 1 | 2 | 8 | 16)) { B.poli(fpk, 'asfaltoV', 3.3); const strisce = []; for (let u = -hl + 6.3; u <= hl - 6.3; u += 2.6) { strisce.push(u); if (rr() < 0.55) { const c = P2(u + 1.3, sgP * (sp / 2 + 6)); if (u + 2.6 <= hl - 6.3) B.cosa('auto', c[0], c[1], { k: Math.floor(rr() * 48), a: ang + PI / 2 + (rr() < 0.5 ? PI : 0) }); } }
+              B.segno(7, scatola(fpk), g => { g.strokeStyle = '#e6e6de'; g.lineWidth = 0.13; g.beginPath(); for (const u of strisce) { const a0 = P2(u, sgP * (sp / 2 + 3.5)), a1 = P2(u, sgP * (sp / 2 + 8.5)); g.moveTo(a0[0], a0[1]); g.lineTo(a1[0], a1[1]); } g.stroke(); });
+              for (const u of [-hl + 3.2, hl - 3.2]) { const c = P2(u, sgP * (sp / 2 + 6)); posa('cassonetto', c[0], c[1], { a: ang }, 1.1, 1 | 2 | 8); } }
+            // dall'altra il giardino: il vialetto lungo il palazzo, le panchine, i giochi, gli stendini
+            const vl = P2(0, -sgP * (sp / 2 + 2.6)); if (B.libero(rett(vl[0], vl[1], L - 2, 1.8, ang), 1 | 2)) B.poli(rett(vl[0], vl[1], L - 2, 1.8, ang), 'mattonelle', 3.2);
+            for (let u = -hl + 5; u <= hl - 5; u += 7.5) { const k = rr(), c = P2(u + tra(rr, -1, 1), -sgP * (sp / 2 + 4.6 + rr() * 3.4));
+              if (k < 0.22) posa('panchina', c[0], c[1], { a: ang }, 0.9); else if (k < 0.36) posa('altalena', c[0], c[1], { a: ang + tra(rr, -0.3, 0.3) }, 1.5); else if (k < 0.5) posa('stendino', c[0], c[1], { a: ang + tra(rr, -0.3, 0.3) }, 1); else if (k < 0.6) posa('tavolo', c[0], c[1], { a: ang }, 1.3); else if (k < 0.68) posa('trampolino', c[0], c[1], {}, 1.5); else if (k < 0.8) aiuola(c[0], c[1], tra(rr, 1.6, 2.4), rr, null); }
+            // e ai piedi dei muri, da tutte e due le parti, cespugli e fiori
+            for (const sg of [-1, 1]) for (let u = -hl + 1.6; u <= hl - 1.6; u += 3.2) { if (rr() < 0.35) continue; const c = P2(u, sg * (sp / 2 + 0.75)); if (!(B.occ(c[0], c[1]) & (1 | 2))) B.cosa(rr() < 0.55 ? 'cesp' : 'fiori', c[0], c[1], { k: Math.floor(rr() * 2), a: rr() * 6 }); } }
           for (let q = 0; q < 6; q++) { const ax = lungoX ? cx + tra(rr, -L / 2, L / 2) : cx + (rr() < 0.5 ? -1 : 1) * (sp / 2 + 5), ay = lungoX ? cy + (rr() < 0.5 ? -1 : 1) * (sp / 2 + 5) : cy + tra(rr, -L / 2, L / 2);
             if (B.libero([ax, ay, 2.6], 1 | 2 | 8)) B.cosa('albero', ax, ay, { k: Math.floor(rr() * 4), s: tra(rr, 0.7, 1) }); }
         }
@@ -1776,10 +1916,15 @@ function creaIsola() {
         B.luogo('PIAZZA DEL MERCATO', [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], { liv: 2 }); }
       // gli alberghi sul lungomare, con la piscina sul tetto e le palme davanti
       for (let k = 0; k < 5; k++) { const x = 925 + k * 84, yl = sulLit(x, 1700)[1], y = Math.min(yl - 30, 1660);
-        const f = rett(x, y, 44, 16), st = { muro: pick(r, ['#f4f0e6', '#e8f0f0', '#f0e2c4', '#e2ecf2']), fin: 'finestre', vetro: '#3f6683', passoF: 2.8, largF: 2.2, altoF: 2, piano: 3, trama: 'guaina', negozi: true };
+        const f = rett(x, y, 44, 16), st = { muro: pick(r, ['#f4f0e6', '#e8f0f0', '#f0e2c4', '#e2ecf2']), fin: 'finestre', vetro: '#3f6683', passoF: 2.8, largF: 2.2, altoF: 2, piano: 3, trama: 'guaina', negozi: true, fronte: [x, y + 30], insegna: ['HOTEL MIRAMARE', 'GRAND HOTEL', 'HOTEL LIDO', 'HOTEL RIVIERA', 'HOTEL BELLAVISTA'][k] };
         if (!B.libero(f, 1 | 2)) continue;
         const e = palazzo(f, 3 * Math.round(tra(r, 6, 9)) + 1, st, r, 0.4); piscina(e.parti[0], x + 8, y, 12, 6);
-        for (let q = 0; q < 4; q++) { const px = x - 18 + q * 12, py = y + 12; if (B.libero([px, py, 1.5], 1 | 2)) B.cosa('palma', px, py, { s: tra(r, 0.9, 1.15) }); } }
+        // davanti, verso il mare: il vialetto fino alla strada, da una parte la piscina coi lettini, dall'altra la terrazza coi tavolini; e le palme
+        const giu = Math.min(yl - 8, y + 44), lato = k % 2 ? 1 : -1; if (giu > y + 16) B.poli([[x - 1.6, y + 8], [x + 1.6, y + 8], [x + 1.6, giu], [x - 1.6, giu]], 'mattonelle', 3.2);
+        B.poli(rett(x, y + 11.5, 44, 7), 'mattonelle', 3.2);
+        vasca(x + lato * 12, y + 24, 13, 6.5, 0, r); terrazza(x - lato * 12, y + 22.5, 15, 8.5, 0, r);
+        for (const [dx, dy] of [[-21, 17], [21, 17], [-3.4, 20], [3.4, 20], [-3.4, 31], [3.4, 31], [-22, 31], [22, 31]]) { const px = x + dx, py = y + dy; if (py < yl - 6 && B.libero([px, py, 1.4], 1 | 2 | 8)) B.cosa('palma', px, py, { s: tra(r, 0.9, 1.15) }); }
+        for (const dx of [-9, 9]) aiuola(x + dx * 2.2, y + 36, 2.2, r, null); }
       B.luogo('QUARTIERE MARINA', [[860, 1330], [1380, 1330], [1420, 1450], [1330, 1650], [860, 1690]], { liv: 1 });
     }
 
@@ -1795,7 +1940,7 @@ function creaIsola() {
       const cx = 800, cy = 1080;
       B.poli(rett(cx, cy, 44, 34, 0.05), 'sterrato', 3.2); B.occPoli(rett(cx, cy, 44, 34, 0.05), 16);
       B.edificio([[cx - 18, cy - 14], [cx + 6, cy - 14], [cx + 6, cy - 6], [cx - 18, cy - 6]], 7, { muro: '#e3c08a', fin: 'persiane', vetro: '#2e3440', persiane: '#6a4a3a', passoF: 3, largF: 1, altoF: 1.4, coltegole: '#b55d3e' }, { tetto: 'capanna' });
-      B.edificio([[cx + 8, cy - 14], [cx + 18, cy - 14], [cx + 18, cy + 12], [cx + 8, cy + 12]], 6, { muro: '#c9a87a', fin: 'nessuna', coltegole: '#a9492f' }, { tetto: 'capanna' });
+      B.edificio([[cx + 8, cy - 14], [cx + 18, cy - 14], [cx + 18, cy + 12], [cx + 8, cy + 12]], 6, { muro: '#b9805a', fin: 'nessuna', coltegole: '#a9492f', mat: 250 }, { tetto: 'capanna' });
       for (let k = 0; k < 9; k++) B.cosa('balla', cx - 14 + (k % 3) * 1.5, cy + 6 + Math.floor(k / 3) * 1.5, { a: 0 });
       B.luogo('LA CASCINA', rett(cx, cy, 50, 40), { liv: 2 });
       // l'uliveto: file di ulivi, tra cui passare di traverso
@@ -1830,7 +1975,7 @@ function creaIsola() {
           const w = tra(r, 6, 10), q = puntoA(Rs.Ln, s + w / 2), dep = tra(r, 8, 12), d = Rs.hw + 0.9 + dep / 2, nx = -Math.sin(q.h) * lato, ny = Math.cos(q.h) * lato;
           const f = rett(q.x + nx * d, q.y + ny * d, w, dep, q.h);
           if (f.every(p => dentro(p[0], p[1], area)) && B.libero(f, 1 | 2 | 16)) {
-            const st = { muro: pick(r, COLB), fin: 'persiane', vetro: '#2e3440', persiane: pick(r, ['#4c7a4a', '#6a4a3a', '#3f6a7a', '#7a6a3a']), passoF: tra(r, 2.6, 3.2), largF: 0.9, altoF: 1.4, piano: 3, primo: 1, coltegole: pick(r, ['#b55d3e', '#a9492f', '#c06848', '#9e4a32']), pendenza: 0.32 };
+            const st = { muro: pick(r, COLB), fin: 'persiane', vetro: '#2e3440', persiane: pick(r, ['#4c7a4a', '#6a4a3a', '#3f6a7a', '#7a6a3a']), passoF: tra(r, 2.6, 3.2), largF: 0.9, altoF: 1.4, piano: 3, primo: 1, coltegole: pick(r, ['#b55d3e', '#a9492f', '#c06848', '#9e4a32']), pendenza: 0.32, negozi: r() < 0.3 };
             B.edificio(f, Math.round(tra(r, 2, 4)) * 3, st, { tetto: 'capanna' });
           }
           s += w + 0.05;
@@ -1923,6 +2068,8 @@ function creaIsola() {
         const terraNo = (x, y) => !dentro(x, y, COSTA), giro = (f, salta) => f.forEach((a, i) => { if (!(salta || []).includes(i)) steccato(a, f[(i + 1) % f.length]); });
         giro(rett(800, 1080, 47, 37, 0.05)); giro([[338, 1156], [652, 1148], [642, 1234], [343, 1240]]); giro([[778, 1138], [828, 1138], [828, 1292], [762, 1302], [768, 1220]]);
         steccato([666, 1012], [662, 1196]); steccato([760, 1012], [750, 1196]); }
+      // i negozi al piano terra dei palazzi, con la loro roba sul marciapiede (prima del resto dell'arredo, che così le gira attorno)
+      B.botteghe(rng(733));
       for (const Rs of M.strade) {
         if (!Rs.marc || Rs.fondo === 'pave') continue;
         const liberi = B.liberi(Rs), passoL = Rs.tipo === 'viale' ? 26 : 30;
@@ -3236,21 +3383,91 @@ const VS_M = `#version 300 es
 layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aC;
 uniform mat4 uVP, uM; out vec3 vP, vN; out vec4 vC;
 void main() { vec4 w = uM * vec4(aP, 1.0); vP = w.xyz; vN = mat3(uM) * aN.xyz; vC = aC; gl_Position = uVP * w; }`;
+// I MATERIALI. Il quarto numero del colore di ogni punto dice di che cosa è fatta la faccia (tutto calcolato qui, senza tessiture, tranne le insegne):
+//   0 vetro liscio · 16 finestra · 24 vetrata a griglia · 32 vetrina · 40 porta · 48 serranda · 56 ringhiera   (dalla 16 in su i colori dei quattro spigoli
+//   portano la posizione dentro il rettangolo, e il blu uno stile: vedi quadUV nel cantiere)
+//   96 insegna (casella dell'atlante) · 104 insegna ritagliata (solo le lettere) · 128 luce
+//   210 ghiaia · 212 piastrelle di terrazza · 214 prato · 216 pannelli solari
+//   230 coppi · 232 scandole · 234 lamiera aggraffata
+//   244 lamiera ondulata · 246 doghe · 248 intonaco · 250 mattoni · 252 pietra · 254 telo a righe · 255 tinta unita
 const FS_M = `#version 300 es
 precision highp float;
-in vec3 vP, vN; in vec4 vC; uniform vec3 uCam, uSoleD, uNubi; uniform vec4 uNeb, uAuto; uniform sampler2D uNub; out vec4 oC;
+in vec3 vP, vN; in vec4 vC; uniform vec3 uCam, uSoleD, uNubi; uniform vec4 uNeb, uAuto; uniform sampler2D uNub, uAtl; out vec4 oC;
 ${NEBBIA}
+float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 void main() {
   vec3 da = uAuto.xyz - uCam; float La = length(da); da /= La; float ta = dot(vP - uCam, da);
   if (ta < La - 2.6) { float ra = length(vP - uCam - da * ta) / (uAuto.w * ta / La);   // dentro il cono che va dalla telecamera all'auto: via (col bordo a puntini, che sfuma)
     if (ra < 1.0 && (ra < 0.86 || mod(gl_FragCoord.x + gl_FragCoord.y, 2.0) < 1.0)) discard; }
   vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
   float om = 1.0 - uNubi.z * smoothstep(0.5, 0.72, texture(uNub, vP.xy / 430.0 + uNubi.xy).r);
-  vec3 col = vC.rgb * (0.66 + 0.385 * max(dot(n, uSoleD), 0.0) * (om * 0.5 + 0.5)) * (0.88 + 0.12 * smoothstep(0.0, 2.2, vP.z)) * (om * 0.5 + 0.5);   // al sole e in ombra; verso terra un po' più scuro
-  if (vC.a < 0.25) { vec3 v = normalize(uCam - vP); float fr = pow(1.0 - max(dot(n, v), 0.0), 3.0); col = mix(col, vec3(0.70, 0.80, 0.92), 0.22 + 0.55 * fr); }   // i vetri specchiano il cielo
-  else if (vC.a < 0.75) col = min(vC.rgb * 1.2, vec3(1.0));   // le luci non prendono ombra
-  else if (vC.a < 0.86) col *= 0.88 + 0.24 * texture(uNub, vP.xy * 0.117).r;   // tetti piani: ghiaia e guaina, a chiazze
-  else if (vC.a < 0.95) col *= mix(1.0, 0.9 + 0.13 * step(0.45, fract(vP.z * 4.0)), clamp(1.5 - fwidth(vP.z * 4.0) * 2.5, 0.0, 1.0));   // tetti a falde: le file dei coppi
+  float luce = (0.66 + 0.385 * max(dot(n, uSoleD), 0.0) * (om * 0.5 + 0.5)) * (0.88 + 0.12 * smoothstep(0.0, 2.2, vP.z)) * (om * 0.5 + 0.5);   // al sole e in ombra; verso terra un po' più scuro
+  int m = int(vC.a * 255.0 + 0.5); vec3 col = vC.rgb;
+  // le coordinate lungo la faccia: per i muri (lungo il muro, in altezza), per i tetti (lungo la gronda, lungo la pendenza)
+  vec2 tg = length(n.xy) > 0.01 ? normalize(vec2(-n.y, n.x)) : vec2(1.0, 0.0); vec2 wu = vec2(dot(vP.xy, tg), vP.z);
+  float fz = fwidth(vP.z), fu = fwidth(wu.x), fxy = max(fwidth(vP.x), fwidth(vP.y));
+  float rum = texture(uNub, vP.xy * 0.117).r, rmu = texture(uNub, wu * 0.043 + n.xy * 2.7).r;
+  vec2 uv = vC.rg; float id = floor(vC.b * 255.0 + 0.5);
+  vec2 auv = vec2((mod(id, 8.0) + uv.x) / 8.0, (floor(id / 8.0) + 1.0 - uv.y) / 32.0), adx = dFdx(auv), ady = dFdy(auv);
+  if (m < 64) {
+    vec3 v = normalize(uCam - vP); float fr = pow(1.0 - max(dot(n, v), 0.0), 3.0); vec3 cielo = vec3(0.70, 0.80, 0.92);
+    if (m < 8) col = mix(col * luce, cielo, 0.22 + 0.55 * fr);                                   // vetro liscio
+    else if (m < 20) {                                                                           // una finestra: davanzale, cornice, montanti, e dietro il vetro tende e tapparelle
+      float st = mod(id, 8.0), rnd = floor(id / 8.0) / 31.0;
+      vec3 tel = st < 0.5 ? vec3(0.94, 0.93, 0.89) : st < 1.5 ? vec3(0.37, 0.26, 0.18) : st < 2.5 ? vec3(0.26, 0.28, 0.31) : st < 3.5 ? vec3(0.23, 0.39, 0.28) : st < 4.5 ? vec3(0.86, 0.81, 0.69) : vec3(0.55, 0.20, 0.17);
+      float bx = min(uv.x, 1.0 - uv.x), by = 1.0 - uv.y;
+      if (uv.y < 0.075) col = tel * 1.05 * luce;
+      else if (bx < 0.085 || by < 0.06) col = tel * luce;
+      else if (abs(uv.x - 0.5) < 0.026 || abs(uv.y - 0.62) < 0.018) col = tel * 0.93 * luce;
+      else { col = mix(vec3(0.13, 0.17, 0.23) * (0.8 + 0.5 * uv.y), cielo, 0.2 + 0.55 * fr);
+        if (rnd < 0.3 && uv.y > 0.93 - (0.18 + rnd * 1.9)) col = vec3(0.76, 0.74, 0.68) * (0.9 + 0.1 * step(0.5, fract(uv.y * 16.0))) * luce;            // la tapparella, più o meno giù
+        else if (rnd > 0.62 && abs(uv.x - 0.5) > 0.44 - (rnd - 0.62) * 0.8) col = mix(col, (rnd > 0.85 ? vec3(0.93, 0.80, 0.62) : vec3(0.92, 0.91, 0.86)) * luce, 0.82); }   // le tende ai lati
+    } else if (m < 28) {                                                                         // la vetrata dei palazzi di vetro: una griglia di montanti e di solai
+      float gx = fract(wu.x / 1.35), gz = fract(wu.y / 3.4), mo = step(gx, 0.06) * clamp(1.6 - fu * 5.0, 0.0, 1.0), so = step(gz, 0.11);
+      col = mix(col * luce * (0.92 + 0.16 * h21(floor(vec2(wu.x / 1.35, wu.y / 3.4)))), cielo, 0.24 + 0.55 * fr); col = mix(col, vC.rgb * 0.62 * luce, max(mo * 0.75, so));
+    } else if (m < 36) {                                                                         // una vetrina: cornice, tre vetri, e dentro la merce
+      float st = mod(id, 8.0), rnd = floor(id / 8.0) / 31.0; float bx = min(uv.x, 1.0 - uv.x);
+      vec3 tel = st < 0.5 ? vec3(0.18, 0.19, 0.21) : st < 1.5 ? vec3(0.90, 0.89, 0.85) : st < 2.5 ? vec3(0.40, 0.27, 0.18) : st < 3.5 ? vec3(0.18, 0.33, 0.26) : vec3(0.55, 0.18, 0.16);
+      if (uv.y < 0.16) col = tel * 0.85 * luce; else if (bx < 0.05 || uv.y > 0.93 || abs(fract(uv.x * 3.0) - 0.5) > 0.47) col = tel * luce;
+      else { vec3 dentro = vec3(0.10, 0.11, 0.13) + 0.5 * vec3(h21(vec2(floor(uv.x * 9.0), rnd)), h21(vec2(floor(uv.x * 9.0) + 7.0, rnd)), h21(vec2(floor(uv.x * 9.0) + 13.0, rnd))) * step(uv.y, 0.36 + 0.3 * h21(vec2(floor(uv.x * 9.0), rnd + 3.0)));
+        col = mix(dentro, cielo, 0.16 + 0.5 * fr); }
+    } else if (m < 44) {                                                                         // una porta: cornice, due specchi, la maniglia
+      float st = mod(id, 8.0); float bx = min(uv.x, 1.0 - uv.x);
+      vec3 legno = st < 0.5 ? vec3(0.36, 0.24, 0.16) : st < 1.5 ? vec3(0.24, 0.30, 0.22) : st < 2.5 ? vec3(0.44, 0.17, 0.15) : st < 3.5 ? vec3(0.18, 0.25, 0.33) : st < 4.5 ? vec3(0.29, 0.20, 0.14) : vec3(0.82, 0.80, 0.74);
+      col = legno; if (bx < 0.1 || uv.y > 0.94) col = legno * 1.35 + 0.08; else if ((abs(uv.y - 0.3) < 0.2 || abs(uv.y - 0.72) < 0.16) && bx > 0.2) col = legno * 0.82;
+      if (length((uv - vec2(0.8, 0.5)) * vec2(1.0, 2.2)) < 0.05) col = vec3(0.85, 0.75, 0.4);
+      col *= luce;
+    } else if (m < 52) {                                                                         // una serranda o la porta di un garage: doghe
+      float st = mod(id, 8.0); vec3 c0 = st < 0.5 ? vec3(0.62, 0.65, 0.68) : st < 1.5 ? vec3(0.86, 0.85, 0.80) : st < 2.5 ? vec3(0.25, 0.42, 0.32) : st < 3.5 ? vec3(0.22, 0.35, 0.55) : vec3(0.60, 0.22, 0.18);
+      float bx = min(uv.x, 1.0 - uv.x); col = c0 * (0.88 + 0.12 * step(0.35, fract(uv.y * 11.0))); if (bx < 0.035 || uv.y > 0.95) col = c0 * 0.6; col *= luce;
+    } else {                                                                                    // una ringhiera di ferro: corrimano, corrente in basso e bacchette (da lontano, una retina)
+      float st = mod(id, 8.0); vec3 c0 = st < 0.5 ? vec3(0.21, 0.22, 0.25) : st < 1.5 ? vec3(0.90, 0.90, 0.87) : st < 2.5 ? vec3(0.17, 0.31, 0.23) : vec3(0.36, 0.25, 0.17);
+      if (uv.y < 0.9 && uv.y > 0.1) { if (fu > 0.045) { if (mod(gl_FragCoord.x + gl_FragCoord.y, 2.0) < 1.0) discard; } else if (fract(wu.x / 0.14) > 0.3) discard; }
+      col = c0 * luce;
+    }
+  } else if (m < 120) {                                                                          // un'insegna: la sua casella nell'atlante
+    vec4 t = textureGrad(uAtl, auv, adx, ady); if (m >= 100 && t.a < 0.5) discard; col = t.rgb * min(1.0, luce * 1.12);
+  } else if (m < 192) col = min(vC.rgb * 1.2, vec3(1.0));                                        // le luci non prendono ombra
+  else if (m < 220) {
+    if (m < 211) col *= luce * (0.88 + 0.24 * rum);                                              // tetti piani: ghiaia e guaina, a chiazze
+    else if (m < 213) { vec2 q = floor(vP.xy / 0.62); col *= luce * (0.9 + 0.12 * mod(q.x + q.y, 2.0)) * (0.97 + 0.06 * rum); }   // terrazza: piastrelle a scacchi
+    else if (m < 215) col *= luce * (0.8 + 0.4 * rum);                                           // prato
+    else { vec2 pc = length(n.xy) > 0.01 ? vec2(wu.x, dot(vP.xy, normalize(n.xy))) : vP.xy; vec2 q = fract(pc / vec2(1.05, 1.7)); float riga = max(step(q.x, 0.06), step(q.y, 0.05)) * clamp(1.5 - fxy * 5.0, 0.0, 1.0);   // pannelli solari: celle scure che specchiano
+      vec3 v = normalize(uCam - vP); col = mix(col * luce * (1.0 - 0.45 * riga), vec3(0.70, 0.80, 0.92), 0.12 + 0.4 * pow(1.0 - max(dot(n, v), 0.0), 3.0)); }
+  } else if (m < 243) {
+    float sf = clamp(1.5 - fz * 4.0 * 2.5, 0.0, 1.0);
+    if (m < 231) col *= luce * mix(1.0, 0.9 + 0.13 * step(0.45, fract(vP.z * 4.0)), sf) * (0.95 + 0.1 * rum);          // tetti a falde: le file dei coppi
+    else if (m < 233) { float riga = floor(vP.z * 4.5), gz = fract(vP.z * 4.5), gx = fract(wu.x / 0.55 + 0.5 * mod(riga, 2.0)); col *= luce * mix(1.0, (0.84 + 0.2 * h21(vec2(floor(wu.x / 0.55 + 0.5 * mod(riga, 2.0)), riga))) * (1.0 - 0.16 * step(gz, 0.16)) * (1.0 - 0.1 * step(gx, 0.07)), sf); }   // scandole sfalsate
+    else col *= luce * (1.0 - 0.16 * step(fract(wu.x / 0.62), 0.09) * clamp(1.5 - fu * 5.0, 0.0, 1.0));              // lamiera aggraffata: le costole lungo la pendenza
+  } else if (m < 245) col *= luce * (0.88 + 0.16 * smoothstep(0.0, 0.5, abs(fract(wu.x / 0.42) - 0.5) * 2.0) * clamp(1.6 - fu * 6.0, 0.0, 1.0)) * (0.95 + 0.1 * rmu);   // lamiera ondulata
+  else if (m < 247) col *= luce * (1.0 - 0.17 * step(fract(wu.y / 0.27), 0.14) * clamp(1.6 - fz * 9.0, 0.0, 1.0)) * (0.96 + 0.08 * rmu);                              // doghe di legno
+  else if (m < 249) col *= luce * (0.9 + 0.2 * rmu) * (0.93 + 0.07 * smoothstep(0.0, 1.6, vP.z));                                                                 // intonaco, con le sue chiazze
+  else if (m < 251) { vec2 q = wu / vec2(0.66, 0.27); q.x += 0.5 * mod(floor(q.y), 2.0); vec2 f = fract(q); float sfm = clamp(1.5 - fz * 8.0, 0.0, 1.0);
+    col *= luce * mix(0.95, (0.86 + 0.22 * h21(floor(q))) * (1.0 - 0.2 * max(step(f.x, 0.07), step(f.y, 0.14))), sfm); }                                         // mattoni
+  else if (m < 253) { vec2 q = wu / vec2(0.95, 0.5); q.x += 0.5 * mod(floor(q.y), 2.0); vec2 f = fract(q); float sfm = clamp(1.5 - fz * 5.0, 0.0, 1.0);
+    col *= luce * mix(0.95, (0.84 + 0.24 * h21(floor(q) + 3.0)) * (1.0 - 0.24 * max(step(f.x, 0.05), step(f.y, 0.09))), sfm); }                                  // pietra a blocchi
+  else if (m < 255) col = mix(col, vec3(0.95, 0.93, 0.87), step(0.5, fract(wu.x / 0.56))) * luce;                                                                 // telo a righe (le tende)
+  else col *= luce;
   oC = vec4(mix(col, uNeb.rgb, nebbia(length(uCam - vP))), 1.0);
 }`;
 const VS_C = `#version 300 es
@@ -3321,6 +3538,10 @@ function creaMondo(M, canvas) {
       quad(a, b, c, d, N, col, alfa = 255) { const i0 = pt(a[0], a[1], a[2], N[0], N[1], N[2], col, alfa), i1 = pt(b[0], b[1], b[2], N[0], N[1], N[2], col, alfa), i2 = pt(c[0], c[1], c[2], N[0], N[1], N[2], col, alfa), i3 = pt(d[0], d[1], d[2], N[0], N[1], N[2], col, alfa); giro(i0, i1, i2, N[0], N[1], N[2]); giro(i0, i2, i3, N[0], N[1], N[2]); },
       // la normale di una faccia inclinata, calcolata dai suoi punti: quella che guarda in su
       su(a, b, c) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2]; let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const l = Math.hypot(nx, ny, nz) || 1; if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; } return [nx / l, ny / l, nz / l]; },
+      // un rettangolo «a coordinate»: i colori dei quattro spigoli (a, b in basso; c, d in alto) dicono dove si è dentro il rettangolo, e k è uno stile (o la casella di un'insegna)
+      quadUV(a, b, c, d, N, k, alfa, gira = false) { const u0 = gira ? 255 : 0, u1 = 255 - u0, i0 = pt(a[0], a[1], a[2], N[0], N[1], N[2], [u0, 0, k], alfa), i1 = pt(b[0], b[1], b[2], N[0], N[1], N[2], [u1, 0, k], alfa), i2 = pt(c[0], c[1], c[2], N[0], N[1], N[2], [u1, 255, k], alfa), i3 = pt(d[0], d[1], d[2], N[0], N[1], N[2], [u0, 255, k], alfa); giro(i0, i1, i2, N[0], N[1], N[2]); giro(i0, i2, i3, N[0], N[1], N[2]); },
+      // aggiunge in coda tutto quello che c'è in un altro cantiere
+      unisci(D) { const base = n; for (let q = 0; q < D.v.length; q++) v.push(D.v[q]); n += D.v.length / 10; for (let q = 0; q < D.i.length; q++) i.push(D.i[q] + base); bb[0] = Math.min(bb[0], D.bb[0]); bb[1] = Math.min(bb[1], D.bb[1]); bb[2] = Math.max(bb[2], D.bb[2]); bb[3] = Math.max(bb[3], D.bb[3]); bb[4] = Math.max(bb[4], D.bb[4]); },
       // forme lisce: punti [x, y, z, nx, ny, nz, colore] e triangoli a indici
       forma(P, T, alfa = 255) { const b = P.map(q => pt(q[0], q[1], q[2], q[3], q[4], q[5], q[6], alfa)); for (let k = 0; k < T.length; k += 3) { const q = P[T[k]], r = P[T[k + 1]], s = P[T[k + 2]]; giro(b[T[k]], b[T[k + 1]], b[T[k + 2]], q[3] + r[3] + s[3], q[4] + r[4] + s[4], q[5] + r[5] + s[5]); } },
       // una scatola lungo il segmento a→b, larga w, da z0 a z1
@@ -3338,44 +3559,261 @@ function creaMondo(M, canvas) {
   const mediaTr = {}, media = nome => { if (mediaTr[nome]) return mediaTr[nome]; const tr = MAPPA.trame()[nome]; if (!tr) return mediaTr[nome] = [150, 150, 150]; const c = tela(16, 16), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(tr, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data; let r = 0, v = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; v += d[i + 1]; b += d[i + 2]; } return mediaTr[nome] = [r / 256, v / 256, b / 256]; };
   const PORTE = ['#5a3d2a', '#3f4a3a', '#6a2f28', '#2f3f52', '#4a3524'].map(col3), FERRO = col3('#62666f');
   const TENDE = ['#c8463a', '#2f7d5a', '#d9a52f', '#2f6fb8', '#e8e2d2', '#b8552f', '#3a8f8a'].map(col3);
-  function parte(P) {
-    const st = P.st, p = P.p, n = p.length, z0 = P.z0, z1 = P.z1, muro = col3(st.muro || '#cccccc'); let cx = 0, cy = 0; for (const q of p) { cx += q[0] / n; cy += q[1] / n; }
-    const K = cella(cx, cy), zb = st.nudo ? z0 : Math.min(z1, z0 + (st.zoccolo || 0.7)), piano = !P.tetto || !/falde|capanna|cupola|volta/.test(P.tetto), zc2 = piano && !st.senzaBordo && z1 - z0 > 2 ? z1 + 0.32 : z1, cb = col3(st.bordo || MAPPA.tono(st.muro || '#cccccc', 1.08));
-    for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n], l = P.lati[i], N = [l.nx, l.ny, 0];
-      if (zb > z0) K.quad([a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], zb], [a[0], a[1], zb], N, sc3(muro, 0.78));
-      if (z1 > zb) K.quad([a[0], a[1], zb], [b[0], b[1], zb], [b[0], b[1], zc2], [a[0], a[1], zc2], N, muro);
-      if (zc2 > z1) K.quad([a[0], a[1], z1], [b[0], b[1], z1], [b[0], b[1], zc2], [a[0], a[1], zc2], [-l.nx, -l.ny, 0], cb);
-      if (!P.piani || !(l.L > 1.5)) continue;
-      const px = (u, z, o) => [a[0] + (b[0] - a[0]) * u + l.nx * o, a[1] + (b[1] - a[1]) * u + l.ny * o, z], F = st.fin;
-      if (F === 'vetrata') { const za = z0 + 0.8, zc = z1 - 0.6; if (zc > za + 0.5) { K.quad(px(0.02, za, 0.03), px(0.98, za, 0.03), px(0.98, zc, 0.03), px(0.02, zc, 0.03), N, col3(st.vetro || '#4f7594'), 0);
-        for (let z = za + 3.4; z < zc - 0.4; z += 3.4) K.quad(px(0.02, z - 0.08, 0.06), px(0.98, z - 0.08, 0.06), px(0.98, z + 0.08, 0.06), px(0.02, z + 0.08, 0.06), N, sc3(muro, 1.05)); } }
-      else if (l.col && l.col.length) { const vet = col3(st.vetro || '#3f5168'), pers = F === 'persiane', cp = col3(st.persiane || '#4c7a4a');
-        for (const [za, zc] of P.piani) for (const [u0, u1] of l.col) { K.quad(px(u0, za, 0.03), px(u1, za, 0.03), px(u1, zc, 0.03), px(u0, zc, 0.03), N, vet, 0);
-          if (pers) { const du = (u1 - u0) * 0.42; K.quad(px(u0 - du, za, 0.05), px(u0, za, 0.05), px(u0, zc, 0.05), px(u0 - du, zc, 0.05), N, cp); K.quad(px(u1, za, 0.05), px(u1 + du, za, 0.05), px(u1 + du, zc, 0.05), px(u1, zc, 0.05), N, cp); } } }
-      if (st.negozi && z0 < 0.1 && l.col) { const tc = TENDE[Math.floor(seme3(cx, cy)() * TENDE.length)];   // le vetrine dei negozi, con la tenda sopra (un colore per palazzo)
-        for (const [u0, u1] of l.col) { K.quad(px(u0, 0.4, 0.07), px(u1, 0.4, 0.07), px(u1, 2.8, 0.07), px(u0, 2.8, 0.07), N, col3('#2f3a48'), 0);
-          const A0 = px(u0 - 0.01, 3.1, 0.06), A1 = px(u1 + 0.01, 3.1, 0.06), B1 = px(u1 + 0.01, 2.55, 1.2), B0 = px(u0 - 0.01, 2.55, 1.2), ns = K.su(A0, A1, B1); K.quad(A0, A1, B1, B0, ns, tc); K.quad(A0, A1, B1, B0, ns.map(v => -v), sc3(tc, 0.7)); } }
-      // i dettagli della facciata: il portone, il marcapiano sopra il piano terra, il cornicione in cima e qualche balcone
-      const altoP = z1 - z0, sm = Math.floor(seme3(cx + i, cy)() * 1000), tgx = (b[0] - a[0]) / l.L, tgy = (b[1] - a[1]) / l.L;
-      if (z0 < 0.1 && l.L > 5 && altoP > 3) { let um = 0.5; if (l.col && l.col.length > 1) { let best = 9; for (let q = 0; q + 1 < l.col.length; q++) { const m = (l.col[q][1] + l.col[q + 1][0]) / 2; if (Math.abs(m - 0.5) < best) { best = Math.abs(m - 0.5); um = m; } } }
-        const du = 0.7 / l.L; K.quad(px(um - du, 0, 0.09), px(um + du, 0, 0.09), px(um + du, 2.5, 0.09), px(um - du, 2.5, 0.09), N, PORTE[sm % PORTE.length]); }
-      if (altoP > 6.5) { K.quad(px(0, z0 + 3.25, 0.1), px(1, z0 + 3.25, 0.1), px(1, z0 + 3.45, 0.1), px(0, z0 + 3.45, 0.1), N, sc3(muro, 1.12));
+  // ===================== PALAZZI E CASE: muri, finestre, negozi, insegne, balconi, tetti e tutto quello che ci sta sopra =====================
+  // (questo file sta dentro creaMondo: usa gl, cantiere, cella, col3, sc3, mix3, seme3, tela, tess, triangola, media, MAPPA, M, clamp, lerp, PI, TENDE, FERRO)
+  // Ogni edificio della mappa è un poligono con un'altezza e uno stile; qui diventa una cosa piena, come nei giochi a cui ci ispiriamo:
+  //  - i muri hanno un materiale (intonaco, mattoni, doghe, pietra, lamiera) e uno zoccolo;
+  //  - le finestre hanno cornice, davanzale, tende e tapparelle; sotto, fioriere, panni stesi, condizionatori; sopra, tendine; e balconi con le piante;
+  //  - dove la mappa ha messo le botteghe (l.neg): vetrina, porta, insegna col nome, tenda a righe, insegna a bandiera, stendardo;
+  //  - sui palazzi di mattoni le scale antincendio; sui muri i manifesti; tra le case del borgo i fili coi panni e i festoni;
+  //  - i tetti a falde sporgono dai muri, hanno il colmo, comignoli, abbaini, pannelli solari, antenne;
+  //  - i tetti piani hanno torrino delle scale, cisterne, macchine dell'aria, antenne, terrazze con ombrelloni, panni, insegne grandi e cartelloni;
+  //  - i capannoni hanno portoni a serranda numerati, la fascia e il nome della ditta sul muro e dipinto sul tetto, sfiati e lucernari;
+  //  - i grattacieli hanno l'atrio a vetri con l'ingresso, e in cima l'antenna, l'eliporto o la piscina.
+  // I volumi (muri e falde) vanno nel cantiere della cella; i dettagli in un secondo cantiere, che da lontano non si disegna.
+  const cantD = new Array(nc * nc).fill(null);
+  const cellaD = (x, y) => { const k = clamp(Math.floor(y / CH), 0, nc - 1) * nc + clamp(Math.floor(x / CH), 0, nc - 1); return cantD[k] || (cantD[k] = cantiere()); };
+  const versoStrada = (x, y, nx, ny, rc) => MAPPA.versoStrada(M, x, y, nx, ny, rc)[0];   // quanto dista il marciapiede di una strada, guardando da quella parte (99: nessuna)
+
+  // ----- le insegne: un atlante di caselle (8 colonne × 32 righe, ognuna 256 × 64 punti) con le scritte disegnate una volta sola -----
+  // Nomi di fantasia e parole comuni: nessuna marca vera.
+  const ATL = (() => {
+    const cv = tela(2048, 2048), g = cv.getContext('2d'), FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; let nq = 0;
+    const casella = f => { const k = nq++; g.save(); g.translate((k % 8) * 256, Math.floor(k / 8) * 64); g.beginPath(); g.rect(0, 0, 256, 64); g.clip(); f(); g.restore(); return k; };
+    const testo = (t, col, px, peso, x = 128, y = 34, larg = 230, bordo = null) => { g.font = peso + ' ' + px + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(t).width; g.save(); g.translate(x, y); if (w > larg) g.scale(larg / w, 1);
+      if (bordo) { g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = bordo; g.strokeText(t, 0, 0); } g.fillStyle = col; g.fillText(t, 0, 0); g.restore(); };
+    const TINTE = [['#b8322a', '#fff4dc'], ['#1f5c46', '#f2e9c8'], ['#f2c230', '#2a2218'], ['#24456e', '#ffffff'], ['#f4f0e6', '#2a2c30'], ['#2a2c30', '#ffd23f'], ['#7a3b1e', '#f8e2b0'], ['#d9642f', '#ffffff'], ['#2f7f7a', '#ffffff'], ['#5e2f66', '#f6e6ff'], ['#e8e0cc', '#8a2f24'], ['#16324a', '#8fd6ff']];
+    // le insegne dei negozi (nello stesso ordine in cui la mappa li conosce)
+    const neg = MAPPA.NEGOZI.map(([t], i) => casella(() => { const [bg, fg] = TINTE[(i * 5 + 3) % TINTE.length]; g.fillStyle = bg; g.fillRect(0, 0, 256, 64); g.globalAlpha = 0.5; g.strokeStyle = fg; g.lineWidth = 3; g.strokeRect(5.5, 5.5, 245, 53); g.globalAlpha = 1; testo(t, fg, 38, 800, 128, 34, 222); }));
+    // le scritte grandi sui tetti: solo le lettere, chiare col bordo scuro
+    const ritaglio = (t, col) => casella(() => testo(t, col, 50, 900, 128, 34, 236, '#1d1f24'));
+    const tetto = ['HOTEL', 'BAR', 'CINEMA', 'GARAGE', 'MARKET', 'PIZZA', 'CAFFÈ', 'RADIO ISOLA', 'DRIFTLAND', 'TEATRO', 'GRAND HOTEL', 'BOWLING', 'MUSEO', 'GELATI'].map((t, i) => ritaglio(t, ['#fff6e0', '#ffd23f', '#ff6a4a', '#8fe0ff'][i % 4]));
+    const torri = ['BANCA', 'HOTEL', 'TORRE NORD', 'ISOLA TV', 'UFFICI', 'CONGRESSI'].map((t, i) => ritaglio(t, ['#ffffff', '#8fe0ff', '#ffd23f'][i % 3]));
+    // le ditte dei capannoni: tavole scure o chiare con una riga di colore (lo stesso della fascia sul muro)
+    const ACC = ['#e8483c', '#ffd23f', '#3fb4d8', '#7fc24a', '#f07a28'];
+    const tavola = (t, i) => casella(() => { g.fillStyle = i % 3 ? '#20262e' : '#e9e6de'; g.fillRect(0, 0, 256, 64); g.fillStyle = ACC[i % 5]; g.fillRect(0, 0, 14, 64); g.fillRect(0, 54, 256, 10); testo(t, i % 3 ? '#f4f1e8' : '#20262e', 36, 800, 134, 30, 214); });
+    const ditte = ['LOGISTICA', 'TRASPORTI', 'ACCIAI', 'LEGNAMI', 'CEMENTI', 'OFFICINE', 'DEPOSITO', 'MAGAZZINO', 'RICAMBI', 'CANTIERE', 'SPEDIZIONI', 'IMBALLAGGI', 'FONDERIA', 'CERAMICHE', 'VERNICI', 'TESSUTI'].map(tavola);
+    // gli ingressi dei grattacieli: targhe scure con le lettere d'acciaio
+    const uffici = ['BANCA', 'HOTEL', 'UFFICI', 'ASSICURAZIONI', 'CLINICA', 'STUDIO LEGALE', 'NOTAIO', 'AGENZIA VIAGGI', 'CONGRESSI', 'GALLERIA', 'RADIO ISOLA', 'ISOLA TV'].map((t, i) => casella(() => { g.fillStyle = i % 2 ? '#1c222b' : '#2b2f36'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#c9a24a'; g.fillRect(0, 58, 256, 6); testo(t, '#e6e9ee', 34, 700, 128, 30, 226); }));
+    // i manifesti (larghi il doppio dell'altezza: si disegnano in 128 × 64 e si allargano)
+    const MAN = [['SALDI', '#e8483c', '#fff4dc'], ['ESTATE', '#2f9fd8', '#fff6c0'], ['CIRCO', '#f2c230', '#b8322a'], ['GRAN PREMIO', '#20262e', '#ffd23f'], ['CONCERTO', '#5e2f66', '#ffb0e0'], ['GELATO', '#f6c6d6', '#7a2f4a'], ['PIZZA 2×1', '#1f5c46', '#fff4dc'], ['FESTA DEL MARE', '#16324a', '#8fd6ff'],
+      ['MERCATO', '#f07a28', '#2a2218'], ['DRIFT NIGHT', '#141418', '#ff4a8a'], ['LUNA PARK', '#3a2f8a', '#ffe27a'], ['SAGRA', '#7a3b1e', '#f8e2b0'], ['VOTA TONNO', '#e9e6de', '#24456e'], ['TUTTO A 1', '#ffd23f', '#b8322a'], ['RADIO ISOLA', '#b8322a', '#ffffff'], ['TEATRO', '#2a2c30', '#f2c230']];
+    const man = MAN.map(([t, bg, fg], i) => casella(() => { g.scale(2, 1); g.fillStyle = bg; g.fillRect(0, 0, 128, 64); g.fillStyle = fg; g.globalAlpha = 0.22; g.beginPath(); g.arc(i % 2 ? 100 : 26, 30, 30, 0, 7); g.fill(); g.globalAlpha = 0.9; for (let q = 0; q < 3; q++) g.fillRect(8 + q * 5, 50, 3, 8);
+      g.globalAlpha = 1; testo(t, fg, 22, 900, 64, 28, 112); g.fillRect(40, 44, 48, 2.5); }));
+    // i numeri dei portoni, e le insegne a bandiera (tonde, con segni che si leggono uguali dai due lati)
+    const num = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => casella(() => testo(String(k), '#f4f1e8', 54, 900, 128, 34, 200, '#20262e')));
+    const ICO = [['T', '#16324a'], ['+', '#2f8f4a'], ['H', '#7a3b1e'], ['i', '#2f7f7a'], ['A', '#b8322a'], ['M', '#5e2f66'], ['O', '#d9642f'], ['U', '#24456e'], ['V', '#1f5c46'], ['X', '#2a2c30'], ['Y', '#3a2a20'], ['*', '#b8322a']];
+    const ico = ICO.map(([t, bg]) => casella(() => { g.scale(4, 1); g.fillStyle = '#f4f1e8'; g.fillRect(0, 0, 64, 64); g.fillStyle = bg; g.beginPath(); g.arc(32, 32, 27, 0, 7); g.fill(); g.fillStyle = '#ffffff';
+      if (t === '*') { g.beginPath(); for (let q = 0; q < 10; q++) { const a = -PI / 2 + q * PI / 5, rq = q % 2 ? 8 : 19; g.lineTo(32 + Math.cos(a) * rq, 33 + Math.sin(a) * rq); } g.closePath(); g.fill(); } else { g.font = '900 34px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 32, 34); } }));
+    // i nomi che la mappa chiede per filo e per segno: [la tavola piena, le sole lettere]
+    const nomi = {}, chiesti = []; for (const e of M.edifici) for (const P of e.parti) if (P.st.insegna && !chiesti.includes(P.st.insegna)) chiesti.push(P.st.insegna);
+    chiesti.slice(0, 40).forEach((t, i) => { const rosso = t === 'SUPERMERCATO', albergo = /HOTEL/.test(t); nomi[t] = [rosso ? casella(() => { g.fillStyle = '#d8342c'; g.fillRect(0, 0, 256, 64); testo(t, '#ffffff', 38, 900, 128, 34, 232); }) : tavola(t, i + 1), ritaglio(t, rosso ? '#ff5a4a' : albergo ? ['#ffd23f', '#8fe0ff', '#fff6e0'][i % 3] : '#f4f1e8')]; });
+    return { tex: tess(cv, true), neg, tetto, torri, ditte, uffici, man, num, ico, nomi, ACC: ACC.map(col3), tela: cv };
+  })();
+
+  const FIORI = ['#e8483c', '#f2c230', '#e86aa8', '#f4f0e6', '#b85ad8', '#f07a28'].map(col3), VERDE = col3('#4f8a3c'), COTTO = col3('#b5653f'), GRIGIO = col3('#c2c6cc'), SCURO = col3('#3a3d44'), LEGNO = col3('#8a6a4a');
+  const PANNI = ['#f4f0e6', '#e8483c', '#2f7fd8', '#f2c230', '#3fae5a', '#e8a0b8', '#2a2c30', '#f07a28', '#f4f0e6', '#9ad0e8'].map(col3), BLU = col3('#1d2f4a'), MATT = col3('#a5553a'), FE = col3('#3b3f46'), FE2 = col3('#5d626b');
+  // un cilindro col coperchio (cisterne, sfiati, tavolini)
+  function cilindro(K, x, y, r, za, zb, col, lati = 8, tappo = null) { K.tronco(x, y, r, za, zb, col, lati); const c = tappo || sc3(col, 1.1); for (let q = 0; q < lati; q++) { const a0 = q / lati * 2 * PI, a1 = (q + 1) / lati * 2 * PI; K.tri([x, y, zb], [x + Math.cos(a0) * r, y + Math.sin(a0) * r, zb], [x + Math.cos(a1) * r, y + Math.sin(a1) * r, zb], [0, 0, 1], c); } }
+  // un cono (ombrelloni, cappelli dei camini)
+  function cono(K, x, y, r, za, zb, col, lati = 8, col2 = null) { for (let q = 0; q < lati; q++) { const a0 = q / lati * 2 * PI, a1 = (q + 1) / lati * 2 * PI, A = [x + Math.cos(a0) * r, y + Math.sin(a0) * r, za], B = [x + Math.cos(a1) * r, y + Math.sin(a1) * r, za], C = [x, y, zb]; K.tri(A, B, C, K.su(A, B, C), col2 && q % 2 ? col2 : col); } }
+  // una parabola: un dischetto inclinato su un paletto
+  function parabola(K, x, y, z, verso) { K.tronco(x, y, 0.03, z, z + 0.5, SCURO, 3); const dx = Math.cos(verso), dy = Math.sin(verso), c = [x + dx * 0.12, y + dy * 0.12, z + 0.62], e1 = [-dy, dx, 0], e2 = [-dx * 0.5, -dy * 0.5, 0.866], N = [dx * 0.866, dy * 0.866, 0.5], r = 0.42;
+    for (let q = 0; q < 7; q++) { const a0 = q / 7 * 2 * PI, a1 = (q + 1) / 7 * 2 * PI, P0 = [c[0] + (e1[0] * Math.cos(a0) + e2[0] * Math.sin(a0)) * r, c[1] + (e1[1] * Math.cos(a0) + e2[1] * Math.sin(a0)) * r, c[2] + e2[2] * Math.sin(a0) * r], P1 = [c[0] + (e1[0] * Math.cos(a1) + e2[0] * Math.sin(a1)) * r, c[1] + (e1[1] * Math.cos(a1) + e2[1] * Math.sin(a1)) * r, c[2] + e2[2] * Math.sin(a1) * r];
+      K.tri(c, P0, P1, N, GRIGIO); K.tri(c, P1, P0, [-N[0], -N[1], -N[2]], sc3(GRIGIO, 0.7)); } }
+  // un'antenna della televisione: il palo e tre traverse
+  function antenna(K, x, y, z, h, ux, uy) { K.tronco(x, y, 0.035, z, z + h, SCURO, 3); for (let q = 0; q < 3; q++) { const w = 0.55 - q * 0.12, zz = z + h - 0.15 - q * 0.3; K.scatola(x - ux * w, y - uy * w, x + ux * w, y + uy * w, 0.05, zz, zz + 0.05, GRIGIO, GRIGIO); } }
+  // una faccia vista da tutte e due le parti
+  function dueFacce(K, a, b, c, d, N, col, alfa = 255, dietro = 0.8) { K.quad(a, b, c, d, N, col, alfa); K.quad(a, b, c, d, [-N[0], -N[1], -N[2]], dietro === 1 ? col : sc3(col, dietro), alfa); }
+  // una ringhiera di ferro tra due punti (a bacchette: le disegna il materiale), vista da tutte e due le parti
+  function ferro(K, a, b, h, N, k) { const c = [b[0], b[1], b[2] + h], d = [a[0], a[1], a[2] + h]; K.quadUV(a, b, c, d, N, k, 56); K.quadUV(a, b, c, d, [-N[0], -N[1], -N[2]], k, 56); }
+  // una lucina: tre facce incrociate che non prendono ombra
+  function lucina(K, x, y, z, r, col) { dueFacce(K, [x - r, y, z - r], [x + r, y, z - r], [x + r, y, z + r], [x - r, y, z + r], [0, 1, 0], col, 128, 1); dueFacce(K, [x, y - r, z - r], [x, y + r, z - r], [x, y + r, z + r], [x, y - r, z + r], [1, 0, 0], col, 128, 1); K.quad([x - r, y - r, z], [x + r, y - r, z], [x + r, y + r, z], [x - r, y + r, z], [0, 0, 1], col, 128); }
+  // panni stesi lungo un filo tra due punti
+  function panni(K, ax, ay, bx, by, z, rr, quanti) { const L = Math.hypot(bx - ax, by - ay) || 1, tx = (bx - ax) / L, ty = (by - ay) / L, N = [-ty, tx, 0]; K.scatola(ax, ay, bx, by, 0.03, z - 0.02, z + 0.01, SCURO, SCURO, false);
+    let s = 0.12; for (let q = 0; q < quanti && s < L - 0.3; q++) { const w = 0.3 + rr() * 0.4, h = 0.4 + rr() * 0.45, c = PANNI[Math.floor(rr() * PANNI.length)], A = [ax + tx * s, ay + ty * s], B = [ax + tx * (s + w), ay + ty * (s + w)];
+      dueFacce(K, [A[0], A[1], z - h], [B[0], B[1], z - h], [B[0], B[1], z], [A[0], A[1], z], N, c, 255, 0.85); s += w + 0.06 + rr() * 0.2; } }
+  // un festone di bandierine tra due punti, che pende nel mezzo
+  function festone(K, ax, ay, bx, by, z, rr) { const L = Math.hypot(bx - ax, by - ay) || 1, N = [-(by - ay) / L, (bx - ax) / L, 0], nn = Math.max(2, Math.floor(L / 0.55)), k0 = Math.floor(rr() * 6), giu = Math.min(0.9, L * 0.07), zq = t => z - giu * 4 * t * (1 - t);
+    for (let q = 0; q < nn; q++) { const t0 = q / nn, t1 = (q + 0.82) / nn, A = [lerp(ax, bx, t0), lerp(ay, by, t0), zq(t0)], B = [lerp(ax, bx, t1), lerp(ay, by, t1), zq(t1)], C = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2 - 0.52], c = FIORI[(q + k0) % FIORI.length];
+      K.tri(A, B, C, N, c); K.tri(A, B, C, [-N[0], -N[1], 0], sc3(c, 0.85)); } }
+  // un cartellone pubblicitario su un tetto: il tabellone verso (nx, ny), i pali e i puntoni dietro
+  function cartellone(K, x, y, tx, ty, nx, ny, z, larg, rr) { const alt = larg / 2, zb = z + 1.1, hw = larg / 2, k = ATL.man[Math.floor(rr() * ATL.man.length)], A = [x - tx * hw, y - ty * hw], B = [x + tx * hw, y + ty * hw], N = [nx, ny, 0];
+    K.quadUV([A[0], A[1], zb], [B[0], B[1], zb], [B[0], B[1], zb + alt], [A[0], A[1], zb + alt], N, k, 96, true); K.quad([A[0] - nx * 0.06, A[1] - ny * 0.06, zb - 0.1], [B[0] - nx * 0.06, B[1] - ny * 0.06, zb - 0.1], [B[0] - nx * 0.06, B[1] - ny * 0.06, zb + alt + 0.1], [A[0] - nx * 0.06, A[1] - ny * 0.06, zb + alt + 0.1], [-nx, -ny, 0], SCURO);
+    K.scatola(A[0] - nx * 0.03, A[1] - ny * 0.03, B[0] - nx * 0.03, B[1] - ny * 0.03, 0.1, zb + alt, zb + alt + 0.1, FE2, FE, true); K.scatola(A[0] - nx * 0.03, A[1] - ny * 0.03, B[0] - nx * 0.03, B[1] - ny * 0.03, 0.1, zb - 0.1, zb, FE2, FE, true);
+    for (const f of [-0.36, 0, 0.36]) { const px = x + tx * larg * f - nx * 0.12, py = y + ty * larg * f - ny * 0.12; K.tronco(px, py, 0.07, z, zb + alt, FE, 4); const Q0 = [px - nx * 1.7, py - ny * 1.7, z], Q1 = [px, py, zb + alt * 0.7]; dueFacce(K, [Q0[0] - tx * 0.05, Q0[1] - ty * 0.05, Q0[2]], [Q0[0] + tx * 0.05, Q0[1] + ty * 0.05, Q0[2]], [Q1[0] + tx * 0.05, Q1[1] + ty * 0.05, Q1[2]], [Q1[0] - tx * 0.05, Q1[1] - ty * 0.05, Q1[2]], [-nx * 0.8, -ny * 0.8, 0.6], FE, 255, 1); }
+    for (const f of [-0.3, 0, 0.3]) lucina(K, x + tx * larg * f + nx * 0.5, y + ty * larg * f + ny * 0.5, zb + alt + 0.3, 0.1, [255, 244, 200]); }
+
+  function parte(P, e) {
+    const st = P.st, p = P.p, n = p.length, z0 = P.z0, z1 = P.z1, alto = z1 - z0, muro = col3(st.muro || '#cccccc'); let cx = 0, cy = 0; for (const q of p) { cx += q[0] / n; cy += q[1] / n; }
+    const K = cella(cx, cy), D = cellaD(cx, cy), rr = seme3(cx, cy), F = st.fin || 'nessuna', aTerra = z0 < 0.1, piano = !P.tetto || !/falde|capanna|cupola|volta/.test(P.tetto);
+    const cat = F === 'vetrata' ? 'torre' : F === 'nastro' ? 'capan' : F === 'casa' ? 'casa' : F === 'persiane' ? 'borgo' : F === 'finestre' ? 'pal' : st.trama === 'containerTop' ? 'cont' : 'nudo';
+    const r1 = rr(), r2 = rr(), r3 = rr(), r4 = rr(), r5 = rr(), r6 = rr();
+    // i palazzi «seri» (scuola, aerostazione, chioschi...) non hanno balconi né panni stesi; i monumenti (duomo, campanile, torri di pietra) nemmeno porte e grondaie; gli aerei solo i finestrini
+    const mon = st.cat === 'mon', aereo = st.cat === 'aereo', sobrio = mon || aereo || st.cat === 'liscio' || !!st.chiosco;
+    // di che cosa sono fatti i muri
+    const mm = st.mat !== undefined ? st.mat : mon ? 252 : aereo ? 255 : cat === 'cont' ? 244 : cat === 'capan' ? (st.trama === 'lamiera' ? 244 : 248) : cat === 'casa' ? (r1 < 0.45 ? 246 : 248) : cat === 'borgo' ? (r1 < 0.2 ? 252 : 248) : cat === 'pal' ? (r1 < 0.3 ? 250 : 248) : 255;
+    const zb = st.nudo || aereo ? z0 : Math.min(z1, z0 + (st.zoccolo || (cat === 'pal' ? 0.9 : 0.7))), zc2 = piano && !st.senzaBordo && alto > 2 ? z1 + 0.32 : z1, cb = col3(st.bordo || MAPPA.tono(st.muro || '#cccccc', 1.08));
+    const telaio = mon ? 2 : cat === 'borgo' ? [1, 3, 4, 1][Math.floor(r2 * 4)] : cat === 'casa' ? (r2 < 0.7 ? 0 : 4) : cat === 'pal' ? [0, 0, 2, 4][Math.floor(r2 * 4)] : 0, ringh = Math.floor(r3 * 3), kFerro = cat === 'borgo' ? [0, 2, 3][Math.floor(r6 * 3)] : [0, 0, 1][Math.floor(r6 * 3)];
+    const cp = col3(st.persiane || '#4c7a4a'), vet = col3(st.vetro || '#3f5168'), kDitta = Math.floor(r3 * ATL.ditte.length), accento = ATL.ACC[kDitta % 5];
+    // quali lati danno sulla strada; da che parte sta la porta di casa, il garage, la facciata del capannone
+    const dStr = P.lati.map(l => aTerra && cat !== 'nudo' && cat !== 'cont' ? versoStrada((l.ax + l.bx) / 2 + l.nx * 0.5, (l.ay + l.by) / 2 + l.ny * 0.5, l.nx, l.ny, cat === 'capan' ? 2 : 1) : 99);
+    let latoPorta = -1; if (cat === 'casa' || cat === 'borgo') { let b = 98; dStr.forEach((d, i) => { if (P.lati[i].L > 4 && d < b) { b = d; latoPorta = i; } }); if (latoPorta < 0) latoPorta = 0; }
+    let latoFronte = -1; if (aTerra && st.fronte) latoFronte = MAPPA.latoVerso(P, st.fronte); else if (aTerra && cat === 'capan') { let b = 60; dStr.forEach((d, i) => { if (P.lati[i].L > 9 && d < b) { b = d; latoFronte = i; } }); }
+    let latoGarage = -1, gs0 = 0, gs1 = 0; if (cat === 'casa' && aTerra && st.vialetto) { const k = MAPPA.latoVerso(P, st.vialetto), l = P.lati[k]; if (k !== latoPorta && l.L >= 4.6) { const s = clamp(((st.vialetto[0] - l.ax) * (l.bx - l.ax) + (st.vialetto[1] - l.ay) * (l.by - l.ay)) / l.L, 1.75, l.L - 1.75); latoGarage = k; gs0 = s - 1.35; gs1 = s + 1.35; } }
+    // il lato più lungo sulla strada: lì vanno l'insegna grande e il cartellone
+    let latoInsegna = -1; if (cat === 'capan') latoInsegna = latoFronte; else { let b = 0; dStr.forEach((d, i) => { if (d < 12 && P.lati[i].L > b) { b = P.lati[i].L; latoInsegna = i; } }); }
+    // la scala antincendio (soprattutto sui palazzi di mattoni): su un lato lungo, davanti a due colonne di finestre
+    let latoScala = -1, colScala = -1; if (cat === 'pal' && !sobrio && aTerra && alto >= 9.5 && P.piani && P.piani.length >= 3 && (mm === 250 ? r5 < 0.6 : r5 < 0.16)) { let b = 0; P.lati.forEach((l, i) => { const nq = (l.col || []).length; if (nq < 3 || l.L < 8) return; const v = l.L * (dStr[i] < 10 ? 1.4 : 1); if (v > b) { b = v; latoScala = i; } }); if (latoScala >= 0) colScala = r6 < 0.5 ? 0 : P.lati[latoScala].col.length - 2; }
+    const tendine = cat === 'pal' && !sobrio && r5 > 0.8 ? TENDE[Math.floor(r6 * TENDE.length)] : null;
+
+    const latoFacciata = mon && aTerra && st.facciata ? MAPPA.latoVerso(P, st.facciata) : -1;
+    for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n], l = P.lati[i], N = [l.nx, l.ny, 0], L = l.L, tx = (b[0] - a[0]) / L, ty = (b[1] - a[1]) / L, strada = dStr[i] < 10, fronte = i === latoFronte;
+      const px = (u, z, o) => [a[0] + (b[0] - a[0]) * u + l.nx * o, a[1] + (b[1] - a[1]) * u + l.ny * o, z], pm = (s, z, o) => px(s / L, z, o);   // px: a frazioni del lato; pm: in metri
+      // il muro: zoccolo, corpo, e dentro il bordo del tetto piano
+      if (zb > z0) K.quad(px(0, z0, 0), px(1, z0, 0), px(1, zb, 0), px(0, zb, 0), N, sc3(muro, 0.78), cat === 'pal' || cat === 'borgo' ? 252 : 255);
+      if (z1 > zb) K.quad(px(0, zb, 0), px(1, zb, 0), px(1, zc2, 0), px(0, zc2, 0), N, muro, mm);
+      if (zc2 > z1) K.quad(px(0, z1, 0), px(1, z1, 0), px(1, zc2, 0), px(0, zc2, 0), [-l.nx, -l.ny, 0], cb);
+      if (cat === 'nudo' || cat === 'cont' || !(L > 1.5)) continue;
+      if (cat === 'torre') {   // i palazzi di vetro: sopra una griglia di montanti e solai; sotto, l'atrio a vetri tra i pilastri, e sulla strada l'ingresso con la pensilina e la targa
+        const atrio = aTerra && alto > 12 ? 4.4 : 0.8, za = z0 + atrio, zc = z1 - 0.6; if (zc > za + 0.5) K.quad(px(0.02, za, 0.03), px(0.98, za, 0.03), px(0.98, zc, 0.03), px(0.02, zc, 0.03), N, col3(st.vetro || '#4f7594'), 24);
+        if (atrio > 1 && L > 6) { const nb = Math.max(1, Math.round(L / 5.2)), wb = L / nb, centro = strada ? Math.floor(nb / 2) : -1, sv = Math.floor(r2 * 32);
+          K.quad(px(0, zb, 0.02), px(1, zb, 0.02), px(1, za, 0.02), px(0, za, 0.02), N, sc3(muro, 0.72), 252);
+          for (let q = 0; q < nb; q++) { const s0 = q * wb + 0.45, s1 = (q + 1) * wb - 0.45;
+            if (q === centro) { K.quadUV(pm(s0, 0.02, 0.06), pm(s1, 0.02, 0.06), pm(s1, 3.1, 0.06), pm(s0, 3.1, 0.06), N, 8 * sv, 32); const c = (s0 + s1) / 2; K.quadUV(pm(c - 1.1, 0.02, 0.09), pm(c + 1.1, 0.02, 0.09), pm(c + 1.1, 2.6, 0.09), pm(c - 1.1, 2.6, 0.09), N, 5, 40);
+              const A0 = pm(s0 - 0.3, 3.3, 0), A1 = pm(s1 + 0.3, 3.3, 0), B1 = pm(s1 + 0.3, 3.3, 2.4), B0 = pm(s0 - 0.3, 3.3, 2.4); D.quad(A0, A1, B1, B0, [0, 0, 1], sc3(muro, 0.7)); D.quad(A0, A1, B1, B0, [0, 0, -1], sc3(muro, 0.5)); D.quad(B0, B1, [B1[0], B1[1], 3.6], [B0[0], B0[1], 3.6], N, sc3(muro, 0.6));
+              const wi = Math.min(s1 - s0 + 0.4, 3.6), hi = wi / 4; D.quadUV(pm(c - wi / 2, 3.62, 2.42), pm(c + wi / 2, 3.62, 2.42), pm(c + wi / 2, 3.62 + hi, 2.42), pm(c - wi / 2, 3.62 + hi, 2.42), N, ATL.uffici[Math.floor(r4 * ATL.uffici.length)], 96, true); D.quad(pm(c - wi / 2, 3.62, 2.36), pm(c + wi / 2, 3.62, 2.36), pm(c + wi / 2, 3.62 + hi, 2.36), pm(c - wi / 2, 3.62 + hi, 2.36), [-l.nx, -l.ny, 0], SCURO);
+              for (const s of [s0 - 0.1, s1 + 0.1]) { const q0 = pm(s, 0, 2.25); D.tronco(q0[0], q0[1], 0.09, 0, 3.3, sc3(muro, 0.55), 5); } }
+            else K.quadUV(pm(s0, 0.5, 0.06), pm(s1, 0.5, 0.06), pm(s1, 3.7, 0.06), pm(s0, 3.7, 0.06), N, 8 * ((sv + q * 5) % 32), 32); } }
+        continue; }
+      if (i === latoFacciata) { const c = L / 2, pietra = sc3(muro, 1.08), zr = z0 + alto * 0.66, rg = Math.min(2.6, L * 0.16), NS = 20, o = pm(c, zr, 0.1), viola = col3('#4a3a6a');
+        K.quadUV(pm(c - 1.7, 0.5, 0.1), pm(c + 1.7, 0.5, 0.1), pm(c + 1.7, 5.4, 0.1), pm(c - 1.7, 5.4, 0.1), N, 0, 40);
+        for (const ds of [-L * 0.3, L * 0.3]) K.quadUV(pm(c + ds - 0.9, 0.5, 0.1), pm(c + ds + 0.9, 0.5, 0.1), pm(c + ds + 0.9, 3.4, 0.1), pm(c + ds - 0.9, 3.4, 0.1), N, 4, 40);
+        for (let q = 0; q < 3; q++) { const zs = 0.5 - q * 0.17, sp = 0.7 + q * 0.55, S0 = pm(0.6, zs, 0), S1 = pm(L - 0.6, zs, 0), S2 = pm(L - 0.6, zs, sp), S3 = pm(0.6, zs, sp); D.quad(S0, S1, S2, S3, [0, 0, 1], sc3(pietra, 1 - q * 0.04)); D.quad([S3[0], S3[1], zs - 0.17], [S2[0], S2[1], zs - 0.17], S2, S3, N, sc3(pietra, 0.8)); }
+        { const A0 = pm(c - 2.4, 5.6, 0.12), A1 = pm(c + 2.4, 5.6, 0.12), T = pm(c, 7.2, 0.12); D.tri(A0, A1, T, N, pietra); D.quad(pm(c - 2.4, 5.4, 0.12), pm(c + 2.4, 5.4, 0.12), A1, A0, N, sc3(pietra, 0.9)); }
+        for (let q = 0; q < NS; q++) { const a0 = q / NS * 2 * PI, a1 = (q + 1) / NS * 2 * PI, pr = (ang, rq, off) => [o[0] + tx * Math.cos(ang) * rq + l.nx * off, o[1] + ty * Math.cos(ang) * rq + l.ny * off, zr + Math.sin(ang) * rq];
+          D.tri(pr(0, 0, 0), pr(a0, rg, 0), pr(a1, rg, 0), N, q % 2 ? viola : col3('#3f5a8a'), 0); D.quad(pr(a0, rg, 0.03), pr(a1, rg, 0.03), pr(a1, rg + 0.35, 0.03), pr(a0, rg + 0.35, 0.03), N, pietra);
+          if (q % 2 === 0) { const am = a0, e1 = [-Math.sin(am) * 0.06, Math.cos(am) * 0.06]; D.quad([pr(am, 0.3, 0.04)[0] + tx * e1[0], pr(am, 0.3, 0.04)[1] + ty * e1[0], pr(am, 0.3, 0.04)[2] + e1[1]], [pr(am, rg, 0.04)[0] + tx * e1[0], pr(am, rg, 0.04)[1] + ty * e1[0], pr(am, rg, 0.04)[2] + e1[1]], [pr(am, rg, 0.04)[0] - tx * e1[0], pr(am, rg, 0.04)[1] - ty * e1[0], pr(am, rg, 0.04)[2] - e1[1]], [pr(am, 0.3, 0.04)[0] - tx * e1[0], pr(am, 0.3, 0.04)[1] - ty * e1[0], pr(am, 0.3, 0.04)[2] - e1[1]], N, pietra); } }
+        continue; }
+      const cols = l.col || [], NG = aTerra && alto > 3.4 && l.neg && l.neg.length ? l.neg : null, negozi = !!NG, garage = i === latoGarage, scala = i === latoScala, piccolo = cat === 'capan' && alto <= 5.5;
+      // le finestre, piano per piano, con quello che hanno intorno
+      if (P.piani) for (let f = 0; f < P.piani.length; f++) { const [za, zc] = P.piani[f]; if (negozi && za < z0 + 3.4) continue;   // al piano terra, sulla strada, ci sono i negozi
+        for (let q = 0; q < cols.length; q++) { const [u0, u1] = cols[q], e0 = 0.07 / L;
+          if (garage && za < z0 + 2.4 && u1 * L > gs0 - 0.2 && u0 * L < gs1 + 0.2) continue;
+          if (cat === 'capan') { if (!(piccolo && fronte)) K.quad(px(u0, za, 0.03), px(u1, za, 0.03), px(u1, zc, 0.03), px(u0, zc, 0.03), N, vet, 0); continue; }
+          const kq = rr(), sopra = za > z0 + 2.9, suScala = scala && (q === colScala || q === colScala + 1) && sopra;
+          if (cat === 'borgo' && kq < 0.1) { K.quad(px(u0 - e0, za - 0.05, 0.05), px(u1 + e0, za - 0.05, 0.05), px(u1 + e0, zc + 0.05, 0.05), px(u0 - e0, zc + 0.05, 0.05), N, cp, 246); }   // persiane chiuse
+          else { K.quadUV(px(u0 - e0, za - 0.1, 0.035), px(u1 + e0, za - 0.1, 0.035), px(u1 + e0, zc + 0.07, 0.035), px(u0 - e0, zc + 0.07, 0.035), N, telaio + 8 * Math.floor(rr() * 32), 16);
+            if (cat === 'borgo') { const du = (u1 - u0) * 0.44; K.quad(px(u0 - e0 - du, za, 0.06), px(u0 - e0, za, 0.06), px(u0 - e0, zc, 0.06), px(u0 - e0 - du, zc, 0.06), N, cp, 246); K.quad(px(u1 + e0, za, 0.06), px(u1 + e0 + du, za, 0.06), px(u1 + e0 + du, zc, 0.06), px(u1 + e0, zc, 0.06), N, cp, 246); } }
+          const k2 = rr(), k3 = rr(), k4 = rr(), k5 = rr(); if (suScala || sobrio) continue;
+          // una tendina sopra la finestra (i palazzi che le hanno, le hanno tutte uguali)
+          if (tendine && strada && sopra) { const A0 = px(u0 - e0, zc + 0.14, 0.04), A1 = px(u1 + e0, zc + 0.14, 0.04), B1 = px(u1 + e0, zc - 0.3, 0.62), B0 = px(u0 - e0, zc - 0.3, 0.62), ns = D.su(A0, A1, B1); D.quad(A0, A1, B1, B0, ns, tendine, 254); D.quad(A0, A1, B1, B0, ns.map(v => -v), sc3(tendine, 0.7)); }
+          // un balcone, oppure qualcosa sotto la finestra
+          const pb = !sopra ? 0 : cat === 'pal' ? (strada ? 0.3 : 0.17) : cat === 'borgo' ? 0.1 : 0;
+          if (k2 < pb) { const ua = u0 - 0.38 / L, ub = u1 + 0.38 / L, zs = za - 0.1, sp = 0.86, zr2 = zs + 0.95, cr = ringh === 0 ? FERRO : ringh === 1 ? col3('#8fb4c8') : sc3(muro, 0.92), ar = ringh === 1 ? 0 : 255;
+            D.quad(px(ua, zs, 0), px(ub, zs, 0), px(ub, zs, sp), px(ua, zs, sp), [0, 0, 1], sc3(muro, 1.1), 212); D.quad(px(ua, zs - 0.14, 0), px(ub, zs - 0.14, 0), px(ub, zs - 0.14, sp), px(ua, zs - 0.14, sp), [0, 0, -1], sc3(muro, 0.66));
+            if (ringh === 0) { D.quad(px(ua, zs - 0.14, sp), px(ub, zs - 0.14, sp), px(ub, zs, sp), px(ua, zs, sp), N, sc3(muro, 0.8)); D.quad(px(ua, zs - 0.14, 0), px(ua, zs - 0.14, sp), px(ua, zs, sp), px(ua, zs, 0), [-tx, -ty, 0], sc3(muro, 0.8)); D.quad(px(ub, zs - 0.14, 0), px(ub, zs - 0.14, sp), px(ub, zs, sp), px(ub, zs, 0), [tx, ty, 0], sc3(muro, 0.8));
+              ferro(D, px(ua, zs, sp), px(ub, zs, sp), zr2 - zs, N, kFerro); ferro(D, px(ua, zs, 0), px(ua, zs, sp), zr2 - zs, [-tx, -ty, 0], kFerro); ferro(D, px(ub, zs, 0), px(ub, zs, sp), zr2 - zs, [tx, ty, 0], kFerro); }
+            else { D.quad(px(ua, zs - 0.14, sp), px(ub, zs - 0.14, sp), px(ub, zr2, sp), px(ua, zr2, sp), N, cr, ar); D.quad(px(ua, zs - 0.14, sp), px(ub, zs - 0.14, sp), px(ub, zr2, sp), px(ua, zr2, sp), [-l.nx, -l.ny, 0], sc3(cr, 0.8), ar);
+              D.quad(px(ua, zs - 0.14, 0), px(ua, zs - 0.14, sp), px(ua, zr2, sp), px(ua, zr2, 0), [-tx, -ty, 0], cr, ar); D.quad(px(ub, zs - 0.14, 0), px(ub, zs - 0.14, sp), px(ub, zr2, sp), px(ub, zr2, 0), [tx, ty, 0], cr, ar); }
+            if (k3 < 0.5) { const A = px(ua + 0.12 / L, zs, sp - 0.22), B = px(ua + (0.7 + k4 * 0.6) / L, zs, sp - 0.22); D.scatola(A[0], A[1], B[0], B[1], 0.3, zs, zs + 0.5 + k5 * 0.25, mix3(VERDE, FIORI[Math.floor(k4 * FIORI.length)], k5 * 0.6), COTTO); }
+            if (k3 > 0.82) { const A = px(ua + 0.1 / L, 0, sp + 0.07), B = px(ub - 0.1 / L, 0, sp + 0.07); panni(D, A[0], A[1], B[0], B[1], zr2 - 0.04, rr, 4); } }
+          else { const pf = cat === 'borgo' ? 0.3 : cat === 'casa' ? 0.24 : 0.1, pl = !sopra ? 0 : cat === 'borgo' ? 0.13 : cat === 'pal' && !strada ? 0.12 : 0.02, pa = cat === 'pal' ? 0.07 : cat === 'borgo' ? 0.03 : 0;
+            if (k3 < pf) { const A = px(u0, 0, 0.19), B = px(u1, 0, 0.19); D.scatola(A[0], A[1], B[0], B[1], 0.3, za - 0.34, za - 0.08, mix3(VERDE, FIORI[Math.floor(k4 * FIORI.length)], 0.35 + k5 * 0.5), COTTO); }
+            else if (k3 < pf + pl) { const A = px(u0 - 0.35 / L, 0, 0.5), B = px(u1 + 0.35 / L, 0, 0.5); panni(D, A[0], A[1], B[0], B[1], za - 0.12, rr, 4); }
+            else if (k3 < pf + pl + pa) { const A = px(u1 - 0.95 / L, 0, 0.2), B = px(u1 - 0.1 / L, 0, 0.2); D.scatola(A[0], A[1], B[0], B[1], 0.36, za - 0.78, za - 0.22, GRIGIO, sc3(GRIGIO, 0.8)); } }
+        } }
+      // la scala antincendio: un ballatoio di ferro a ogni piano, le rampe che salgono a zig zag, la scaletta che scende
+      if (scala && colScala >= 0) { const sa = cols[colScala][0] * L - 0.35, sb = cols[colScala + 1][1] * L + 0.35, sp = 1.05, PI2 = P.piani.filter(q => q[0] > z0 + 2.9); let giro = 1;
+        PI2.forEach((q, f) => { const z = q[0] - 0.55;
+          D.quad(pm(sa, z, 0), pm(sb, z, 0), pm(sb, z, sp), pm(sa, z, sp), [0, 0, 1], FE2, 244); D.quad(pm(sa, z - 0.08, 0), pm(sb, z - 0.08, 0), pm(sb, z - 0.08, sp), pm(sa, z - 0.08, sp), [0, 0, -1], sc3(FE, 0.7)); D.quad(pm(sa, z - 0.08, sp), pm(sb, z - 0.08, sp), pm(sb, z, sp), pm(sa, z, sp), N, FE);
+          ferro(D, pm(sa, z, sp), pm(sb, z, sp), 1.0, N, 0); ferro(D, pm(sa, z, 0), pm(sa, z, sp), 1.0, [-tx, -ty, 0], 0); ferro(D, pm(sb, z, 0), pm(sb, z, sp), 1.0, [tx, ty, 0], 0);
+          if (f + 1 < PI2.length) { const zs = PI2[f + 1][0] - 0.55, s0 = giro > 0 ? sa + 0.45 : sb - 0.45, s1 = giro > 0 ? sb - 0.95 : sa + 0.95, A0 = pm(s0, z, 0.42), A1 = pm(s0, z, 0.98), B1 = pm(s1, zs, 0.98), B0 = pm(s1, zs, 0.42), ns = D.su(A0, A1, B1);
+            D.quad(A0, A1, B1, B0, ns, FE2, 230); D.quad(A0, A1, B1, B0, ns.map(v => -v), sc3(FE, 0.7)); D.quadUV(A1, B1, [B1[0], B1[1], zs + 0.95], [A1[0], A1[1], z + 0.95], N, 0, 56); D.quadUV(A1, B1, [B1[0], B1[1], zs + 0.95], [A1[0], A1[1], z + 0.95], [-l.nx, -l.ny, 0], 0, 56); giro = -giro; } });
+        if (PI2.length) { const z = PI2[0][0] - 0.55; for (const ds of [0.3, 0.72]) dueFacce(D, pm(sb - ds - 0.025, z0 + 2.7, sp + 0.03), pm(sb - ds + 0.025, z0 + 2.7, sp + 0.03), pm(sb - ds + 0.025, z, sp + 0.03), pm(sb - ds - 0.025, z, sp + 0.03), N, FE, 255, 1); for (let zz = z0 + 2.9; zz < z; zz += 0.4) dueFacce(D, pm(sb - 0.72, zz, sp + 0.03), pm(sb - 0.3, zz, sp + 0.03), pm(sb - 0.3, zz + 0.04, sp + 0.03), pm(sb - 0.72, zz + 0.04, sp + 0.03), N, FE, 255, 1); } }
+      // le botteghe: per ognuna una porta, la vetrina, l'insegna col nome, la tenda, e ogni tanto l'insegna a bandiera
+      if (negozi) { K.quad(px(0, zb, 0.015), px(1, zb, 0.015), px(1, z0 + 3.55, 0.015), px(0, z0 + 3.55, 0.015), N, sc3(muro, 0.9), 252);
+        for (const G of NG) { const s0 = G.s0, s1 = G.s1, w = s1 - s0, conPorta = w > 3.2, v0 = conPorta ? s0 + 1.25 : s0;
+          if (conPorta) K.quadUV(pm(s0, 0.02, 0.05), pm(s0 + 1.0, 0.02, 0.05), pm(s0 + 1.0, 2.45, 0.05), pm(s0, 2.45, 0.05), N, G.porta, 40);
+          K.quadUV(pm(v0, 0.02, 0.05), pm(s1, 0.02, 0.05), pm(s1, 2.6, 0.05), pm(v0, 2.6, 0.05), N, G.st + 8 * G.seme, 32);
+          const hi = 0.7, wi = Math.min(w, hi * 4), c0 = (s0 + s1) / 2 - wi / 2;
+          D.quadUV(pm(c0, 2.8, 0.13), pm(c0 + wi, 2.8, 0.13), pm(c0 + wi, 2.8 + hi, 0.13), pm(c0, 2.8 + hi, 0.13), N, ATL.neg[G.k], 96, true);
+          D.quad(pm(c0, 2.8 + hi, 0), pm(c0 + wi, 2.8 + hi, 0), pm(c0 + wi, 2.8 + hi, 0.13), pm(c0, 2.8 + hi, 0.13), [0, 0, 1], SCURO);
+          if (G.tenda >= 0) { const tc = TENDE[G.tenda % TENDE.length], sp = G.sp, mt = G.righe ? 254 : 255, A0 = pm(v0 - 0.1, 2.74, 0.1), A1 = pm(s1 + 0.1, 2.74, 0.1), B1 = pm(s1 + 0.1, 2.22, sp), B0 = pm(v0 - 0.1, 2.22, sp), ns = D.su(A0, A1, B1);
+            D.quad(A0, A1, B1, B0, ns, tc, mt); D.quad(A0, A1, B1, B0, ns.map(v => -v), sc3(tc, 0.7)); D.quad([B0[0], B0[1], 1.98], [B1[0], B1[1], 1.98], B1, B0, N, tc, mt); }
+          if (G.bandiera >= 0 && alto > 5) { const P0 = pm(s1 + 0.2, 3.62, 0.12), P1 = pm(s1 + 0.2, 3.62, 0.95), k = ATL.ico[G.bandiera % ATL.ico.length], T0 = [P0[0], P0[1], 4.3], T1 = [P1[0], P1[1], 4.3];
+            D.quadUV(P0, P1, T1, T0, [tx, ty, 0], k, 96); D.quadUV(P1, P0, T0, T1, [-tx, -ty, 0], k, 96); D.scatola(P0[0], P0[1], P1[0], P1[1], 0.04, 4.3, 4.34, SCURO, SCURO, false); } }
+        // uno stendardo che scende lungo il muro, col nome di una delle botteghe
+        if (cat === 'pal' && !sobrio && alto >= 9.5 && cols.length && (1 - cols[cols.length - 1][1]) * L >= 1.35 && rr() < 0.45) { const G = NG[NG.length - 1], sA = L - 1.15, sB = L - 0.25, zA = z0 + 4.3, zB = Math.min(z1 - 0.8, zA + 3.6);
+          D.quadUV(pm(sA, zA, 0.14), pm(sA, zB, 0.14), pm(sB, zB, 0.14), pm(sB, zA, 0.14), N, ATL.neg[G.k], 96); for (const zz of [zA - 0.05, zB]) D.scatola(pm(sA - 0.1, 0, 0.1)[0], pm(sA - 0.1, 0, 0.1)[1], pm(sB + 0.1, 0, 0.1)[0], pm(sB + 0.1, 0, 0.1)[1], 0.12, zz, zz + 0.05, SCURO, SCURO, true); } }
+      // i manifesti, sui muri che danno sulla strada e non hanno botteghe: tra una finestra e l'altra
+      else if (cat === 'pal' && !sobrio && aTerra && strada && L > 6) { let fatti = 0; for (let q = 0; q + 1 < cols.length && fatti < 3; q++) { const g0 = cols[q][1] * L, g1 = cols[q + 1][0] * L; if (g1 - g0 < 1.9 || rr() > 0.5) continue; const c = (g0 + g1) / 2;
+          D.quadUV(pm(c - 0.8, 1.25, 0.04), pm(c + 0.8, 1.25, 0.04), pm(c + 0.8, 2.05, 0.04), pm(c - 0.8, 2.05, 0.04), N, ATL.man[Math.floor(rr() * ATL.man.length)], 96, true); fatti++; } }
+      // la porta di casa (col portico), il portone dei palazzi (con la pensilina), il garage
+      const tocca = aTerra && !negozi && !mon && !aereo && !st.chiosco && L > 3.2 && alto > 2.6 && (cat === 'casa' || cat === 'borgo' ? i === latoPorta : cat === 'pal' ? (latoFronte >= 0 ? fronte : strada || i === 0) && L > 5 : false);
+      if (tocca) { let um = 0.5; if (cols.length > 1) { let best = 9; for (let q = 0; q + 1 < cols.length; q++) { const m = (cols[q][1] + cols[q + 1][0]) / 2; if (Math.abs(m - 0.5) < best) { best = Math.abs(m - 0.5); um = m; } } }
+        const c = um * L, lp = cat === 'pal' ? 0.85 : 0.55, hp = cat === 'pal' ? 2.6 : 2.15;
+        K.quadUV(pm(c - lp, 0.02, 0.09), pm(c + lp, 0.02, 0.09), pm(c + lp, hp, 0.09), pm(c - lp, hp, 0.09), N, Math.floor(rr() * 6), 40);
+        if (cat === 'pal') { const A0 = pm(c - 1.5, hp + 0.25, 0), A1 = pm(c + 1.5, hp + 0.25, 0), B1 = pm(c + 1.5, hp + 0.25, 1.15), B0 = pm(c - 1.5, hp + 0.25, 1.15); D.quad(A0, A1, B1, B0, [0, 0, 1], sc3(muro, 1.12)); D.quad(A0, A1, B1, B0, [0, 0, -1], sc3(muro, 0.6)); D.quad([B0[0], B0[1], hp + 0.08], [B1[0], B1[1], hp + 0.08], B1, B0, N, sc3(muro, 0.85)); }
+        else if (cat === 'casa') { const ct = col3(st.coltegole || '#b55d3e'), A0 = pm(c - 1.25, 2.72, 0), A1 = pm(c + 1.25, 2.72, 0), B1 = pm(c + 1.25, 2.38, 1.35), B0 = pm(c - 1.25, 2.38, 1.35), ns = D.su(A0, A1, B1);   // il portico: una tettoia su due pali, e lo scalino
+          D.quad(A0, A1, B1, B0, ns, ct, 232); D.quad(A0, A1, B1, B0, ns.map(v => -v), sc3(ct, 0.6)); D.quad([B0[0], B0[1], 2.26], [B1[0], B1[1], 2.26], B1, B0, N, col3('#f1eee6'));
+          for (const s of [c - 1.12, c + 1.12]) { const q0 = pm(s, 0, 1.22); D.tronco(q0[0], q0[1], 0.07, 0, 2.3, col3('#f1eee6'), 4); }
+          const S0 = pm(c - 1.3, 0.16, 0), S1 = pm(c + 1.3, 0.16, 0), S2 = pm(c + 1.3, 0.16, 1.45), S3 = pm(c - 1.3, 0.16, 1.45); D.quad(S0, S1, S2, S3, [0, 0, 1], col3('#cfc8ba')); D.quad([S3[0], S3[1], 0], [S2[0], S2[1], 0], S2, S3, N, col3('#b3ac9e')); }
+        else { const S0 = pm(c - 0.75, 0.14, 0), S1 = pm(c + 0.75, 0.14, 0), S2 = pm(c + 0.75, 0.14, 0.4), S3 = pm(c - 0.75, 0.14, 0.4); D.quad(S0, S1, S2, S3, [0, 0, 1], col3('#cfc8ba')); D.quad([S3[0], S3[1], 0], [S2[0], S2[1], 0], S2, S3, N, col3('#b3ac9e'));   // nel borgo: lo scalino di pietra e la lanterna accanto alla porta
+          const q0 = pm(c + 0.85, 2.3, 0.14); D.scatola(q0[0], q0[1], q0[0] + l.nx * 0.01, q0[1] + l.ny * 0.01, 0.2, 2.3, 2.62, SCURO, [255, 226, 150], true); } }
+      if (garage) K.quadUV(pm(gs0, 0.02, 0.07), pm(gs1, 0.02, 0.07), pm(gs1, 2.2, 0.07), pm(gs0, 2.2, 0.07), N, [0, 1, 2][Math.floor(r4 * 3)], 48);
+      // i capannoni: una fascia di colore tutt'intorno; sulla facciata i portoni col numero, la porticina dell'ufficio, il nome della ditta
+      if (cat === 'capan' && alto > 5 && !st.negozi) K.quad(px(0, z1 - 0.95, 0.02), px(1, z1 - 0.95, 0.02), px(1, z1 - 0.55, 0.02), px(0, z1 - 0.55, 0.02), N, accento);
+      if (cat === 'capan' && aTerra && fronte && !negozi && L > 9 && alto > 5) { const nd = clamp(Math.floor(L / 15), 1, 4), hd = Math.min(4.4, alto - 3.4), sd = Math.floor(r5 * 5);
+        for (let q = 0; q < nd; q++) { const c = L * (q + 0.5) / nd; K.quadUV(pm(c - 2.1, 0.02, 0.06), pm(c + 2.1, 0.02, 0.06), pm(c + 2.1, hd, 0.06), pm(c - 2.1, hd, 0.06), N, [0, 3, 2, 0, 4][sd], 48);
+          D.quadUV(pm(c - 3.6, hd - 2.3, 0.09), pm(c + 3.6, hd - 2.3, 0.09), pm(c + 3.6, hd - 0.5, 0.09), pm(c - 3.6, hd - 0.5, 0.09), N, ATL.num[(q + Math.floor(r2 * 6)) % 9], 104, true);
+          for (const sg of [-1, 1]) { const q0 = pm(c + sg * 2.45, 0, 0.12); D.scatola(q0[0], q0[1], q0[0] + tx * 0.01, q0[1] + ty * 0.01, 0.22, 0, 1.1, [240, 200, 40], [240, 200, 40], true); }   // i paracolpi gialli ai lati del portone
+          if (c + 3.7 < L) K.quadUV(pm(c + 2.8, 0.02, 0.06), pm(c + 3.7, 0.02, 0.06), pm(c + 3.7, 2.1, 0.06), pm(c + 2.8, 2.1, 0.06), N, 5, 40); }
+        const zlo = hd + 0.35, zhi = alto - 2.85, hi = Math.min(L * 0.5 / 4, 2.2, zhi - zlo), wi = hi * 4;
+        if (hi > 0.9) { const zs = (zlo + zhi) / 2 - hi / 2, c0 = L / 2 - wi / 2, kI = st.insegna && ATL.nomi[st.insegna] ? ATL.nomi[st.insegna][0] : ATL.ditte[kDitta]; D.quadUV(pm(c0, zs, 0.09), pm(c0 + wi, zs, 0.09), pm(c0 + wi, zs + hi, 0.09), pm(c0, zs + hi, 0.09), N, kI, 96, true); } }
+      if (piccolo && aTerra && fronte && L > 5) { const hd = alto - 1.3, c = L / 2, hw = Math.min(2.6, L / 2 - 0.8); K.quadUV(pm(c - hw, 0.02, 0.06), pm(c + hw, 0.02, 0.06), pm(c + hw, hd, 0.06), pm(c - hw, hd, 0.06), N, [1, 0, 3, 4, 2][(st.box || 0) % 5], 48);
+        if (st.box) D.quadUV(pm(c - 3.2, hd - 2.0, 0.09), pm(c + 3.2, hd - 2.0, 0.09), pm(c + 3.2, hd - 0.4, 0.09), pm(c - 3.2, hd - 0.4, 0.09), N, ATL.num[(st.box - 1) % 9], 104, true);
+        K.quad(px(0, z1 - 1.0, 0.02), px(1, z1 - 1.0, 0.02), px(1, z1 - 0.2, 0.02), px(0, z1 - 0.2, 0.02), N, col3(st.coltetto || '#d8443c')); }
+      // il marcapiano, il cornicione e la grondaia che scende
+      if (cat === 'pal' && alto > 6.5 && !aereo) { if (!mon) K.quad(px(0, z0 + 3.58, 0.1), px(1, z0 + 3.58, 0.1), px(1, z0 + 3.78, 0.1), px(0, z0 + 3.78, 0.1), N, sc3(muro, 1.12));
         if (piano) { const zt = zc2, zq = zt - 0.45; K.quad(px(0, zq, 0.24), px(1, zq, 0.24), px(1, zt, 0.24), px(0, zt, 0.24), N, sc3(muro, 1.1)); K.quad(px(0, zt, 0), px(1, zt, 0), px(1, zt, 0.24), px(0, zt, 0.24), [0, 0, 1], sc3(muro, 1.16)); K.quad(px(0, zq, 0), px(1, zq, 0), px(1, zq, 0.24), px(0, zq, 0.24), [0, 0, -1], sc3(muro, 0.78)); } }
-      if (altoP > 6.5 && l.col && (F === 'persiane' || F === 'finestre' || F === 'casa')) for (let f = 1; f < P.piani.length; f++) for (let q = 0; q < l.col.length; q++) { if ((q * 7 + f * 3 + sm) % 6) continue;
-        const [u0, u1] = l.col[q], ua = u0 - 0.3 / l.L, ub = u1 + 0.3 / l.L, zs = P.piani[f][0] - 0.08;
-        K.quad(px(ua, zs, 0), px(ub, zs, 0), px(ub, zs, 0.72), px(ua, zs, 0.72), [0, 0, 1], sc3(muro, 1.1)); K.quad(px(ua, zs - 0.14, 0), px(ub, zs - 0.14, 0), px(ub, zs - 0.14, 0.72), px(ua, zs - 0.14, 0.72), [0, 0, -1], sc3(muro, 0.7));
-        K.quad(px(ua, zs - 0.14, 0.72), px(ub, zs - 0.14, 0.72), px(ub, zs + 0.78, 0.72), px(ua, zs + 0.78, 0.72), N, FERRO);
-        K.quad(px(ua, zs - 0.14, 0), px(ua, zs - 0.14, 0.72), px(ua, zs + 0.78, 0.72), px(ua, zs + 0.78, 0), [-tgx, -tgy, 0], FERRO); K.quad(px(ub, zs - 0.14, 0), px(ub, zs - 0.14, 0.72), px(ub, zs + 0.78, 0.72), px(ub, zs + 0.78, 0), [tgx, tgy, 0], FERRO); }
+      if ((cat === 'pal' || cat === 'borgo' || cat === 'casa') && !mon && !aereo && !st.chiosco && alto > 3 && L > 4) { const g0 = pm(0.16, 0, 0.07); D.scatola(g0[0], g0[1], g0[0] + tx * 0.1, g0[1] + ty * 0.1, 0.1, z0, z1, SCURO, SCURO, false); }
     }
-    // il tetto
+
+    // ----- il tetto -----
     const t = P.tetto;
-    if (t === 'falde' || t === 'capanna') {
-      const w = Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1]), L = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]) || 1, zr = z1 + w * (st.pendenza || 0.36), ux = (p[1][0] - p[0][0]) / L, uy = (p[1][1] - p[0][1]) / L, mx = (p[0][0] + p[3][0]) / 2, my = (p[0][1] + p[3][1]) / 2;
-      const cap = t === 'capanna', rin = cap ? 0 : Math.min(w / 2, L / 2 - 0.3), r0 = [mx + ux * rin, my + uy * rin, zr], r1 = [mx + ux * (L - rin), my + uy * (L - rin), zr], ct = col3(st.coltegole || '#b55d3e'), Q = p.map(q => [q[0], q[1], z1]);
-      K.quad(Q[0], Q[1], r1, r0, K.su(Q[0], Q[1], r1), ct, 230); K.quad(Q[2], Q[3], r0, r1, K.su(Q[2], Q[3], r0), ct, 230);
-      if (cap) { K.tri(Q[1], Q[2], r1, [P.lati[1].nx, P.lati[1].ny, 0], muro); K.tri(Q[3], Q[0], r0, [P.lati[3].nx, P.lati[3].ny, 0], muro); }
-      else { K.tri(Q[1], Q[2], r1, K.su(Q[1], Q[2], r1), ct, 230); K.tri(Q[3], Q[0], r0, K.su(Q[3], Q[0], r0), ct, 230); }
-      if (L > 6) { const rr = seme3(cx, cy), tq = 0.25 + rr() * 0.5, qx = r0[0] + (r1[0] - r0[0]) * tq, qy = r0[1] + (r1[1] - r0[1]) * tq; K.scatola(qx - ux * 0.3, qy - uy * 0.3, qx + ux * 0.3, qy + uy * 0.3, 0.6, zr - 0.5, zr + 0.6, col3('#8f6a52'), col3('#b08a6c')); }   // il comignolo
+    if ((t === 'falde' || t === 'capanna') && n === 4) {
+      const w = Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1]) || 1, L = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]) || 1, pend = st.pendenza || 0.36, zr = z1 + w * pend, ux = (p[1][0] - p[0][0]) / L, uy = (p[1][1] - p[0][1]) / L, vx = (p[2][0] - p[1][0]) / w, vy = (p[2][1] - p[1][1]) / w, mx = (p[0][0] + p[3][0]) / 2, my = (p[0][1] + p[3][1]) / 2;
+      const cap = t === 'capanna', rin = cap ? 0 : Math.min(w / 2, L / 2 - 0.3), sp = st.nudo ? 0.1 : cat === 'casa' ? 0.45 : 0.3, ze = z1 - sp * 2 * pend, ct = col3(st.coltegole || '#b55d3e'), mt = st.matTetto !== undefined ? st.matTetto : cat === 'casa' ? (r4 < 0.5 ? 232 : 230) : 230;
+      const E = [[p[0][0] - ux * sp - vx * sp, p[0][1] - uy * sp - vy * sp, ze], [p[1][0] + ux * sp - vx * sp, p[1][1] + uy * sp - vy * sp, ze], [p[2][0] + ux * sp + vx * sp, p[2][1] + uy * sp + vy * sp, ze], [p[3][0] - ux * sp + vx * sp, p[3][1] - uy * sp + vy * sp, ze]], Q = p.map(q => [q[0], q[1], z1]);
+      const r0 = [mx + ux * rin, my + uy * rin, zr], rb = [mx + ux * (L - rin), my + uy * (L - rin), zr], r0e = cap ? [r0[0] - ux * sp, r0[1] - uy * sp, zr] : r0, rbe = cap ? [rb[0] + ux * sp, rb[1] + uy * sp, zr] : rb;
+      // le falde sporgono dai muri (la gronda), col colmo in cima e una fascia chiara sotto il bordo
+      K.quad(E[0], E[1], rbe, r0e, K.su(E[0], E[1], rbe), ct, mt); K.quad(E[2], E[3], r0e, rbe, K.su(E[2], E[3], r0e), ct, mt);
+      if (cap) { K.tri(Q[1], Q[2], [rb[0], rb[1], zr], [P.lati[1].nx, P.lati[1].ny, 0], muro, mm); K.tri(Q[3], Q[0], [r0[0], r0[1], zr], [P.lati[3].nx, P.lati[3].ny, 0], muro, mm); }
+      else { K.tri(E[1], E[2], rb, K.su(E[1], E[2], rb), ct, mt); K.tri(E[3], E[0], r0, K.su(E[3], E[0], r0), ct, mt); }
+      if (!st.nudo) { const fascia = col3('#efe9dc'), fq = (A, B, N) => D.quad([A[0], A[1], ze - 0.16], [B[0], B[1], ze - 0.16], [B[0], B[1], ze + 0.02], [A[0], A[1], ze + 0.02], N, fascia);
+        fq(E[0], E[1], [P.lati[0].nx, P.lati[0].ny, 0]); fq(E[2], E[3], [P.lati[2].nx, P.lati[2].ny, 0]); if (!cap) { fq(E[1], E[2], [P.lati[1].nx, P.lati[1].ny, 0]); fq(E[3], E[0], [P.lati[3].nx, P.lati[3].ny, 0]); }
+        D.scatola(r0e[0], r0e[1], rbe[0], rbe[1], 0.3, zr - 0.05, zr + 0.1, sc3(ct, 0.82), sc3(ct, 0.7));
+        const lr = Math.hypot(rb[0] - r0[0], rb[1] - r0[1]), zp = d => zr - Math.abs(d) * 2 * pend, sul = (tq, d) => [r0[0] + (rb[0] - r0[0]) * tq + vx * d, r0[1] + (rb[1] - r0[1]) * tq + vy * d];   // zp: l'altezza della falda a distanza d dal colmo
+        if ((lr > 1.2 || cap) && (cat === 'casa' || cat === 'borgo' || cat === 'pal') && !sobrio && alto > 3) {
+          // i comignoli (uno o due), col loro cappello
+          const nco = L > 9 && rr() < 0.4 ? 2 : 1; for (let q = 0; q < nco; q++) { const tq = 0.2 + rr() * 0.6, d = (rr() < 0.5 ? -1 : 1) * w * (0.1 + rr() * 0.14), c = sul(tq, d), zt = zr + 0.35 + rr() * 0.35;
+            D.scatola(c[0] - ux * 0.3, c[1] - uy * 0.3, c[0] + ux * 0.3, c[1] + uy * 0.3, 0.6, zp(d) - 0.4, zt, SCURO, cat === 'borgo' ? sc3(muro, 0.92) : MATT); D.scatola(c[0] - ux * 0.42, c[1] - uy * 0.42, c[0] + ux * 0.42, c[1] + uy * 0.42, 0.84, zt, zt + 0.1, col3('#d8d2c4'), col3('#b9b2a4')); }
+          // gli abbaini
+          if ((cat === 'casa' || cat === 'borgo') && L >= 7.5 && w >= 6.2 && rr() < 0.42) { const sg = rr() < 0.5 ? -1 : 1, nab = L > 11 && rr() < 0.5 ? 2 : 1;
+            for (let q = 0; q < nab; q++) { const tq = nab === 1 ? 0.3 + rr() * 0.4 : 0.28 + q * 0.44, df = w * 0.33, hf = 1.0, db = Math.max(0.15, df - hf / (2 * pend)), zf = zp(df), c0 = sul(tq, sg * df), cb0 = sul(tq, sg * db), hw = 0.72, No = [vx * sg, vy * sg, 0];
+              const FB0 = [c0[0] - ux * hw, c0[1] - uy * hw, zf], FB1 = [c0[0] + ux * hw, c0[1] + uy * hw, zf], FT0 = [FB0[0], FB0[1], zf + hf], FT1 = [FB1[0], FB1[1], zf + hf], BT0 = [cb0[0] - ux * hw, cb0[1] - uy * hw, zf + hf], BT1 = [cb0[0] + ux * hw, cb0[1] + uy * hw, zf + hf];
+              D.quad(FB0, FB1, FT1, FT0, No, muro, mm); D.quadUV([FB0[0] + ux * 0.18 + No[0] * 0.03, FB0[1] + uy * 0.18 + No[1] * 0.03, zf + 0.12], [FB1[0] - ux * 0.18 + No[0] * 0.03, FB1[1] - uy * 0.18 + No[1] * 0.03, zf + 0.12], [FB1[0] - ux * 0.18 + No[0] * 0.03, FB1[1] - uy * 0.18 + No[1] * 0.03, zf + hf - 0.08], [FB0[0] + ux * 0.18 + No[0] * 0.03, FB0[1] + uy * 0.18 + No[1] * 0.03, zf + hf - 0.08], No, telaio + 8 * Math.floor(rr() * 32), 16);
+              D.tri(FB0, FT0, BT0, [-ux, -uy, 0], muro, mm); D.tri(FB1, FT1, BT1, [ux, uy, 0], muro, mm);
+              const O0 = [FT0[0] - ux * 0.12 + No[0] * 0.14, FT0[1] - uy * 0.12 + No[1] * 0.14, zf + hf + 0.02], O1 = [FT1[0] + ux * 0.12 + No[0] * 0.14, FT1[1] + uy * 0.12 + No[1] * 0.14, zf + hf + 0.02], O2 = [BT1[0] + ux * 0.12, BT1[1] + uy * 0.12, zf + hf + 0.06], O3 = [BT0[0] - ux * 0.12, BT0[1] - uy * 0.12, zf + hf + 0.06]; D.quad(O0, O1, O2, O3, [0, 0, 1], sc3(ct, 0.9), mt); } }
+          // i pannelli solari, sdraiati sulla falda
+          if (cat === 'casa' && rr() < 0.3) { const sg = rr() < 0.5 ? -1 : 1, tq = 0.3 + rr() * 0.4, la = Math.min(1.7, L * 0.2), d1 = w * 0.1, d2 = w * 0.36, al = 0.07, c1 = sul(tq, sg * d1), c2 = sul(tq, sg * d2);
+            const A = [c2[0] - ux * la, c2[1] - uy * la, zp(d2) + al], B = [c2[0] + ux * la, c2[1] + uy * la, zp(d2) + al], C = [c1[0] + ux * la, c1[1] + uy * la, zp(d1) + al], Dd = [c1[0] - ux * la, c1[1] - uy * la, zp(d1) + al]; D.quad(A, B, C, Dd, D.su(A, B, C), BLU, 216); }
+          // l'antenna, la parabola
+          const ka = rr(); if (ka < 0.34) { const c = sul(0.15 + rr() * 0.7, 0); antenna(D, c[0], c[1], zr, 1.5 + rr() * 0.6, ux, uy); } else if (ka < 0.5) { const d = (rr() < 0.5 ? -1 : 1) * w * 0.2, c = sul(0.2 + rr() * 0.6, d); parabola(D, c[0], c[1], zp(d) - 0.05, rr() * 6.28); }
+        } }
+    } else if (t === 'falde' || t === 'capanna') {   // (pianta non rettangolare: come prima, senza gronda)
+      const T = triangola(p), ct = col3(st.coltegole || '#b55d3e'); for (let k = 0; k < T.length; k += 3) K.tri([p[T[k]][0], p[T[k]][1], z1], [p[T[k + 1]][0], p[T[k + 1]][1], z1], [p[T[k + 2]][0], p[T[k + 2]][1], z1], [0, 0, 1], ct, 230);
     } else if (t === 'cupola') {
       const b = P.bb, ox = (b[0] + b[2]) / 2, oy = (b[1] + b[3]) / 2, r = (b[2] - b[0]) / 2, alta = r * (st.alta || 0.9), cc = col3(st.colcupola || '#8fa8b8'), NS = 18, NR = 6, Pp = [], T = [];
       for (let j = 0; j <= NR; j++) for (let q = 0; q < NS; q++) { const th = j / NR * PI / 2, a = q / NS * 2 * PI, c1 = Math.cos(th), s1 = Math.sin(th); Pp.push([ox + r * c1 * Math.cos(a), oy + r * c1 * Math.sin(a), z1 + alta * s1, c1 * Math.cos(a), c1 * Math.sin(a), s1 + 0.01, sc3(cc, 0.9 + 0.15 * s1)]); }
@@ -3383,18 +3821,88 @@ function creaMondo(M, canvas) {
       K.forma(Pp, T);
     } else if (t === 'volta') {
       const NV = 8, rise = (st.alzata || 0.4) * Math.hypot(p[3][0] - p[0][0], p[3][1] - p[0][1]), cv = col3(st.coltetto || '#9aa3ab'), at = (i0, i1, tt) => [lerp(p[i0][0], p[i1][0], tt), lerp(p[i0][1], p[i1][1], tt), z1 + rise * Math.sin(PI * tt)];
-      for (let q = 0; q < NV; q++) { const t0 = q / NV, t1 = (q + 1) / NV, A = at(0, 3, t0), B = at(1, 2, t0), C2 = at(1, 2, t1), D2 = at(0, 3, t1); K.quad(A, B, C2, D2, K.su(A, B, C2), cv); }
-      for (const [ia, ib] of [[1, 2], [3, 0]]) { const N = [P.lati[ia].nx, P.lati[ia].ny, 0], base = [(p[ia][0] + p[ib][0]) / 2, (p[ia][1] + p[ib][1]) / 2, z1]; for (let q = 0; q < NV; q++) K.tri(base, at(ia, ib, q / NV), at(ia, ib, (q + 1) / NV), N, muro); }
+      for (let q = 0; q < NV; q++) { const t0 = q / NV, t1 = (q + 1) / NV, A = at(0, 3, t0), B = at(1, 2, t0), C2 = at(1, 2, t1), D2 = at(0, 3, t1); K.quad(A, B, C2, D2, K.su(A, B, C2), cv, 234); }
+      for (const [ia, ib] of [[1, 2], [3, 0]]) { const N = [P.lati[ia].nx, P.lati[ia].ny, 0], base = [(p[ia][0] + p[ib][0]) / 2, (p[ia][1] + p[ib][1]) / 2, z1]; for (let q = 0; q < NV; q++) K.tri(base, at(ia, ib, q / NV), at(ia, ib, (q + 1) / NV), N, muro, mm); }
     } else {
-      const cr = st.trama ? (st.coltetto ? mix3(media(st.trama), col3(st.coltetto), st.velo || 0.35) : media(st.trama)) : col3(st.coltetto || MAPPA.tono(st.muro || '#cccccc', 0.92)), T = triangola(p);
-      for (let k = 0; k < T.length; k += 3) K.tri([p[T[k]][0], p[T[k]][1], z1], [p[T[k + 1]][0], p[T[k + 1]][1], z1], [p[T[k + 2]][0], p[T[k + 2]][1], z1], [0, 0, 1], cr, 210);
-      // sui tetti piani grandi: le macchine dell'aria e i lucernari
+      // il tetto piano: ghiaia (o lamiera, o pannelli), e sopra tutto quello che ci si mette
+      const mtp = st.trama === 'pannelli' ? 216 : st.trama === 'lamiera' ? 234 : st.trama === 'containerTop' ? 244 : 210, cr = st.trama ? (st.coltetto ? mix3(media(st.trama), col3(st.coltetto), st.velo || 0.35) : media(st.trama)) : col3(st.coltetto || MAPPA.tono(st.muro || '#cccccc', 0.92)), T = triangola(p);
+      for (let k = 0; k < T.length; k += 3) K.tri([p[T[k]][0], p[T[k]][1], z1], [p[T[k + 1]][0], p[T[k + 1]][1], z1], [p[T[k + 2]][0], p[T[k + 2]][1], z1], [0, 0, 1], cr, mtp);
       let b0 = 1e9, b1 = 1e9, b2 = -1e9, b3 = -1e9; for (const q of p) { b0 = Math.min(b0, q[0]); b1 = Math.min(b1, q[1]); b2 = Math.max(b2, q[0]); b3 = Math.max(b3, q[1]); }
-      if (z1 - z0 > 5 && b2 - b0 > 9 && b3 - b1 > 9 && !P.dettagli) { const rr = seme3(cx, cy), nq = Math.min(5, Math.floor((b2 - b0) * (b3 - b1) / 170) + 1);
-        for (let q = 0; q < nq; q++) { const x = b0 + 2.5 + rr() * (b2 - b0 - 5), y = b1 + 2.5 + rr() * (b3 - b1 - 5); if (!MAPPA.dentro(x - 1.6, y - 1.1, p) || !MAPPA.dentro(x + 1.6, y + 1.1, p) || !MAPPA.dentro(x - 1.6, y + 1.1, p) || !MAPPA.dentro(x + 1.6, y - 1.1, p)) continue;
-          if (rr() < 0.62) K.scatola(x - 0.9, y, x + 0.9, y, 1.1, z1, z1 + 0.7 + rr() * 0.5, col3('#c9ccd1'), col3('#989ea6')); else K.scatola(x - 1.4, y, x + 1.4, y, 1.9, z1, z1 + 0.28, col3('#a9cbe0'), col3('#d6d6d0')); } }
+      const lx = b2 - b0, ly = b3 - b1, area = lx * ly, principale = e && e.parti[0] === P, S3 = P.sopra;
+      if (st.chiosco && n === 4) { const ct = sc3(cr, 0.9), sp = 0.7, E = p.map((q, k) => { const l0 = P.lati[(k + n - 1) % n], l1 = P.lati[k]; return [q[0] + (l0.nx + l1.nx) * sp, q[1] + (l0.ny + l1.ny) * sp]; }), zt = z1 + 0.12;   // il tetto del chiosco sporge tutt'intorno
+        D.quad([E[0][0], E[0][1], zt + 0.14], [E[1][0], E[1][1], zt + 0.14], [E[2][0], E[2][1], zt + 0.14], [E[3][0], E[3][1], zt + 0.14], [0, 0, 1], ct, 234); D.quad([E[0][0], E[0][1], zt], [E[1][0], E[1][1], zt], [E[2][0], E[2][1], zt], [E[3][0], E[3][1], zt], [0, 0, -1], sc3(ct, 0.6));
+        for (let k = 0; k < 4; k++) { const A = E[k], B = E[(k + 1) % 4], l1 = P.lati[k]; D.quad([A[0], A[1], zt], [B[0], B[1], zt], [B[0], B[1], zt + 0.14], [A[0], A[1], zt + 0.14], [l1.nx, l1.ny, 0], sc3(ct, 0.8)); } }
+      if (principale && !mon && !aereo && alto > 4 && lx > 7 && ly > 7 && (cat === 'pal' || cat === 'capan' || cat === 'torre')) {
+        // i posti liberi sul tetto: un rettangolo a caso che stia tutto dentro e non tocchi quelli già presi (né le cose che la mappa ci ha già messo)
+        const presi = e.parti.slice(1).filter(Q => Q.z0 >= z1 - 0.2).map(Q => [Q.bb[0] - 0.4, Q.bb[1] - 0.4, Q.bb[2] + 0.4, Q.bb[3] + 0.4]), gia = presi.length > 0;
+        const posto = (w, h, m = 1.2) => { for (let k = 0; k < 9; k++) { const x = b0 + m + w / 2 + rr() * Math.max(0.01, lx - 2 * m - w), y = b1 + m + h / 2 + rr() * Math.max(0.01, ly - 2 * m - h), R = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
+          if (!MAPPA.dentro(R[0] - 0.5, R[1] - 0.5, p) || !MAPPA.dentro(R[2] + 0.5, R[3] + 0.5, p) || !MAPPA.dentro(R[0] - 0.5, R[3] + 0.5, p) || !MAPPA.dentro(R[2] + 0.5, R[1] - 0.5, p)) continue;
+          if (presi.some(q => R[0] < q[2] && R[2] > q[0] && R[1] < q[3] && R[3] > q[1])) continue; presi.push(R); return [x, y]; } return null; };
+        // quello che la mappa vuole proprio qui: l'eliporto, la piscina
+        if (S3 && S3.t === 'eliporto') { const x = S3.x, y = S3.y, zz = z1 + 0.05, NS = 24, bianco = col3('#f2f2ea'); presi.push([x - 7.6, y - 7.6, x + 7.6, y + 7.6]);
+          for (let q = 0; q < NS; q++) { const a0 = q / NS * 2 * PI, a1 = (q + 1) / NS * 2 * PI, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+            D.tri([x, y, zz], [x + c0 * 7, y + s0 * 7, zz], [x + c1 * 7, y + s1 * 7, zz], [0, 0, 1], col3('#4b5058')); D.quad([x + c0 * 5.6, y + s0 * 5.6, zz + 0.03], [x + c1 * 5.6, y + s1 * 5.6, zz + 0.03], [x + c1 * 6.1, y + s1 * 6.1, zz + 0.03], [x + c0 * 6.1, y + s0 * 6.1, zz + 0.03], [0, 0, 1], col3('#e8c33a')); }
+          const rt = (xa, ya, xb, yb) => D.quad([x + xa, y + ya, zz + 0.04], [x + xb, y + ya, zz + 0.04], [x + xb, y + yb, zz + 0.04], [x + xa, y + yb, zz + 0.04], [0, 0, 1], bianco); rt(-2.2, -2.6, -1.3, 2.6); rt(1.3, -2.6, 2.2, 2.6); rt(-1.3, -0.45, 1.3, 0.45);
+          for (let q = 0; q < 8; q++) { const a = q / 8 * 2 * PI; lucina(D, x + Math.cos(a) * 6.6, y + Math.sin(a) * 6.6, zz + 0.14, 0.13, q % 2 ? [120, 255, 140] : [255, 220, 90]); } }
+        if (S3 && S3.t === 'piscina') { const x = S3.x, y = S3.y, w = S3.w / 2, l = S3.l / 2, zz = z1 + 0.05; presi.push([x - w - 1.3, y - l - 1.3, x + w + 5, y + l + 1.3]);
+          D.quad([x - w - 1, y - l - 1, zz], [x + w + 1, y - l - 1, zz], [x + w + 1, y + l + 1, zz], [x - w - 1, y + l + 1, zz], [0, 0, 1], col3('#d8d2c4'), 212); D.quad([x - w, y - l, zz + 0.04], [x + w, y - l, zz + 0.04], [x + w, y + l, zz + 0.04], [x - w, y + l, zz + 0.04], [0, 0, 1], col3('#3fb4d8'), 0);
+          for (let q = 0; q < 3; q++) { const yy = y - l + 0.4 + q * 2.2; D.scatola(x + w + 1.5, yy, x + w + 3.1, yy, 0.8, z1, z1 + 0.32, col3('#e8483c'), col3('#f4f0e6')); }
+          for (const yy of [y - l + 1.5, y + l - 1.5]) { D.tronco(x + w + 3.7, yy, 0.04, z1, z1 + 2.2, SCURO, 3); cono(D, x + w + 3.7, yy, 1.2, z1 + 1.95, z1 + 2.45, TENDE[2], 8, col3('#f4f0e6')); } }
+        if (cat === 'capan') {
+          // capannoni: il nome dipinto sul tetto (si legge dall'alto), le file di lucernari, gli sfiati, una macchina grande
+          const lungoX = lx >= ly, e1 = lungoX ? [1, 0] : [0, -1], e2 = [e1[1], -e1[0]], Lg = Math.max(lx, ly), Wd = Math.min(lx, ly), kI = st.insegna && ATL.nomi[st.insegna] ? ATL.nomi[st.insegna][0] : ATL.ditte[kDitta];
+          if ((st.insegna || rr() < 0.6) && Lg > 16 && Wd > 9) { const wi = Math.min(Lg * 0.5, Wd * 2.6, 22), hi = wi / 4, c = posto(lungoX ? wi : hi, lungoX ? hi : wi, 1.5);
+            if (c) { const q = (a, b) => [c[0] + e1[0] * a + e2[0] * b, c[1] + e1[1] * a + e2[1] * b, z1 + 0.05]; D.quadUV(q(-wi / 2, -hi / 2), q(wi / 2, -hi / 2), q(wi / 2, hi / 2), q(-wi / 2, hi / 2), [0, 0, 1], kI, 96); } }
+          const nl = clamp(Math.floor(Lg / 9), 1, 6); for (let q = 0; q < nl; q++) if (rr() < 0.8) { const c = posto(lungoX ? 1.3 : Wd * 0.5, lungoX ? Wd * 0.5 : 1.3, 1.6); if (c) { const hx = lungoX ? 0.65 : Wd * 0.25, hy = lungoX ? Wd * 0.25 : 0.65; D.quad([c[0] - hx, c[1] - hy, z1 + 0.22], [c[0] + hx, c[1] - hy, z1 + 0.22], [c[0] + hx, c[1] + hy, z1 + 0.22], [c[0] - hx, c[1] + hy, z1 + 0.22], [0, 0, 1], col3('#a9cbe0'), 0); D.scatola(c[0] - hx, c[1], c[0] + hx, c[1], hy * 2, z1, z1 + 0.2, col3('#d6d6d0'), col3('#c6c6c0')); } }
+          for (let q = 0; q < clamp(Math.floor(area / 260), 1, 5); q++) { const c = posto(1.3, 1.3); if (c) { D.scatola(c[0] - 0.55, c[1], c[0] + 0.55, c[1], 1.1, z1, z1 + 0.7, SCURO, GRIGIO); cono(D, c[0], c[1], 0.5, z1 + 0.7, z1 + 1.0, sc3(GRIGIO, 0.8), 6); } }
+          if (rr() < 0.6) { const c = posto(2.8, 2); if (c) { D.scatola(c[0] - 1.2, c[1], c[0] + 1.2, c[1], 1.6, z1, z1 + 1.2, col3('#c9ccd1'), col3('#989ea6')); cilindro(D, c[0] - 0.5, c[1], 0.42, z1 + 1.2, z1 + 1.32, SCURO, 8, col3('#55585e')); cilindro(D, c[0] + 0.5, c[1], 0.42, z1 + 1.2, z1 + 1.32, SCURO, 8, col3('#55585e')); } }
+          if (rr() < 0.4) { const c = posto(1, 1); if (c) cilindro(D, c[0], c[1], 0.3, z1, z1 + 2.4 + rr() * 1.5, col3('#8a8e96'), 7, SCURO); }
+        } else if (cat === 'pal') {
+          // palazzi e condomini: torrino delle scale, cisterna, macchine dell'aria, sfiati, antenne, pannelli, terrazza, panni
+          if (!gia && area > 110) { const c = posto(3.4, 2.8); if (c) { D.scatola(c[0] - 1.6, c[1], c[0] + 1.6, c[1], 2.6, z1, z1 + 2.5, sc3(cb, 0.95), sc3(muro, 0.96)); D.quadUV([c[0] - 0.5, c[1] + 1.33, z1 + 0.02], [c[0] + 0.5, c[1] + 1.33, z1 + 0.02], [c[0] + 0.5, c[1] + 1.33, z1 + 2.1], [c[0] - 0.5, c[1] + 1.33, z1 + 2.1], [0, 1, 0], 5, 40); } }
+          if (!gia) for (let q = 0; q < clamp(Math.floor(area / 150), 1, 4); q++) { const c = posto(2.2, 1.5); if (!c) continue; if (rr() < 0.62) D.scatola(c[0] - 0.9, c[1], c[0] + 0.9, c[1], 1.1, z1, z1 + 0.7 + rr() * 0.5, col3('#c9ccd1'), col3('#989ea6')); else { D.scatola(c[0] - 1.0, c[1], c[0] + 1.0, c[1], 1.3, z1, z1 + 0.28, col3('#d6d6d0'), col3('#c6c6c0')); D.quad([c[0] - 0.9, c[1] - 0.55, z1 + 0.3], [c[0] + 0.9, c[1] - 0.55, z1 + 0.3], [c[0] + 0.9, c[1] + 0.55, z1 + 0.3], [c[0] - 0.9, c[1] + 0.55, z1 + 0.3], [0, 0, 1], col3('#a9cbe0'), 0); } }
+          if (rr() < 0.4) { const c = posto(2, 2); if (c) { for (const [dx, dy] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) D.tronco(c[0] + dx, c[1] + dy, 0.06, z1, z1 + 0.7, SCURO, 3); cilindro(D, c[0], c[1], 0.85, z1 + 0.7, z1 + 2.2, col3(rr() < 0.5 ? '#8fa3b8' : '#b9b2a4'), 9); cono(D, c[0], c[1], 0.88, z1 + 2.2, z1 + 2.55, col3('#7d8a96'), 9); } }
+          for (let q = 0; q < 2 + Math.floor(rr() * 4); q++) { const c = posto(0.6, 0.6, 0.9); if (c) cilindro(D, c[0], c[1], 0.13, z1, z1 + 0.5 + rr() * 0.5, col3('#8a8e96'), 5, SCURO); }
+          if (rr() < 0.55) { const c = posto(1, 1); if (c) { antenna(D, c[0], c[1], z1, 2.6 + rr() * 2, 1, 0); if (rr() < 0.6) parabola(D, c[0] + 0.6, c[1] + 0.3, z1, rr() * 6.28); } }
+          if (rr() < 0.3 && area > 140) { const c = posto(5.2, 2.6); if (c) for (let q = 0; q < 3; q++) { const x = c[0] - 1.8 + q * 1.8; const A = [x - 0.8, c[1] + 0.9, z1 + 0.15], B = [x + 0.8, c[1] + 0.9, z1 + 0.15], C = [x + 0.8, c[1] - 0.6, z1 + 0.95], Dd = [x - 0.8, c[1] - 0.6, z1 + 0.95]; D.quad(A, B, C, Dd, D.su(A, B, C), BLU, 216); D.quad(A, B, C, Dd, D.su(A, B, C).map(v => -v), SCURO); } }
+          if (!sobrio && rr() < 0.3 && alto <= 19 && area > 150) { const c = posto(6.4, 5); if (c) { const x0 = c[0] - 3, y0 = c[1] - 2.3, x1 = c[0] + 3, y1 = c[1] + 2.3;   // la terrazza: piastrelle, ombrelloni, tavolino, vasi
+              D.quad([x0, y0, z1 + 0.04], [x1, y0, z1 + 0.04], [x1, y1, z1 + 0.04], [x0, y1, z1 + 0.04], [0, 0, 1], col3('#c9b9a0'), 212);
+              for (let q = 0; q < 1 + Math.floor(rr() * 2); q++) { const ox = x0 + 1.5 + q * 2.8, oy = c[1] + (rr() - 0.5) * 1.6, tc = TENDE[Math.floor(rr() * TENDE.length)]; D.tronco(ox, oy, 0.04, z1, z1 + 2.2, SCURO, 3); cono(D, ox, oy, 1.25, z1 + 1.95, z1 + 2.45, tc, 8, col3('#f4f0e6')); cilindro(D, ox + 0.5, oy + 0.3, 0.42, z1 + 0.04, z1 + 0.72, col3('#e8e2d2'), 7); }
+              for (const [dx, dy] of [[0.4, 0.4], [5.6, 0.4], [0.4, 4.2], [5.6, 4.2]]) if (rr() < 0.75) D.scatola(x0 + dx - 0.3, y0 + dy, x0 + dx + 0.3, y0 + dy, 0.6, z1, z1 + 0.5 + rr() * 0.5, mix3(VERDE, FIORI[Math.floor(rr() * FIORI.length)], rr() * 0.5), COTTO); } }
+          if (!sobrio && rr() < 0.3 && alto <= 19) { const c = posto(4.6, 1.6); if (c) { D.tronco(c[0] - 2, c[1], 0.04, z1, z1 + 1.8, SCURO, 3); D.tronco(c[0] + 2, c[1], 0.04, z1, z1 + 1.8, SCURO, 3); panni(D, c[0] - 2, c[1], c[0] + 2, c[1], z1 + 1.75, rr, 7); if (rr() < 0.5) panni(D, c[0] - 2, c[1] + 0.7, c[0] + 2, c[1] + 0.7, z1 + 1.75, rr, 6); } }
+        } else {
+          // grattacieli: le macchine grandi, e l'antenna con la luce rossa in cima
+          if (!gia) for (let q = 0; q < 3; q++) { const c = posto(4.2, 3); if (c) D.scatola(c[0] - 1.8, c[1], c[0] + 1.8, c[1], 2.6, z1, z1 + 1.6 + rr() * 1.2, col3('#b9bec6'), col3('#8d939c')); }
+          if (!(S3 && S3.t === 'eliporto')) { const c = posto(1.6, 1.6); if (c) { const h = 9 + rr() * 8; D.tronco(c[0], c[1], 0.17, z1, z1 + h * 0.62, col3('#d8dade'), 5); D.tronco(c[0], c[1], 0.08, z1 + h * 0.62, z1 + h, col3('#c8362e'), 4); lucina(D, c[0], c[1], z1 + h + 0.2, 0.22, [255, 70, 60]); for (const zz of [0.3, 0.5]) D.scatola(c[0] - 0.5, c[1], c[0] + 0.5, c[1], 0.3, z1 + h * zz, z1 + h * zz + 0.25, GRIGIO, sc3(GRIGIO, 0.8)); } }
+        }
+        // l'insegna grande in cima, verso la strada: solo le lettere, su un telaio
+        const nomeI = st.insegna && ATL.nomi[st.insegna] ? ATL.nomi[st.insegna][1] : -1; let conInsegna = false;
+        if (latoInsegna >= 0 && (nomeI >= 0 || (cat === 'pal' ? st.negozi && alto <= 24 && alto > 6 && rr() < 0.42 : cat === 'torre' && rr() < 0.7))) { const l = P.lati[latoInsegna], a = p[latoInsegna], b = p[(latoInsegna + 1) % n], L = l.L, wi = Math.min(L * 0.72, cat === 'pal' ? 9.5 : 16), hi = wi / 4, c0 = (L - wi) / 2, zs = zc2 + 0.55, k = nomeI >= 0 ? nomeI : cat === 'torre' ? ATL.torri[Math.floor(rr() * ATL.torri.length)] : ATL.tetto[Math.floor(rr() * ATL.tetto.length)];
+          const at = (s, z, o) => [a[0] + (b[0] - a[0]) * s / L + l.nx * o, a[1] + (b[1] - a[1]) * s / L + l.ny * o, z]; conInsegna = true;
+          D.quadUV(at(c0, zs, -0.5), at(c0 + wi, zs, -0.5), at(c0 + wi, zs + hi, -0.5), at(c0, zs + hi, -0.5), [l.nx, l.ny, 0], k, 104, true); D.quadUV(at(c0, zs, -0.56), at(c0 + wi, zs, -0.56), at(c0 + wi, zs + hi, -0.56), at(c0, zs + hi, -0.56), [-l.nx, -l.ny, 0], k, 104);
+          for (let q = 0; q <= 3; q++) { const s = c0 + wi * q / 3, g0 = at(s, 0, -0.62); D.tronco(g0[0], g0[1], 0.05, z1, zs + hi * 0.9, SCURO, 3); const g1 = at(s, 0, -1.7); D.scatola(g0[0], g0[1], g1[0], g1[1], 0.05, z1 + 0.02, z1 + 0.08, SCURO, SCURO, false); }
+          D.scatola(at(c0, 0, -0.62)[0], at(c0, 0, -0.62)[1], at(c0 + wi, 0, -0.62)[0], at(c0 + wi, 0, -0.62)[1], 0.05, zs - 0.06, zs, SCURO, SCURO, false); }
+        // oppure un cartellone pubblicitario, sui tetti che dalla strada si vedono
+        if (!conInsegna && latoInsegna >= 0 && cat !== 'torre' && alto <= 17 && P.lati[latoInsegna].L >= 7.5 && rr() < (cat === 'pal' ? 0.34 : 0.3)) { const l = P.lati[latoInsegna], L = l.L, larg = L >= 10 ? 6 : 4.4, s = larg / 2 + 0.6 + rr() * (L - larg - 1.2), tx = (l.bx - l.ax) / L, ty = (l.by - l.ay) / L;
+          cartellone(D, l.ax + tx * s - l.nx * 0.75, l.ay + ty * s - l.ny * 0.75, tx, ty, l.nx, l.ny, z1, larg, rr); }
+      } else if (alto > 5 && lx > 9 && ly > 9 && !P.dettagli && principale && cat === 'nudo' && !st.nudo) { const nq = Math.min(4, Math.floor(area / 200) + 1);   // gli altri tetti grandi: qualche macchina dell'aria
+        for (let q = 0; q < nq; q++) { const x = b0 + 2.5 + rr() * (lx - 5), y = b1 + 2.5 + rr() * (ly - 5); if (!MAPPA.dentro(x - 1.6, y - 1.1, p) || !MAPPA.dentro(x + 1.6, y + 1.1, p) || !MAPPA.dentro(x - 1.6, y + 1.1, p) || !MAPPA.dentro(x + 1.6, y - 1.1, p)) continue; D.scatola(x - 0.9, y, x + 0.9, y, 1.1, z1, z1 + 0.7 + rr() * 0.5, col3('#c9ccd1'), col3('#989ea6')); } }
     }
   }
+
+  // ----- tra una casa e l'altra del borgo: i fili coi panni stesi sopra i vicoli, e i festoni di bandierine sulle strade più larghe -----
+  function traLeCase() {
+    const GE = new Map(), cg = 16;
+    for (const e of M.edifici) { const P = e.parti[0]; if (!P || P.z0 > 0.1 || P.z1 < 5.5 || !P.bb) continue; for (let j = Math.floor(P.bb[1] / cg); j <= Math.floor(P.bb[3] / cg); j++) for (let i = Math.floor(P.bb[0] / cg); i <= Math.floor(P.bb[2] / cg); i++) { const k = i + ',' + j; let l = GE.get(k); if (!l) GE.set(k, l = []); l.push(P); } }
+    const dove = (x, y) => { const l = GE.get(Math.floor(x / cg) + ',' + Math.floor(y / cg)); if (l) for (const P of l) if (x >= P.bb[0] && x <= P.bb[2] && y >= P.bb[1] && y <= P.bb[3] && MAPPA.dentro(x, y, P.p)) return P; return null; };
+    for (const e of M.edifici) { const P = e.parti[0]; if (!P || P.z0 > 0.1 || P.st.fin !== 'persiane' || P.z1 < 6 || !P.bb) continue; const rr = seme3(P.bb[0] + 7, P.bb[1] + 3);
+      for (const l of P.lati) { if (l.L < 4 || rr() > 0.4) continue; const s = l.L * (0.25 + rr() * 0.5), x = l.ax + (l.bx - l.ax) * s / l.L, y = l.ay + (l.by - l.ay) * s / l.L;
+        let Q = null, d = 2.5; for (; d <= 11; d += 0.5) { Q = dove(x + l.nx * d, y + l.ny * d); if (Q) break; }
+        if (!Q || Q === P || d < 3.2) continue; const z = Math.min(P.z1, Q.z1) - 0.7 - rr() * 0.9; if (z < 5) continue;
+        const D = cellaD(x, y), bx = x + l.nx * (d - 0.25), by = y + l.ny * (d - 0.25);
+        if (d > 6 && rr() < 0.65) festone(D, x, y, bx, by, z, rr); else panni(D, x + l.nx * 0.1, y + l.ny * 0.1, bx, by, z, rr, Math.ceil(d / 0.7)); } }
+  }
+
   function muretto(s) {
     const S = MAPPA.MURI[s.tipo]; if (!S) return; const dx = s.bx - s.ax, dy = s.by - s.ay, L = Math.hypot(dx, dy); if (L < 0.05) return;
     const ux = dx / L, uy = dy / L, K = cella((s.ax + s.bx) / 2, (s.ay + s.by) / 2), w = S.larg / 10, h = S.alt / 10, top = col3(S.top), fi = col3(S.fianco), e = w * 0.3;
@@ -3450,7 +3958,8 @@ function creaMondo(M, canvas) {
       const n1 = K.su(A0, A1, B1), n2 = K.su(B0, B1, Cc);
       for (const sg of [1, -1]) { K.quad(A0, A1, B1, B0, n1.map(v => v * sg), sg > 0 ? c1 : c0); K.tri(B0, B1, Cc, n2.map(v => v * sg), sg > 0 ? c1 : c0); } }
   }
-  for (const e of M.edifici) for (const P of e.parti) parte(P);
+  for (const e of M.edifici) for (const P of e.parti) parte(P, e);
+  traLeCase();
   for (const s of M.muri) muretto(s);
   let texBase3 = null;
   if (M.base) { const b = M.base, K = cella(b.cx, b.cy), N = [b.nx, b.ny, 0], GI = col3('#ffd23f'), at = (u, z, o) => [b.x + b.tx * u + b.nx * o, b.y + b.ty * u + b.ny * o, z], hw = b.larg / 2, za = b.alto;
@@ -3464,6 +3973,7 @@ function creaMondo(M, canvas) {
     g.font = 'italic 800 76px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; g.fillText('DRIFTLAND', 0, -22); g.font = '700 34px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; g.fillStyle = '#e8e6e0'; g.fillText('G A R A G E', 0, 62);
     texBase3 = tess(cv, true); }
   const nEd = cant.map(K => K ? K.i.length : 0);
+  cantD.forEach((Dq, k) => { if (Dq && Dq.i.length) (cant[k] || (cant[k] = cantiere())).unisci(Dq); cantD[k] = null; });   // i dettagli dei palazzi: dopo i volumi, così da lontano non si disegnano
   for (const o of M.alti) { if (o.t === 'albero') albero(o); else if (o.t === 'pino') pino(o); else if (o.t === 'palma') palma(o); }
   const celle = []; let nTri = 0;
   cant.forEach((K, k) => { if (!K || !K.i.length) return; const g = maglia(K.v, K.i), b = K.bb; nTri += K.i.length / 3; celle.push({ vao: g.vao, nEd: nEd[k], nTot: g.n, cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2, rad: Math.hypot(b[2] - b[0], b[3] - b[1], b[4]) / 2, alta: b[4] / 2 }); cant[k] = null; });
@@ -3555,7 +4065,7 @@ function creaMondo(M, canvas) {
   let tick = 0, giroA = 0, giroP = 0, tempo = 0; const LISTA = [], stat = { celle: 0, cose: 0, pali: 0, dipinti: 0 };
   function disegna(S) {
     tick++; M.tick++;
-    const car = S.car, w = canvas.width, h = canvas.height, asp = w / h, fx = Math.cos(S.camA), fy = Math.sin(S.camA), CAM = VISUALI[S.visuale || 0] || VISUALI[0], inc = CAM.incl * PI / 180, dietro = CAM.dist * Math.sin(inc), gx = S.guarda ? S.guarda[0] : car.x, gy = S.guarda ? S.guarda[1] : car.y, gsp = S.guarda ? 0 : car.sp,   // (nelle prove la telecamera può guardare un punto fisso)
+    const car = S.car, w = canvas.width, h = canvas.height, asp = w / h, fx = Math.cos(S.camA), fy = Math.sin(S.camA), CAM = S.guarda && S.guarda.length > 2 ? Object.assign({}, VISUALI[0], { dist: S.guarda[2], incl: S.guarda[3], avanti: 0, corsa: 0 }) : VISUALI[S.visuale || 0] || VISUALI[0], inc = CAM.incl * PI / 180, dietro = CAM.dist * Math.sin(inc), gx = S.guarda ? S.guarda[0] : car.x, gy = S.guarda ? S.guarda[1] : car.y, gsp = S.guarda ? 0 : car.sp,   // (nelle prove la telecamera può guardare un punto fisso)
       ex = gx - fx * dietro, ey = gy - fy * dietro, eye = [ex, -ey, CAM.dist * Math.cos(inc)], av = CAM.avanti + CAM.corsa * sstep(8, 35, gsp);
     let fov = (CAM.campo + (CAM.corsa ? 3 : 7) * sstep(10, 40, gsp)) * PI / 180; if (asp < 1.2) fov = Math.min(1.45, 2 * Math.atan(Math.tan(fov / 2) * 1.2 / asp));
     const tgt = [gx + fx * av, -(gy + fy * av), CAM.mira], VPm = M4.mul(M4.prosp(fov, asp, 0.4, 3000), M4.guarda(eye, tgt, [0, 0, 1])), inv = M4.inv(VPm);
@@ -3599,7 +4109,7 @@ function creaMondo(M, canvas) {
     { let n = 0; for (const u of UCC.lista) if (u.ok && u.x !== undefined) metti4(n++, u.x + os[0] * u.zz, -(u.y + os[1] * u.zz), 0.02, 0.7, 0.7, [0, 0, 0], 0.3); if (n) fumi([1, 0, 0], [0, 1, 0], texFumo, n); }
     // il mondo fermo
     gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW);
-    gl.useProgram(pM.p); gl.uniformMatrix4fv(pM.U.uVP, false, VPm); gl.uniformMatrix4fv(pM.U.uM, false, ID); gl.uniform3fv(pM.U.uCam, eye); gl.uniform3fv(pM.U.uSoleD, SOLE); gl.uniform4fv(pM.U.uNeb, NEB); gl.uniform1i(pM.U.uNub, 1); gl.uniform3fv(pM.U.uNubi, nubi); gl.uniform4f(pM.U.uAuto, car.x, -car.y, 0.7, Math.max(3.0, CAM.dist * 0.2));
+    gl.useProgram(pM.p); gl.uniformMatrix4fv(pM.U.uVP, false, VPm); gl.uniformMatrix4fv(pM.U.uM, false, ID); gl.uniform3fv(pM.U.uCam, eye); gl.uniform3fv(pM.U.uSoleD, SOLE); gl.uniform4fv(pM.U.uNeb, NEB); gl.uniform1i(pM.U.uNub, 1); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, ATL.tex); gl.uniform1i(pM.U.uAtl, 2); gl.activeTexture(gl.TEXTURE0); gl.uniform3fv(pM.U.uNubi, nubi); if (S.guarda && S.guarda.length > 2) gl.uniform4f(pM.U.uAuto, gx, -gy, 0.7, 0.01); else gl.uniform4f(pM.U.uAuto, car.x, -car.y, 0.7, Math.max(3.0, CAM.dist * 0.2));   // (la telecamera libera delle prove non taglia i palazzi)
     stat.celle = 0; for (const c of celle) { const d = Math.hypot(c.cx - ex, c.cy - ey) - c.rad; if (d > 950 || !vede(c.cx, c.cy, c.rad, c.alta)) continue; stat.celle++; gl.bindVertexArray(c.vao); gl.drawElements(gl.TRIANGLES, d > 430 ? c.nEd : c.nTot, gl.UNSIGNED_INT, 0); }
     // la scritta sul tetto della base
     if (texBase3 && vede(M.base.cx, M.base.cy, 14, 6)) { const b = M.base, tb = (eye[2] - b.alt) / (eye[2] - 0.7), ix = ex + (car.x - ex) * tb, iy = ey + (car.y - ey) * tb;

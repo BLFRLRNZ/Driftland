@@ -20,21 +20,91 @@ const VS_M = `#version 300 es
 layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aC;
 uniform mat4 uVP, uM; out vec3 vP, vN; out vec4 vC;
 void main() { vec4 w = uM * vec4(aP, 1.0); vP = w.xyz; vN = mat3(uM) * aN.xyz; vC = aC; gl_Position = uVP * w; }`;
+// I MATERIALI. Il quarto numero del colore di ogni punto dice di che cosa è fatta la faccia (tutto calcolato qui, senza tessiture, tranne le insegne):
+//   0 vetro liscio · 16 finestra · 24 vetrata a griglia · 32 vetrina · 40 porta · 48 serranda · 56 ringhiera   (dalla 16 in su i colori dei quattro spigoli
+//   portano la posizione dentro il rettangolo, e il blu uno stile: vedi quadUV nel cantiere)
+//   96 insegna (casella dell'atlante) · 104 insegna ritagliata (solo le lettere) · 128 luce
+//   210 ghiaia · 212 piastrelle di terrazza · 214 prato · 216 pannelli solari
+//   230 coppi · 232 scandole · 234 lamiera aggraffata
+//   244 lamiera ondulata · 246 doghe · 248 intonaco · 250 mattoni · 252 pietra · 254 telo a righe · 255 tinta unita
 const FS_M = `#version 300 es
 precision highp float;
-in vec3 vP, vN; in vec4 vC; uniform vec3 uCam, uSoleD, uNubi; uniform vec4 uNeb, uAuto; uniform sampler2D uNub; out vec4 oC;
+in vec3 vP, vN; in vec4 vC; uniform vec3 uCam, uSoleD, uNubi; uniform vec4 uNeb, uAuto; uniform sampler2D uNub, uAtl; out vec4 oC;
 ${NEBBIA}
+float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 void main() {
   vec3 da = uAuto.xyz - uCam; float La = length(da); da /= La; float ta = dot(vP - uCam, da);
   if (ta < La - 2.6) { float ra = length(vP - uCam - da * ta) / (uAuto.w * ta / La);   // dentro il cono che va dalla telecamera all'auto: via (col bordo a puntini, che sfuma)
     if (ra < 1.0 && (ra < 0.86 || mod(gl_FragCoord.x + gl_FragCoord.y, 2.0) < 1.0)) discard; }
   vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
   float om = 1.0 - uNubi.z * smoothstep(0.5, 0.72, texture(uNub, vP.xy / 430.0 + uNubi.xy).r);
-  vec3 col = vC.rgb * (0.66 + 0.385 * max(dot(n, uSoleD), 0.0) * (om * 0.5 + 0.5)) * (0.88 + 0.12 * smoothstep(0.0, 2.2, vP.z)) * (om * 0.5 + 0.5);   // al sole e in ombra; verso terra un po' più scuro
-  if (vC.a < 0.25) { vec3 v = normalize(uCam - vP); float fr = pow(1.0 - max(dot(n, v), 0.0), 3.0); col = mix(col, vec3(0.70, 0.80, 0.92), 0.22 + 0.55 * fr); }   // i vetri specchiano il cielo
-  else if (vC.a < 0.75) col = min(vC.rgb * 1.2, vec3(1.0));   // le luci non prendono ombra
-  else if (vC.a < 0.86) col *= 0.88 + 0.24 * texture(uNub, vP.xy * 0.117).r;   // tetti piani: ghiaia e guaina, a chiazze
-  else if (vC.a < 0.95) col *= mix(1.0, 0.9 + 0.13 * step(0.45, fract(vP.z * 4.0)), clamp(1.5 - fwidth(vP.z * 4.0) * 2.5, 0.0, 1.0));   // tetti a falde: le file dei coppi
+  float luce = (0.66 + 0.385 * max(dot(n, uSoleD), 0.0) * (om * 0.5 + 0.5)) * (0.88 + 0.12 * smoothstep(0.0, 2.2, vP.z)) * (om * 0.5 + 0.5);   // al sole e in ombra; verso terra un po' più scuro
+  int m = int(vC.a * 255.0 + 0.5); vec3 col = vC.rgb;
+  // le coordinate lungo la faccia: per i muri (lungo il muro, in altezza), per i tetti (lungo la gronda, lungo la pendenza)
+  vec2 tg = length(n.xy) > 0.01 ? normalize(vec2(-n.y, n.x)) : vec2(1.0, 0.0); vec2 wu = vec2(dot(vP.xy, tg), vP.z);
+  float fz = fwidth(vP.z), fu = fwidth(wu.x), fxy = max(fwidth(vP.x), fwidth(vP.y));
+  float rum = texture(uNub, vP.xy * 0.117).r, rmu = texture(uNub, wu * 0.043 + n.xy * 2.7).r;
+  vec2 uv = vC.rg; float id = floor(vC.b * 255.0 + 0.5);
+  vec2 auv = vec2((mod(id, 8.0) + uv.x) / 8.0, (floor(id / 8.0) + 1.0 - uv.y) / 32.0), adx = dFdx(auv), ady = dFdy(auv);
+  if (m < 64) {
+    vec3 v = normalize(uCam - vP); float fr = pow(1.0 - max(dot(n, v), 0.0), 3.0); vec3 cielo = vec3(0.70, 0.80, 0.92);
+    if (m < 8) col = mix(col * luce, cielo, 0.22 + 0.55 * fr);                                   // vetro liscio
+    else if (m < 20) {                                                                           // una finestra: davanzale, cornice, montanti, e dietro il vetro tende e tapparelle
+      float st = mod(id, 8.0), rnd = floor(id / 8.0) / 31.0;
+      vec3 tel = st < 0.5 ? vec3(0.94, 0.93, 0.89) : st < 1.5 ? vec3(0.37, 0.26, 0.18) : st < 2.5 ? vec3(0.26, 0.28, 0.31) : st < 3.5 ? vec3(0.23, 0.39, 0.28) : st < 4.5 ? vec3(0.86, 0.81, 0.69) : vec3(0.55, 0.20, 0.17);
+      float bx = min(uv.x, 1.0 - uv.x), by = 1.0 - uv.y;
+      if (uv.y < 0.075) col = tel * 1.05 * luce;
+      else if (bx < 0.085 || by < 0.06) col = tel * luce;
+      else if (abs(uv.x - 0.5) < 0.026 || abs(uv.y - 0.62) < 0.018) col = tel * 0.93 * luce;
+      else { col = mix(vec3(0.13, 0.17, 0.23) * (0.8 + 0.5 * uv.y), cielo, 0.2 + 0.55 * fr);
+        if (rnd < 0.3 && uv.y > 0.93 - (0.18 + rnd * 1.9)) col = vec3(0.76, 0.74, 0.68) * (0.9 + 0.1 * step(0.5, fract(uv.y * 16.0))) * luce;            // la tapparella, più o meno giù
+        else if (rnd > 0.62 && abs(uv.x - 0.5) > 0.44 - (rnd - 0.62) * 0.8) col = mix(col, (rnd > 0.85 ? vec3(0.93, 0.80, 0.62) : vec3(0.92, 0.91, 0.86)) * luce, 0.82); }   // le tende ai lati
+    } else if (m < 28) {                                                                         // la vetrata dei palazzi di vetro: una griglia di montanti e di solai
+      float gx = fract(wu.x / 1.35), gz = fract(wu.y / 3.4), mo = step(gx, 0.06) * clamp(1.6 - fu * 5.0, 0.0, 1.0), so = step(gz, 0.11);
+      col = mix(col * luce * (0.92 + 0.16 * h21(floor(vec2(wu.x / 1.35, wu.y / 3.4)))), cielo, 0.24 + 0.55 * fr); col = mix(col, vC.rgb * 0.62 * luce, max(mo * 0.75, so));
+    } else if (m < 36) {                                                                         // una vetrina: cornice, tre vetri, e dentro la merce
+      float st = mod(id, 8.0), rnd = floor(id / 8.0) / 31.0; float bx = min(uv.x, 1.0 - uv.x);
+      vec3 tel = st < 0.5 ? vec3(0.18, 0.19, 0.21) : st < 1.5 ? vec3(0.90, 0.89, 0.85) : st < 2.5 ? vec3(0.40, 0.27, 0.18) : st < 3.5 ? vec3(0.18, 0.33, 0.26) : vec3(0.55, 0.18, 0.16);
+      if (uv.y < 0.16) col = tel * 0.85 * luce; else if (bx < 0.05 || uv.y > 0.93 || abs(fract(uv.x * 3.0) - 0.5) > 0.47) col = tel * luce;
+      else { vec3 dentro = vec3(0.10, 0.11, 0.13) + 0.5 * vec3(h21(vec2(floor(uv.x * 9.0), rnd)), h21(vec2(floor(uv.x * 9.0) + 7.0, rnd)), h21(vec2(floor(uv.x * 9.0) + 13.0, rnd))) * step(uv.y, 0.36 + 0.3 * h21(vec2(floor(uv.x * 9.0), rnd + 3.0)));
+        col = mix(dentro, cielo, 0.16 + 0.5 * fr); }
+    } else if (m < 44) {                                                                         // una porta: cornice, due specchi, la maniglia
+      float st = mod(id, 8.0); float bx = min(uv.x, 1.0 - uv.x);
+      vec3 legno = st < 0.5 ? vec3(0.36, 0.24, 0.16) : st < 1.5 ? vec3(0.24, 0.30, 0.22) : st < 2.5 ? vec3(0.44, 0.17, 0.15) : st < 3.5 ? vec3(0.18, 0.25, 0.33) : st < 4.5 ? vec3(0.29, 0.20, 0.14) : vec3(0.82, 0.80, 0.74);
+      col = legno; if (bx < 0.1 || uv.y > 0.94) col = legno * 1.35 + 0.08; else if ((abs(uv.y - 0.3) < 0.2 || abs(uv.y - 0.72) < 0.16) && bx > 0.2) col = legno * 0.82;
+      if (length((uv - vec2(0.8, 0.5)) * vec2(1.0, 2.2)) < 0.05) col = vec3(0.85, 0.75, 0.4);
+      col *= luce;
+    } else if (m < 52) {                                                                         // una serranda o la porta di un garage: doghe
+      float st = mod(id, 8.0); vec3 c0 = st < 0.5 ? vec3(0.62, 0.65, 0.68) : st < 1.5 ? vec3(0.86, 0.85, 0.80) : st < 2.5 ? vec3(0.25, 0.42, 0.32) : st < 3.5 ? vec3(0.22, 0.35, 0.55) : vec3(0.60, 0.22, 0.18);
+      float bx = min(uv.x, 1.0 - uv.x); col = c0 * (0.88 + 0.12 * step(0.35, fract(uv.y * 11.0))); if (bx < 0.035 || uv.y > 0.95) col = c0 * 0.6; col *= luce;
+    } else {                                                                                    // una ringhiera di ferro: corrimano, corrente in basso e bacchette (da lontano, una retina)
+      float st = mod(id, 8.0); vec3 c0 = st < 0.5 ? vec3(0.21, 0.22, 0.25) : st < 1.5 ? vec3(0.90, 0.90, 0.87) : st < 2.5 ? vec3(0.17, 0.31, 0.23) : vec3(0.36, 0.25, 0.17);
+      if (uv.y < 0.9 && uv.y > 0.1) { if (fu > 0.045) { if (mod(gl_FragCoord.x + gl_FragCoord.y, 2.0) < 1.0) discard; } else if (fract(wu.x / 0.14) > 0.3) discard; }
+      col = c0 * luce;
+    }
+  } else if (m < 120) {                                                                          // un'insegna: la sua casella nell'atlante
+    vec4 t = textureGrad(uAtl, auv, adx, ady); if (m >= 100 && t.a < 0.5) discard; col = t.rgb * min(1.0, luce * 1.12);
+  } else if (m < 192) col = min(vC.rgb * 1.2, vec3(1.0));                                        // le luci non prendono ombra
+  else if (m < 220) {
+    if (m < 211) col *= luce * (0.88 + 0.24 * rum);                                              // tetti piani: ghiaia e guaina, a chiazze
+    else if (m < 213) { vec2 q = floor(vP.xy / 0.62); col *= luce * (0.9 + 0.12 * mod(q.x + q.y, 2.0)) * (0.97 + 0.06 * rum); }   // terrazza: piastrelle a scacchi
+    else if (m < 215) col *= luce * (0.8 + 0.4 * rum);                                           // prato
+    else { vec2 pc = length(n.xy) > 0.01 ? vec2(wu.x, dot(vP.xy, normalize(n.xy))) : vP.xy; vec2 q = fract(pc / vec2(1.05, 1.7)); float riga = max(step(q.x, 0.06), step(q.y, 0.05)) * clamp(1.5 - fxy * 5.0, 0.0, 1.0);   // pannelli solari: celle scure che specchiano
+      vec3 v = normalize(uCam - vP); col = mix(col * luce * (1.0 - 0.45 * riga), vec3(0.70, 0.80, 0.92), 0.12 + 0.4 * pow(1.0 - max(dot(n, v), 0.0), 3.0)); }
+  } else if (m < 243) {
+    float sf = clamp(1.5 - fz * 4.0 * 2.5, 0.0, 1.0);
+    if (m < 231) col *= luce * mix(1.0, 0.9 + 0.13 * step(0.45, fract(vP.z * 4.0)), sf) * (0.95 + 0.1 * rum);          // tetti a falde: le file dei coppi
+    else if (m < 233) { float riga = floor(vP.z * 4.5), gz = fract(vP.z * 4.5), gx = fract(wu.x / 0.55 + 0.5 * mod(riga, 2.0)); col *= luce * mix(1.0, (0.84 + 0.2 * h21(vec2(floor(wu.x / 0.55 + 0.5 * mod(riga, 2.0)), riga))) * (1.0 - 0.16 * step(gz, 0.16)) * (1.0 - 0.1 * step(gx, 0.07)), sf); }   // scandole sfalsate
+    else col *= luce * (1.0 - 0.16 * step(fract(wu.x / 0.62), 0.09) * clamp(1.5 - fu * 5.0, 0.0, 1.0));              // lamiera aggraffata: le costole lungo la pendenza
+  } else if (m < 245) col *= luce * (0.88 + 0.16 * smoothstep(0.0, 0.5, abs(fract(wu.x / 0.42) - 0.5) * 2.0) * clamp(1.6 - fu * 6.0, 0.0, 1.0)) * (0.95 + 0.1 * rmu);   // lamiera ondulata
+  else if (m < 247) col *= luce * (1.0 - 0.17 * step(fract(wu.y / 0.27), 0.14) * clamp(1.6 - fz * 9.0, 0.0, 1.0)) * (0.96 + 0.08 * rmu);                              // doghe di legno
+  else if (m < 249) col *= luce * (0.9 + 0.2 * rmu) * (0.93 + 0.07 * smoothstep(0.0, 1.6, vP.z));                                                                 // intonaco, con le sue chiazze
+  else if (m < 251) { vec2 q = wu / vec2(0.66, 0.27); q.x += 0.5 * mod(floor(q.y), 2.0); vec2 f = fract(q); float sfm = clamp(1.5 - fz * 8.0, 0.0, 1.0);
+    col *= luce * mix(0.95, (0.86 + 0.22 * h21(floor(q))) * (1.0 - 0.2 * max(step(f.x, 0.07), step(f.y, 0.14))), sfm); }                                         // mattoni
+  else if (m < 253) { vec2 q = wu / vec2(0.95, 0.5); q.x += 0.5 * mod(floor(q.y), 2.0); vec2 f = fract(q); float sfm = clamp(1.5 - fz * 5.0, 0.0, 1.0);
+    col *= luce * mix(0.95, (0.84 + 0.24 * h21(floor(q) + 3.0)) * (1.0 - 0.24 * max(step(f.x, 0.05), step(f.y, 0.09))), sfm); }                                  // pietra a blocchi
+  else if (m < 255) col = mix(col, vec3(0.95, 0.93, 0.87), step(0.5, fract(wu.x / 0.56))) * luce;                                                                 // telo a righe (le tende)
+  else col *= luce;
   oC = vec4(mix(col, uNeb.rgb, nebbia(length(uCam - vP))), 1.0);
 }`;
 const VS_C = `#version 300 es
@@ -105,6 +175,10 @@ function creaMondo(M, canvas) {
       quad(a, b, c, d, N, col, alfa = 255) { const i0 = pt(a[0], a[1], a[2], N[0], N[1], N[2], col, alfa), i1 = pt(b[0], b[1], b[2], N[0], N[1], N[2], col, alfa), i2 = pt(c[0], c[1], c[2], N[0], N[1], N[2], col, alfa), i3 = pt(d[0], d[1], d[2], N[0], N[1], N[2], col, alfa); giro(i0, i1, i2, N[0], N[1], N[2]); giro(i0, i2, i3, N[0], N[1], N[2]); },
       // la normale di una faccia inclinata, calcolata dai suoi punti: quella che guarda in su
       su(a, b, c) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2]; let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const l = Math.hypot(nx, ny, nz) || 1; if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; } return [nx / l, ny / l, nz / l]; },
+      // un rettangolo «a coordinate»: i colori dei quattro spigoli (a, b in basso; c, d in alto) dicono dove si è dentro il rettangolo, e k è uno stile (o la casella di un'insegna)
+      quadUV(a, b, c, d, N, k, alfa, gira = false) { const u0 = gira ? 255 : 0, u1 = 255 - u0, i0 = pt(a[0], a[1], a[2], N[0], N[1], N[2], [u0, 0, k], alfa), i1 = pt(b[0], b[1], b[2], N[0], N[1], N[2], [u1, 0, k], alfa), i2 = pt(c[0], c[1], c[2], N[0], N[1], N[2], [u1, 255, k], alfa), i3 = pt(d[0], d[1], d[2], N[0], N[1], N[2], [u0, 255, k], alfa); giro(i0, i1, i2, N[0], N[1], N[2]); giro(i0, i2, i3, N[0], N[1], N[2]); },
+      // aggiunge in coda tutto quello che c'è in un altro cantiere
+      unisci(D) { const base = n; for (let q = 0; q < D.v.length; q++) v.push(D.v[q]); n += D.v.length / 10; for (let q = 0; q < D.i.length; q++) i.push(D.i[q] + base); bb[0] = Math.min(bb[0], D.bb[0]); bb[1] = Math.min(bb[1], D.bb[1]); bb[2] = Math.max(bb[2], D.bb[2]); bb[3] = Math.max(bb[3], D.bb[3]); bb[4] = Math.max(bb[4], D.bb[4]); },
       // forme lisce: punti [x, y, z, nx, ny, nz, colore] e triangoli a indici
       forma(P, T, alfa = 255) { const b = P.map(q => pt(q[0], q[1], q[2], q[3], q[4], q[5], q[6], alfa)); for (let k = 0; k < T.length; k += 3) { const q = P[T[k]], r = P[T[k + 1]], s = P[T[k + 2]]; giro(b[T[k]], b[T[k + 1]], b[T[k + 2]], q[3] + r[3] + s[3], q[4] + r[4] + s[4], q[5] + r[5] + s[5]); } },
       // una scatola lungo il segmento a→b, larga w, da z0 a z1
@@ -122,63 +196,7 @@ function creaMondo(M, canvas) {
   const mediaTr = {}, media = nome => { if (mediaTr[nome]) return mediaTr[nome]; const tr = MAPPA.trame()[nome]; if (!tr) return mediaTr[nome] = [150, 150, 150]; const c = tela(16, 16), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(tr, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data; let r = 0, v = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; v += d[i + 1]; b += d[i + 2]; } return mediaTr[nome] = [r / 256, v / 256, b / 256]; };
   const PORTE = ['#5a3d2a', '#3f4a3a', '#6a2f28', '#2f3f52', '#4a3524'].map(col3), FERRO = col3('#62666f');
   const TENDE = ['#c8463a', '#2f7d5a', '#d9a52f', '#2f6fb8', '#e8e2d2', '#b8552f', '#3a8f8a'].map(col3);
-  function parte(P) {
-    const st = P.st, p = P.p, n = p.length, z0 = P.z0, z1 = P.z1, muro = col3(st.muro || '#cccccc'); let cx = 0, cy = 0; for (const q of p) { cx += q[0] / n; cy += q[1] / n; }
-    const K = cella(cx, cy), zb = st.nudo ? z0 : Math.min(z1, z0 + (st.zoccolo || 0.7)), piano = !P.tetto || !/falde|capanna|cupola|volta/.test(P.tetto), zc2 = piano && !st.senzaBordo && z1 - z0 > 2 ? z1 + 0.32 : z1, cb = col3(st.bordo || MAPPA.tono(st.muro || '#cccccc', 1.08));
-    for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n], l = P.lati[i], N = [l.nx, l.ny, 0];
-      if (zb > z0) K.quad([a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], zb], [a[0], a[1], zb], N, sc3(muro, 0.78));
-      if (z1 > zb) K.quad([a[0], a[1], zb], [b[0], b[1], zb], [b[0], b[1], zc2], [a[0], a[1], zc2], N, muro);
-      if (zc2 > z1) K.quad([a[0], a[1], z1], [b[0], b[1], z1], [b[0], b[1], zc2], [a[0], a[1], zc2], [-l.nx, -l.ny, 0], cb);
-      if (!P.piani || !(l.L > 1.5)) continue;
-      const px = (u, z, o) => [a[0] + (b[0] - a[0]) * u + l.nx * o, a[1] + (b[1] - a[1]) * u + l.ny * o, z], F = st.fin;
-      if (F === 'vetrata') { const za = z0 + 0.8, zc = z1 - 0.6; if (zc > za + 0.5) { K.quad(px(0.02, za, 0.03), px(0.98, za, 0.03), px(0.98, zc, 0.03), px(0.02, zc, 0.03), N, col3(st.vetro || '#4f7594'), 0);
-        for (let z = za + 3.4; z < zc - 0.4; z += 3.4) K.quad(px(0.02, z - 0.08, 0.06), px(0.98, z - 0.08, 0.06), px(0.98, z + 0.08, 0.06), px(0.02, z + 0.08, 0.06), N, sc3(muro, 1.05)); } }
-      else if (l.col && l.col.length) { const vet = col3(st.vetro || '#3f5168'), pers = F === 'persiane', cp = col3(st.persiane || '#4c7a4a');
-        for (const [za, zc] of P.piani) for (const [u0, u1] of l.col) { K.quad(px(u0, za, 0.03), px(u1, za, 0.03), px(u1, zc, 0.03), px(u0, zc, 0.03), N, vet, 0);
-          if (pers) { const du = (u1 - u0) * 0.42; K.quad(px(u0 - du, za, 0.05), px(u0, za, 0.05), px(u0, zc, 0.05), px(u0 - du, zc, 0.05), N, cp); K.quad(px(u1, za, 0.05), px(u1 + du, za, 0.05), px(u1 + du, zc, 0.05), px(u1, zc, 0.05), N, cp); } } }
-      if (st.negozi && z0 < 0.1 && l.col) { const tc = TENDE[Math.floor(seme3(cx, cy)() * TENDE.length)];   // le vetrine dei negozi, con la tenda sopra (un colore per palazzo)
-        for (const [u0, u1] of l.col) { K.quad(px(u0, 0.4, 0.07), px(u1, 0.4, 0.07), px(u1, 2.8, 0.07), px(u0, 2.8, 0.07), N, col3('#2f3a48'), 0);
-          const A0 = px(u0 - 0.01, 3.1, 0.06), A1 = px(u1 + 0.01, 3.1, 0.06), B1 = px(u1 + 0.01, 2.55, 1.2), B0 = px(u0 - 0.01, 2.55, 1.2), ns = K.su(A0, A1, B1); K.quad(A0, A1, B1, B0, ns, tc); K.quad(A0, A1, B1, B0, ns.map(v => -v), sc3(tc, 0.7)); } }
-      // i dettagli della facciata: il portone, il marcapiano sopra il piano terra, il cornicione in cima e qualche balcone
-      const altoP = z1 - z0, sm = Math.floor(seme3(cx + i, cy)() * 1000), tgx = (b[0] - a[0]) / l.L, tgy = (b[1] - a[1]) / l.L;
-      if (z0 < 0.1 && l.L > 5 && altoP > 3) { let um = 0.5; if (l.col && l.col.length > 1) { let best = 9; for (let q = 0; q + 1 < l.col.length; q++) { const m = (l.col[q][1] + l.col[q + 1][0]) / 2; if (Math.abs(m - 0.5) < best) { best = Math.abs(m - 0.5); um = m; } } }
-        const du = 0.7 / l.L; K.quad(px(um - du, 0, 0.09), px(um + du, 0, 0.09), px(um + du, 2.5, 0.09), px(um - du, 2.5, 0.09), N, PORTE[sm % PORTE.length]); }
-      if (altoP > 6.5) { K.quad(px(0, z0 + 3.25, 0.1), px(1, z0 + 3.25, 0.1), px(1, z0 + 3.45, 0.1), px(0, z0 + 3.45, 0.1), N, sc3(muro, 1.12));
-        if (piano) { const zt = zc2, zq = zt - 0.45; K.quad(px(0, zq, 0.24), px(1, zq, 0.24), px(1, zt, 0.24), px(0, zt, 0.24), N, sc3(muro, 1.1)); K.quad(px(0, zt, 0), px(1, zt, 0), px(1, zt, 0.24), px(0, zt, 0.24), [0, 0, 1], sc3(muro, 1.16)); K.quad(px(0, zq, 0), px(1, zq, 0), px(1, zq, 0.24), px(0, zq, 0.24), [0, 0, -1], sc3(muro, 0.78)); } }
-      if (altoP > 6.5 && l.col && (F === 'persiane' || F === 'finestre' || F === 'casa')) for (let f = 1; f < P.piani.length; f++) for (let q = 0; q < l.col.length; q++) { if ((q * 7 + f * 3 + sm) % 6) continue;
-        const [u0, u1] = l.col[q], ua = u0 - 0.3 / l.L, ub = u1 + 0.3 / l.L, zs = P.piani[f][0] - 0.08;
-        K.quad(px(ua, zs, 0), px(ub, zs, 0), px(ub, zs, 0.72), px(ua, zs, 0.72), [0, 0, 1], sc3(muro, 1.1)); K.quad(px(ua, zs - 0.14, 0), px(ub, zs - 0.14, 0), px(ub, zs - 0.14, 0.72), px(ua, zs - 0.14, 0.72), [0, 0, -1], sc3(muro, 0.7));
-        K.quad(px(ua, zs - 0.14, 0.72), px(ub, zs - 0.14, 0.72), px(ub, zs + 0.78, 0.72), px(ua, zs + 0.78, 0.72), N, FERRO);
-        K.quad(px(ua, zs - 0.14, 0), px(ua, zs - 0.14, 0.72), px(ua, zs + 0.78, 0.72), px(ua, zs + 0.78, 0), [-tgx, -tgy, 0], FERRO); K.quad(px(ub, zs - 0.14, 0), px(ub, zs - 0.14, 0.72), px(ub, zs + 0.78, 0.72), px(ub, zs + 0.78, 0), [tgx, tgy, 0], FERRO); }
-    }
-    // il tetto
-    const t = P.tetto;
-    if (t === 'falde' || t === 'capanna') {
-      const w = Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1]), L = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]) || 1, zr = z1 + w * (st.pendenza || 0.36), ux = (p[1][0] - p[0][0]) / L, uy = (p[1][1] - p[0][1]) / L, mx = (p[0][0] + p[3][0]) / 2, my = (p[0][1] + p[3][1]) / 2;
-      const cap = t === 'capanna', rin = cap ? 0 : Math.min(w / 2, L / 2 - 0.3), r0 = [mx + ux * rin, my + uy * rin, zr], r1 = [mx + ux * (L - rin), my + uy * (L - rin), zr], ct = col3(st.coltegole || '#b55d3e'), Q = p.map(q => [q[0], q[1], z1]);
-      K.quad(Q[0], Q[1], r1, r0, K.su(Q[0], Q[1], r1), ct, 230); K.quad(Q[2], Q[3], r0, r1, K.su(Q[2], Q[3], r0), ct, 230);
-      if (cap) { K.tri(Q[1], Q[2], r1, [P.lati[1].nx, P.lati[1].ny, 0], muro); K.tri(Q[3], Q[0], r0, [P.lati[3].nx, P.lati[3].ny, 0], muro); }
-      else { K.tri(Q[1], Q[2], r1, K.su(Q[1], Q[2], r1), ct, 230); K.tri(Q[3], Q[0], r0, K.su(Q[3], Q[0], r0), ct, 230); }
-      if (L > 6) { const rr = seme3(cx, cy), tq = 0.25 + rr() * 0.5, qx = r0[0] + (r1[0] - r0[0]) * tq, qy = r0[1] + (r1[1] - r0[1]) * tq; K.scatola(qx - ux * 0.3, qy - uy * 0.3, qx + ux * 0.3, qy + uy * 0.3, 0.6, zr - 0.5, zr + 0.6, col3('#8f6a52'), col3('#b08a6c')); }   // il comignolo
-    } else if (t === 'cupola') {
-      const b = P.bb, ox = (b[0] + b[2]) / 2, oy = (b[1] + b[3]) / 2, r = (b[2] - b[0]) / 2, alta = r * (st.alta || 0.9), cc = col3(st.colcupola || '#8fa8b8'), NS = 18, NR = 6, Pp = [], T = [];
-      for (let j = 0; j <= NR; j++) for (let q = 0; q < NS; q++) { const th = j / NR * PI / 2, a = q / NS * 2 * PI, c1 = Math.cos(th), s1 = Math.sin(th); Pp.push([ox + r * c1 * Math.cos(a), oy + r * c1 * Math.sin(a), z1 + alta * s1, c1 * Math.cos(a), c1 * Math.sin(a), s1 + 0.01, sc3(cc, 0.9 + 0.15 * s1)]); }
-      for (let j = 0; j < NR; j++) for (let q = 0; q < NS; q++) { const a = j * NS + q, b2 = j * NS + (q + 1) % NS; T.push(a, b2, b2 + NS, a, b2 + NS, a + NS); }
-      K.forma(Pp, T);
-    } else if (t === 'volta') {
-      const NV = 8, rise = (st.alzata || 0.4) * Math.hypot(p[3][0] - p[0][0], p[3][1] - p[0][1]), cv = col3(st.coltetto || '#9aa3ab'), at = (i0, i1, tt) => [lerp(p[i0][0], p[i1][0], tt), lerp(p[i0][1], p[i1][1], tt), z1 + rise * Math.sin(PI * tt)];
-      for (let q = 0; q < NV; q++) { const t0 = q / NV, t1 = (q + 1) / NV, A = at(0, 3, t0), B = at(1, 2, t0), C2 = at(1, 2, t1), D2 = at(0, 3, t1); K.quad(A, B, C2, D2, K.su(A, B, C2), cv); }
-      for (const [ia, ib] of [[1, 2], [3, 0]]) { const N = [P.lati[ia].nx, P.lati[ia].ny, 0], base = [(p[ia][0] + p[ib][0]) / 2, (p[ia][1] + p[ib][1]) / 2, z1]; for (let q = 0; q < NV; q++) K.tri(base, at(ia, ib, q / NV), at(ia, ib, (q + 1) / NV), N, muro); }
-    } else {
-      const cr = st.trama ? (st.coltetto ? mix3(media(st.trama), col3(st.coltetto), st.velo || 0.35) : media(st.trama)) : col3(st.coltetto || MAPPA.tono(st.muro || '#cccccc', 0.92)), T = triangola(p);
-      for (let k = 0; k < T.length; k += 3) K.tri([p[T[k]][0], p[T[k]][1], z1], [p[T[k + 1]][0], p[T[k + 1]][1], z1], [p[T[k + 2]][0], p[T[k + 2]][1], z1], [0, 0, 1], cr, 210);
-      // sui tetti piani grandi: le macchine dell'aria e i lucernari
-      let b0 = 1e9, b1 = 1e9, b2 = -1e9, b3 = -1e9; for (const q of p) { b0 = Math.min(b0, q[0]); b1 = Math.min(b1, q[1]); b2 = Math.max(b2, q[0]); b3 = Math.max(b3, q[1]); }
-      if (z1 - z0 > 5 && b2 - b0 > 9 && b3 - b1 > 9 && !P.dettagli) { const rr = seme3(cx, cy), nq = Math.min(5, Math.floor((b2 - b0) * (b3 - b1) / 170) + 1);
-        for (let q = 0; q < nq; q++) { const x = b0 + 2.5 + rr() * (b2 - b0 - 5), y = b1 + 2.5 + rr() * (b3 - b1 - 5); if (!MAPPA.dentro(x - 1.6, y - 1.1, p) || !MAPPA.dentro(x + 1.6, y + 1.1, p) || !MAPPA.dentro(x - 1.6, y + 1.1, p) || !MAPPA.dentro(x + 1.6, y - 1.1, p)) continue;
-          if (rr() < 0.62) K.scatola(x - 0.9, y, x + 0.9, y, 1.1, z1, z1 + 0.7 + rr() * 0.5, col3('#c9ccd1'), col3('#989ea6')); else K.scatola(x - 1.4, y, x + 1.4, y, 1.9, z1, z1 + 0.28, col3('#a9cbe0'), col3('#d6d6d0')); } }
-    }
-  }
+/*@palazzi.js@*/
   function muretto(s) {
     const S = MAPPA.MURI[s.tipo]; if (!S) return; const dx = s.bx - s.ax, dy = s.by - s.ay, L = Math.hypot(dx, dy); if (L < 0.05) return;
     const ux = dx / L, uy = dy / L, K = cella((s.ax + s.bx) / 2, (s.ay + s.by) / 2), w = S.larg / 10, h = S.alt / 10, top = col3(S.top), fi = col3(S.fianco), e = w * 0.3;
@@ -234,7 +252,8 @@ function creaMondo(M, canvas) {
       const n1 = K.su(A0, A1, B1), n2 = K.su(B0, B1, Cc);
       for (const sg of [1, -1]) { K.quad(A0, A1, B1, B0, n1.map(v => v * sg), sg > 0 ? c1 : c0); K.tri(B0, B1, Cc, n2.map(v => v * sg), sg > 0 ? c1 : c0); } }
   }
-  for (const e of M.edifici) for (const P of e.parti) parte(P);
+  for (const e of M.edifici) for (const P of e.parti) parte(P, e);
+  traLeCase();
   for (const s of M.muri) muretto(s);
   let texBase3 = null;
   if (M.base) { const b = M.base, K = cella(b.cx, b.cy), N = [b.nx, b.ny, 0], GI = col3('#ffd23f'), at = (u, z, o) => [b.x + b.tx * u + b.nx * o, b.y + b.ty * u + b.ny * o, z], hw = b.larg / 2, za = b.alto;
@@ -248,6 +267,7 @@ function creaMondo(M, canvas) {
     g.font = 'italic 800 76px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; g.fillText('DRIFTLAND', 0, -22); g.font = '700 34px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'; g.fillStyle = '#e8e6e0'; g.fillText('G A R A G E', 0, 62);
     texBase3 = tess(cv, true); }
   const nEd = cant.map(K => K ? K.i.length : 0);
+  cantD.forEach((Dq, k) => { if (Dq && Dq.i.length) (cant[k] || (cant[k] = cantiere())).unisci(Dq); cantD[k] = null; });   // i dettagli dei palazzi: dopo i volumi, così da lontano non si disegnano
   for (const o of M.alti) { if (o.t === 'albero') albero(o); else if (o.t === 'pino') pino(o); else if (o.t === 'palma') palma(o); }
   const celle = []; let nTri = 0;
   cant.forEach((K, k) => { if (!K || !K.i.length) return; const g = maglia(K.v, K.i), b = K.bb; nTri += K.i.length / 3; celle.push({ vao: g.vao, nEd: nEd[k], nTot: g.n, cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2, rad: Math.hypot(b[2] - b[0], b[3] - b[1], b[4]) / 2, alta: b[4] / 2 }); cant[k] = null; });
@@ -339,7 +359,7 @@ function creaMondo(M, canvas) {
   let tick = 0, giroA = 0, giroP = 0, tempo = 0; const LISTA = [], stat = { celle: 0, cose: 0, pali: 0, dipinti: 0 };
   function disegna(S) {
     tick++; M.tick++;
-    const car = S.car, w = canvas.width, h = canvas.height, asp = w / h, fx = Math.cos(S.camA), fy = Math.sin(S.camA), CAM = VISUALI[S.visuale || 0] || VISUALI[0], inc = CAM.incl * PI / 180, dietro = CAM.dist * Math.sin(inc), gx = S.guarda ? S.guarda[0] : car.x, gy = S.guarda ? S.guarda[1] : car.y, gsp = S.guarda ? 0 : car.sp,   // (nelle prove la telecamera può guardare un punto fisso)
+    const car = S.car, w = canvas.width, h = canvas.height, asp = w / h, fx = Math.cos(S.camA), fy = Math.sin(S.camA), CAM = S.guarda && S.guarda.length > 2 ? Object.assign({}, VISUALI[0], { dist: S.guarda[2], incl: S.guarda[3], avanti: 0, corsa: 0 }) : VISUALI[S.visuale || 0] || VISUALI[0], inc = CAM.incl * PI / 180, dietro = CAM.dist * Math.sin(inc), gx = S.guarda ? S.guarda[0] : car.x, gy = S.guarda ? S.guarda[1] : car.y, gsp = S.guarda ? 0 : car.sp,   // (nelle prove la telecamera può guardare un punto fisso)
       ex = gx - fx * dietro, ey = gy - fy * dietro, eye = [ex, -ey, CAM.dist * Math.cos(inc)], av = CAM.avanti + CAM.corsa * sstep(8, 35, gsp);
     let fov = (CAM.campo + (CAM.corsa ? 3 : 7) * sstep(10, 40, gsp)) * PI / 180; if (asp < 1.2) fov = Math.min(1.45, 2 * Math.atan(Math.tan(fov / 2) * 1.2 / asp));
     const tgt = [gx + fx * av, -(gy + fy * av), CAM.mira], VPm = M4.mul(M4.prosp(fov, asp, 0.4, 3000), M4.guarda(eye, tgt, [0, 0, 1])), inv = M4.inv(VPm);
@@ -383,7 +403,7 @@ function creaMondo(M, canvas) {
     { let n = 0; for (const u of UCC.lista) if (u.ok && u.x !== undefined) metti4(n++, u.x + os[0] * u.zz, -(u.y + os[1] * u.zz), 0.02, 0.7, 0.7, [0, 0, 0], 0.3); if (n) fumi([1, 0, 0], [0, 1, 0], texFumo, n); }
     // il mondo fermo
     gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW);
-    gl.useProgram(pM.p); gl.uniformMatrix4fv(pM.U.uVP, false, VPm); gl.uniformMatrix4fv(pM.U.uM, false, ID); gl.uniform3fv(pM.U.uCam, eye); gl.uniform3fv(pM.U.uSoleD, SOLE); gl.uniform4fv(pM.U.uNeb, NEB); gl.uniform1i(pM.U.uNub, 1); gl.uniform3fv(pM.U.uNubi, nubi); gl.uniform4f(pM.U.uAuto, car.x, -car.y, 0.7, Math.max(3.0, CAM.dist * 0.2));
+    gl.useProgram(pM.p); gl.uniformMatrix4fv(pM.U.uVP, false, VPm); gl.uniformMatrix4fv(pM.U.uM, false, ID); gl.uniform3fv(pM.U.uCam, eye); gl.uniform3fv(pM.U.uSoleD, SOLE); gl.uniform4fv(pM.U.uNeb, NEB); gl.uniform1i(pM.U.uNub, 1); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, ATL.tex); gl.uniform1i(pM.U.uAtl, 2); gl.activeTexture(gl.TEXTURE0); gl.uniform3fv(pM.U.uNubi, nubi); if (S.guarda && S.guarda.length > 2) gl.uniform4f(pM.U.uAuto, gx, -gy, 0.7, 0.01); else gl.uniform4f(pM.U.uAuto, car.x, -car.y, 0.7, Math.max(3.0, CAM.dist * 0.2));   // (la telecamera libera delle prove non taglia i palazzi)
     stat.celle = 0; for (const c of celle) { const d = Math.hypot(c.cx - ex, c.cy - ey) - c.rad; if (d > 950 || !vede(c.cx, c.cy, c.rad, c.alta)) continue; stat.celle++; gl.bindVertexArray(c.vao); gl.drawElements(gl.TRIANGLES, d > 430 ? c.nEd : c.nTot, gl.UNSIGNED_INT, 0); }
     // la scritta sul tetto della base
     if (texBase3 && vede(M.base.cx, M.base.cy, 14, 6)) { const b = M.base, tb = (eye[2] - b.alt) / (eye[2] - 0.7), ix = ex + (car.x - ex) * tb, iy = ey + (car.y - ey) * tb;
